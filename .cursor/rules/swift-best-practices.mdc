@@ -1,0 +1,259 @@
+---
+description: 
+globs: *.swift
+alwaysApply: false
+---
+# Swift Best Practices for Modern macOS Development
+
+## Architecture and Project Structure
+1. Use MVVM (Model-View-ViewModel) pattern
+2. Organize code by feature modules, not by type
+3. Follow SPM (Swift Package Manager) modularization for large projects
+4. Use SwiftUI for new views, integrate UIKit/AppKit when necessary
+
+## Code Style and Formatting
+1. Use `swift-format` with default Apple style
+2. Maximum line length: 120 characters
+3. Use trailing closures when single closure argument
+4. Use type inference unless explicit type improves clarity
+5. Prefer `let` over `var`
+
+## Swift Language Features
+1. Use structured concurrency (`async/await`) over completion handlers
+2. Leverage property wrappers (`@Published`, `@StateObject`, etc.)
+3. Use result builders for DSL-style code
+4. Implement `Sendable` for concurrent types
+5. Use actors for shared mutable state
+
+## SwiftUI Best Practices
+1. Keep views under 100 lines
+2. Extract reusable components into separate views
+3. Use `@ViewBuilder` for complex view construction
+4. Implement `PreferenceKey` for child-to-parent communication
+5. Use environment values for dependency injection
+
+## Memory Management
+1. Use ARC (Automatic Reference Counting) effectively
+2. Avoid retain cycles with `weak` and `unowned`
+3. Use value types (`struct`) by default
+4. Profile with Instruments regularly
+
+## Error Handling
+1. Use `Result` type for complex error handling
+2. Define custom error types conforming to `LocalizedError`
+3. Implement proper error recovery
+4. Use `try?` only when errors can be safely ignored
+
+## Testing
+1. Write unit tests for business logic
+2. Use `ViewInspector` for SwiftUI testing
+3. Implement UI tests for critical flows
+4. Use test doubles (mocks, stubs) appropriately
+
+## Performance
+1. Use `Instruments` for profiling
+2. Implement proper background task handling
+3. Cache expensive computations
+4. Use `lazy` properties when appropriate
+
+## Security
+1. Use keychain for sensitive data
+2. Implement App Sandbox
+3. Use secure coding when serializing
+4. Follow Apple's security guidelines
+
+## Documentation
+1. Use DocC for documentation
+2. Document public APIs thoroughly
+3. Include sample code in documentation
+4. Keep README.md updated
+
+## Implementation Examples
+
+### MVVM Structure
+
+```swift
+// Model
+struct User: Equatable, Identifiable, Codable {
+    let id: UUID
+    var name: String
+}
+
+// Service/Repository Layer
+protocol UserServiceProtocol {
+    func fetchUsers() async throws -> [User]
+}
+
+class UserService: UserServiceProtocol {
+    func fetchUsers() async throws -> [User] {
+        // Implementation for fetching users from network or database
+        let url = URL(string: "https://api.example.com/users")!
+        let (data, _) = try await URLSession.shared.data(from: url)
+        return try JSONDecoder().decode([User].self, from: data)
+    }
+}
+
+// ViewModel
+@MainActor
+class UserListViewModel: ObservableObject {
+    @Published var users: [User] = []
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+    
+    private let userService: UserServiceProtocol
+    
+    init(userService: UserServiceProtocol = UserService()) {
+        self.userService = userService
+    }
+    
+    func fetchUsers() async {
+        isLoading = true
+        errorMessage = nil
+        
+        do {
+            users = try await userService.fetchUsers()
+        } catch let error as AppError {
+            errorMessage = error.errorDescription
+        } catch {
+            errorMessage = "An unknown error occurred"
+        }
+        
+        isLoading = false
+    }
+}
+
+// View
+struct UserListView: View {
+    @StateObject private var viewModel = UserListViewModel()
+    
+    var body: some View {
+        ZStack {
+            List {
+                ForEach(viewModel.users) { user in
+                    Text(user.name)
+                }
+            }
+            .overlay {
+                if viewModel.isLoading {
+                    ProgressView()
+                }
+            }
+            .task {
+                await viewModel.fetchUsers()
+            }
+            
+            if let errorMessage = viewModel.errorMessage {
+                VStack {
+                    Text("Error")
+                        .font(.headline)
+                    Text(errorMessage)
+                        .multilineTextAlignment(.center)
+                    Button("Try Again") {
+                        Task {
+                            await viewModel.fetchUsers()
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .padding(.top)
+                }
+                .padding()
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color(.windowBackgroundColor)))
+                .shadow(radius: 2)
+            }
+        }
+    }
+}
+```
+
+### Error Handling
+
+```swift
+enum AppError: Error, Equatable {
+    case networkError(String)
+    case dataCorrupted
+}
+
+extension AppError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .networkError(let message):
+            return "Network error: \(message)"
+        case .dataCorrupted:
+            return "Data corrupted"
+        }
+    }
+}
+```
+
+### Testing
+
+```swift
+// Mock service for testing
+class MockUserService: UserServiceProtocol {
+    var shouldSucceed = true
+    var usersToReturn: [User] = [User(id: UUID(), name: "Test User")]
+    
+    func fetchUsers() async throws -> [User] {
+        if shouldSucceed {
+            return usersToReturn
+        } else {
+            throw AppError.networkError("Failed to connect")
+        }
+    }
+}
+
+// ViewModel tests
+@MainActor
+final class UserListViewModelTests: XCTestCase {
+    func testFetchUsersSuccess() async {
+        // Arrange
+        let mockService = MockUserService()
+        let viewModel = UserListViewModel(userService: mockService)
+        
+        // Act
+        await viewModel.fetchUsers()
+        
+        // Assert
+        XCTAssertEqual(viewModel.users.count, 1)
+        XCTAssertEqual(viewModel.users[0].name, "Test User")
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertNil(viewModel.errorMessage)
+    }
+    
+    func testFetchUsersFailure() async {
+        // Arrange
+        let mockService = MockUserService()
+        mockService.shouldSucceed = false
+        let viewModel = UserListViewModel(userService: mockService)
+        
+        // Act
+        await viewModel.fetchUsers()
+        
+        // Assert
+        XCTAssertTrue(viewModel.users.isEmpty)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertEqual(viewModel.errorMessage, "Network error: Failed to connect")
+    }
+}
+```
+
+## Enforcement
+- Use SwiftLint for automated rule enforcement
+- Configure Xcode build phases for linting
+- Use git hooks for pre-commit checks
+- Regular code reviews against these guidelines
+
+## Benefits
+- Consistent, maintainable codebase
+- Clear separation of concerns with MVVM
+- Better testability with dependency injection
+- Reduced technical debt
+- Modern, future-proof architecture
+
+## Tools
+1. SwiftLint
+2. swift-format
+3. Xcode Instruments
+4. DocC
+5. ViewInspector
+6. Swift Package Manager
