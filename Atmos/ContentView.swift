@@ -19,8 +19,13 @@ struct ContentView: View {
             VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
                 .ignoresSafeArea()
 
-            // Chat interface
-            ChatView(viewModel: chatAppState.chatViewModel)
+            // Conditionally show either ChatView or SettingsView
+            if appState.showSettings {
+                SettingsView()
+            } else {
+                // Chat interface
+                ChatView(viewModel: chatAppState.chatViewModel)
+            }
         }
         .frame(minWidth: 320, minHeight: 500)
         .background(Color.clear)

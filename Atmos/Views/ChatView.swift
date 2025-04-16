@@ -16,15 +16,42 @@ struct ChatView: View {
             // Messages
             ScrollViewReader { scrollProxy in
                 ScrollView {
-                    LazyVStack(spacing: 10) {
-                        ForEach(viewModel.messages) { message in
-                            MessageView(message: message)
-                                .id(message.id)
+                    // Empty state placeholder
+                    if viewModel.messages.isEmpty {
+                        VStack(spacing: 20) {
+                            Spacer()
+
+                            Image(systemName: "bubble.left.and.bubble.right")
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 80, height: 80)
+                                .foregroundColor(.secondary.opacity(0.7))
+
+                            Text("Start a conversation")
+                                .font(.title2)
+                                .bold()
+
+                            Text("Type a message to begin chatting")
+                                .font(.body)
+                                .multilineTextAlignment(.center)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal)
+
+                            Spacer()
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding()
+                    } else {
+                        LazyVStack(spacing: 10) {
+                            ForEach(viewModel.messages) { message in
+                                MessageView(message: message)
+                                    .id(message.id)
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 10)
+                        .padding(.top, 10)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 10)
-                    .padding(.top, 10)
                 }
                 .scrollContentBackground(.hidden)
                 .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))

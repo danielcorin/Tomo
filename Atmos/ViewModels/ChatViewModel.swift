@@ -15,31 +15,7 @@ class ChatViewModel: ObservableObject {
     @Published var isProcessing = false
 
     init() {
-        // Add initial messages for demo
-        let userQuestion1 = Message(
-            role: .user,
-            content: "What's the best way to learn programming?"
-        )
-
-        let assistantResponse1 = Message(
-            role: .assistant,
-            content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience."
-        )
-
-        let userQuestion2 = Message(
-            role: .user,
-            content: "How much time should I spend coding each day?"
-        )
-
-        let assistantResponse2 = Message(
-            role: .assistant,
-            content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time. Remember that regular practice, problem-solving, and reflection on what you've learned will help you progress steadily."
-        )
-
-        messages.append(userQuestion1)
-        messages.append(assistantResponse1)
-        messages.append(userQuestion2)
-        messages.append(assistantResponse2)
+        // Initialize with empty chat instead of sample messages
     }
 
     func sendMessage() {
@@ -87,5 +63,11 @@ class ChatViewModel: ObservableObject {
                  isProcessing = false
             }
         }
+    }
+
+    func clearMessages() {
+        messages.removeAll()
+        newMessageText = ""
+        isProcessing = false
     }
 }
