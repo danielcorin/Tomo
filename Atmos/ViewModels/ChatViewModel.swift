@@ -51,32 +51,41 @@ class ChatViewModel: ObservableObject {
         messages.append(userMessage)
 
         // Clear the input field
-        let sentMessage = newMessageText
+        let sentMessageText = newMessageText // Keep original text if needed later
         newMessageText = ""
 
-        // Simulate a response
+        // Prepare for streaming response
         isProcessing = true
+        let assistantMessage = Message(role: .assistant, content: "") // Start with empty content
+        messages.append(assistantMessage)
+        let assistantMessageIndex = messages.count - 1 // Index of the message we will update
 
-        // Simulate network delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-            guard let self = self else { return }
-
+        // Simulate streaming response
+        Task {
             let responseOptions = [
-                "Building small projects consistently is the best approach. Try creating something that solves a problem you have.",
-                "Try breaking down larger concepts into smaller pieces. Understanding fundamentals deeply will help you progress faster.",
-                "Pair programming with someone more experienced can accelerate your learning significantly.",
-                "Reading the documentation of libraries you use is invaluable. It's often better than tutorial content."
+                "Building small projects consistently is the best approach. Try creating something that solves a problem you have. This hands-on experience will reinforce concepts and keep you motivated throughout the learning process.",
+                "Try breaking down larger concepts into smaller pieces. Understanding fundamentals deeply will help you progress faster. When you master the basics, more complex topics become much easier to grasp and implement in your projects.",
+                "Pair programming with someone more experienced can accelerate your learning significantly. You'll pick up best practices, learn efficient debugging techniques, and gain insights into professional development workflows that might take years to discover on your own.",
+                "Reading the documentation of libraries you use is invaluable. It's often better than tutorial content because it provides the most accurate and up-to-date information directly from the creators. This habit will serve you well throughout your programming career."
             ]
+            let fullResponse = responseOptions.randomElement() ?? "That's a great question. Keep exploring and learning!"
+            let words = fullResponse.split(separator: " ").map { String($0) }
 
-            let randomResponse = responseOptions.randomElement() ?? "That's a great question. Keep exploring and learning!"
+            for word in words {
+                // Ensure we are still on the main thread to update @Published property
+                await MainActor.run {
+                    // Append word to the existing message content
+                    messages[assistantMessageIndex].content += word + " "
+                }
+                // Simulate delay between tokens (words)
+                try? await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds delay
+            }
 
-            let responseMessage = Message(
-                role: .assistant,
-                content: randomResponse
-            )
-
-            self.messages.append(responseMessage)
-            self.isProcessing = false
+            // Trim trailing space and finish processing
+            await MainActor.run {
+                 messages[assistantMessageIndex].content = messages[assistantMessageIndex].content.trimmingCharacters(in: .whitespaces)
+                 isProcessing = false
+            }
         }
     }
 }

@@ -15,7 +15,7 @@ enum MessageRole {
 struct Message: Identifiable, Equatable {
     let id: UUID
     let role: MessageRole
-    let content: String
+    var content: String
     let timestamp: Date
 
     init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date()) {

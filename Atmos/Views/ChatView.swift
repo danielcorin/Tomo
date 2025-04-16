@@ -28,7 +28,7 @@ struct ChatView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))
-                .onChange(of: viewModel.messages.count) { _ in
+                .onChange(of: viewModel.messages) { _ in
                     if let lastMessage = viewModel.messages.last {
                         withAnimation {
                             scrollProxy.scrollTo(lastMessage.id, anchor: .bottom)
