@@ -13,27 +13,47 @@ struct ChatInputView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        HStack {
-            TextField("Type a message...", text: $viewModel.newMessageText, axis: .vertical)
-                .textFieldStyle(RoundedBorderTextFieldStyle())
+        HStack(alignment: .lastTextBaseline, spacing: 8) {
+            TextEditor(text: $viewModel.newMessageText)
+                .font(.body)
+                .frame(minHeight: 16, maxHeight: 100)
+                .textFieldStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 10)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                .scrollIndicators(.hidden)
                 .focused($isFocused)
-                .lineLimit(1...5)
-                .submitLabel(.send)
-                .onSubmit {
-                    sendMessage()
-                }
-                .padding(.trailing, 4)
+                .onKeyPress(keys: [.return], action: { press in
+                    if press.modifiers.contains(.shift) {
+                        // Allow default behavior (new line) for Shift+Enter
+                        return .ignored
+                    } else {
+                        // Handle Enter press (send message)
+                        if !viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Task {
+                                sendMessage()
+                            }
+                        }
+                        return .handled // Prevent adding a new line
+                    }
+                })
 
             Button(action: sendMessage) {
                 Image(systemName: "arrow.up.circle.fill")
-                    .foregroundColor(.gray)
+                    .foregroundColor(Color.gray)
                     .font(.title2)
             }
             .buttonStyle(.plain)
             .disabled(viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isProcessing)
         }
-        .padding(10)
-        .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))
+        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
     }
 
     private func sendMessage() {
