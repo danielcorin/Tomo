@@ -6,9 +6,11 @@
 //
 
 import SwiftUI
+import AppKit
 
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
+    @StateObject private var chatAppState = ChatAppState()
     @State private var isDragging = false
 
     var body: some View {
@@ -17,16 +19,10 @@ struct ContentView: View {
             VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
                 .ignoresSafeArea()
 
-            // Content goes here
-            VStack {
-                Spacer()
-                Text("Atmos")
-                    .font(.title)
-                    .foregroundColor(.secondary)
-                Spacer()
-            }
+            // Chat interface
+            ChatView(viewModel: chatAppState.chatViewModel)
         }
-        .frame(minWidth: 280, minHeight: 420)
+        .frame(minWidth: 320, minHeight: 500)
         .background(Color.clear)
     }
 }
