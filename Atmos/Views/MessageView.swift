@@ -36,8 +36,26 @@ struct MessageView: View {
 
             Text(message.content)
                 .padding(.horizontal, 10)
-                .padding(.bottom, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            
+            // Display images if present
+            if !message.images.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Array(message.images.enumerated()), id: \.element) { _, image in
+                            Image(nsImage: image)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(height: 150)
+                                .cornerRadius(8)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                }
+            }
+            
+            Spacer(minLength: 10)
         }
         .background(message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
         .cornerRadius(12)
@@ -50,6 +68,14 @@ struct MessageView: View {
         MessageView(message: Message(role: .assistant, content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience."))
         MessageView(message: Message(role: .user, content: "How much time should I spend coding each day?"))
         MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.", wasTruncated: true))
+        
+        // Sample message with images
+        let messageWithImages = Message(
+            role: .user,
+            content: "Check out these images!",
+            images: [NSImage(systemSymbolName: "photo", accessibilityDescription: nil)!]
+        )
+        MessageView(message: messageWithImages)
     }
     .padding()
 }

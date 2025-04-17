@@ -13,6 +13,7 @@ class ChatViewModel: ObservableObject {
     @Published var messages: [Message] = []
     @Published var newMessageText: String = ""
     @Published var isProcessing = false
+    @Published var selectedImages: [NSImage] = []
 
     // Task to track the current streaming response
     private var streamingTask: Task<Void, Never>?
@@ -40,16 +41,17 @@ class ChatViewModel: ObservableObject {
     }
 
     func sendMessage() {
-        guard !newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !selectedImages.isEmpty else {
             return
         }
 
-        let userMessage = Message(role: .user, content: newMessageText)
+        let userMessage = Message(role: .user, content: newMessageText, images: selectedImages)
         messages.append(userMessage)
 
-        // Clear the input field
+        // Clear the input field and images
         let sentMessageText = newMessageText // Keep original text if needed later
         newMessageText = ""
+        selectedImages.removeAll()
 
         // Prepare for streaming response
         isProcessing = true
@@ -105,8 +107,18 @@ class ChatViewModel: ObservableObject {
     func clearMessages() {
         messages.removeAll()
         newMessageText = ""
+        selectedImages.removeAll()
         isProcessing = false
         streamingTask?.cancel()
         streamingTask = nil
+    }
+    
+    func addImage(_ image: NSImage) {
+        selectedImages.append(image)
+    }
+    
+    func removeImage(at index: Int) {
+        guard index < selectedImages.count else { return }
+        selectedImages.remove(at: index)
     }
 }

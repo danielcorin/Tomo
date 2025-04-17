@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum MessageRole {
     case user
@@ -18,12 +19,14 @@ struct Message: Identifiable, Equatable {
     var content: String
     let timestamp: Date
     var wasTruncated: Bool = false
+    var images: [NSImage] = []
 
-    init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false) {
+    init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false, images: [NSImage] = []) {
         self.id = id
         self.role = role
         self.content = content
         self.timestamp = timestamp
         self.wasTruncated = wasTruncated
+        self.images = images
     }
 }
