@@ -35,7 +35,7 @@ struct ChatInputView: View {
                         return .ignored
                     } else {
                         // Handle Enter press (send message)
-                        if !viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        if !viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.isProcessing {
                             Task {
                                 sendMessage()
                             }
