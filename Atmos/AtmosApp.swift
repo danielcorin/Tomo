@@ -140,8 +140,6 @@ struct AtmosApp: App {
                 }
                 .keyboardShortcut(".", modifiers: .command)
             }
-
-            // Add other custom commands as needed
         }
     }
 }

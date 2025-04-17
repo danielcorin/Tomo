@@ -1,5 +1,5 @@
 //
-//  MessageBubbleView.swift
+//  MessageView.swift
 //  Atmos
 //
 //  Created by AI on 4/15/25.
