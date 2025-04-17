@@ -43,11 +43,7 @@ struct MessageView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(Array(message.images.enumerated()), id: \.element) { _, image in
-                            Image(nsImage: image)
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(height: 150)
-                                .cornerRadius(8)
+                            ImageThumbnail(image: image)
                         }
                     }
                     .padding(.horizontal, 10)
@@ -59,6 +55,25 @@ struct MessageView: View {
         }
         .background(message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
         .cornerRadius(12)
+    }
+}
+
+struct ImageThumbnail: View {
+    let image: NSImage
+    @State private var showPreview = false
+    
+    var body: some View {
+        Image(nsImage: image)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(height: 150)
+            .cornerRadius(8)
+            .onTapGesture {
+                showPreview = true
+            }
+            .popover(isPresented: $showPreview, arrowEdge: .bottom) {
+                ImagePreviewPopover(image: image)
+            }
     }
 }
 

@@ -148,6 +148,7 @@ struct ChatInputView: View {
 struct ImagePreviewCell: View {
     let image: NSImage
     let onRemove: () -> Void
+    @State private var showPreview = false
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -157,6 +158,12 @@ struct ImagePreviewCell: View {
                 .frame(width: 80, height: 80)
                 .cornerRadius(8)
                 .clipped()
+                .onTapGesture {
+                    showPreview = true
+                }
+                .popover(isPresented: $showPreview, arrowEdge: .bottom) {
+                    ImagePreviewPopover(image: image)
+                }
 
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
