@@ -14,6 +14,7 @@ class ChatViewModel: ObservableObject {
     @Published var newMessageText: String = ""
     @Published var isProcessing = false
     @Published var selectedImages: [NSImage] = []
+    @Published var editedImages: [NSImage: NSImage] = [:]
 
     // Task to track the current streaming response
     private var streamingTask: Task<Void, Never>?
@@ -45,7 +46,10 @@ class ChatViewModel: ObservableObject {
             return
         }
 
-        let userMessage = Message(role: .user, content: newMessageText, images: selectedImages)
+        // Use edited images when available
+        let imagesToSend = selectedImages.map { getImageToSend($0) }
+
+        let userMessage = Message(role: .user, content: newMessageText, images: imagesToSend)
         messages.append(userMessage)
 
         // Clear the input field and images
@@ -108,17 +112,28 @@ class ChatViewModel: ObservableObject {
         messages.removeAll()
         newMessageText = ""
         selectedImages.removeAll()
+        editedImages.removeAll()
         isProcessing = false
         streamingTask?.cancel()
         streamingTask = nil
     }
-    
+
     func addImage(_ image: NSImage) {
         selectedImages.append(image)
     }
-    
+
     func removeImage(at index: Int) {
         guard index < selectedImages.count else { return }
+        let image = selectedImages[index]
+        editedImages.removeValue(forKey: image)
         selectedImages.remove(at: index)
+    }
+
+    func updateEditedImage(original: NSImage, edited: NSImage) {
+        editedImages[original] = edited
+    }
+
+    func getImageToSend(_ original: NSImage) -> NSImage {
+        return editedImages[original] ?? original
     }
 }

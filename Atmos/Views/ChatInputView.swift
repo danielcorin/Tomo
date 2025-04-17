@@ -21,9 +21,15 @@ struct ChatInputView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(Array(viewModel.selectedImages.enumerated()), id: \.element) { index, image in
-                            ImagePreviewCell(image: image, onRemove: {
-                                viewModel.removeImage(at: index)
-                            })
+                            ImagePreviewCell(
+                                image: image,
+                                onRemove: {
+                                    viewModel.removeImage(at: index)
+                                },
+                                onImageEdit: { original, edited in
+                                    viewModel.updateEditedImage(original: original, edited: edited)
+                                }
+                            )
                         }
                     }
                     .padding(.horizontal, 10)
@@ -148,21 +154,42 @@ struct ChatInputView: View {
 struct ImagePreviewCell: View {
     let image: NSImage
     let onRemove: () -> Void
+    let onImageEdit: (NSImage, NSImage) -> Void
+    
     @State private var showPreview = false
+    @State private var showEditor = false
+    @State private var editedImage: NSImage? = nil
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Image(nsImage: image)
+            Image(nsImage: editedImage ?? image)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 80, height: 80)
                 .cornerRadius(8)
                 .clipped()
                 .onTapGesture {
-                    showPreview = true
+                    showEditor = true
+                }
+                .sheet(isPresented: $showEditor) {
+                    ImageEditorView(originalImage: image, editedImage: $editedImage)
+                        .onDisappear {
+                            if let edited = editedImage {
+                                onImageEdit(image, edited)
+                            }
+                        }
+                }
+                .contextMenu {
+                    Button("Preview") {
+                        showPreview = true
+                    }
+                    
+                    Button("Edit") {
+                        showEditor = true
+                    }
                 }
                 .popover(isPresented: $showPreview, arrowEdge: .bottom) {
-                    ImagePreviewPopover(image: image)
+                    ImagePreviewPopover(image: editedImage ?? image)
                 }
 
             Button(action: onRemove) {
@@ -178,6 +205,24 @@ struct ImagePreviewCell: View {
 }
 
 #Preview {
-    ChatInputView(viewModel: ChatViewModel())
-        .padding()
+    struct ImagePreviewCellPreview: View {
+        @State private var image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)!
+        
+        var body: some View {
+            ImagePreviewCell(
+                image: image,
+                onRemove: {},
+                onImageEdit: { _, _ in }
+            )
+        }
+    }
+    
+    return VStack {
+        ChatInputView(viewModel: ChatViewModel())
+            .padding()
+        
+        ImagePreviewCellPreview()
+            .frame(width: 100, height: 100)
+            .padding()
+    }
 }
