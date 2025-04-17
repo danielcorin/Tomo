@@ -62,6 +62,13 @@ struct ChatView: View {
                         }
                     }
                 }
+                .onChange(of: viewModel.messages.last?.content) { _ in
+                    if let lastMessage = viewModel.messages.last {
+                        withAnimation {
+                            scrollProxy.scrollTo(lastMessage.id, anchor: .bottom)
+                        }
+                    }
+                }
             }
 
             // Input field
