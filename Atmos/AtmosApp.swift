@@ -133,6 +133,14 @@ struct AtmosApp: App {
                 .keyboardShortcut(",", modifiers: .command)
             }
 
+            // Add command to stop streaming response
+            CommandMenu("Edit") {
+                Button("Stop Streaming") {
+                    NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
+                }
+                .keyboardShortcut(".", modifiers: .command)
+            }
+
             // Add other custom commands as needed
         }
     }

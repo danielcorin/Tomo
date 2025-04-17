@@ -19,6 +19,24 @@ class ChatViewModel: ObservableObject {
 
     init() {
         // Initialize with empty chat instead of sample messages
+
+        // Observe the StopStreaming notification
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleStopStreaming),
+            name: NSNotification.Name("StopStreaming"),
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func handleStopStreaming() {
+        if isProcessing {
+            truncateResponse()
+        }
     }
 
     func sendMessage() {
