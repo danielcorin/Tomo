@@ -44,13 +44,22 @@ struct ChatInputView: View {
                     }
                 })
 
-            Button(action: sendMessage) {
-                Image(systemName: "arrow.up.circle.fill")
-                    .foregroundColor(Color.gray)
-                    .font(.title2)
+            if viewModel.isProcessing {
+                Button(action: stopResponse) {
+                    Image(systemName: "stop.circle.fill")
+                        .foregroundColor(Color.red)
+                        .font(.title2)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button(action: sendMessage) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .foregroundColor(Color.gray)
+                        .font(.title2)
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .buttonStyle(.plain)
-            .disabled(viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isProcessing)
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
@@ -58,6 +67,10 @@ struct ChatInputView: View {
 
     private func sendMessage() {
         viewModel.sendMessage()
+    }
+
+    private func stopResponse() {
+        viewModel.truncateResponse()
     }
 }
 

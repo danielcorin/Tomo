@@ -18,6 +18,18 @@ struct MessageView: View {
                     .foregroundColor(.secondary)
 
                 Spacer()
+
+                if message.wasTruncated {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                            .font(.caption)
+
+                        Text("Truncated")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                    }
+                }
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
@@ -37,7 +49,7 @@ struct MessageView: View {
         MessageView(message: Message(role: .user, content: "What's the best way to learn programming?"))
         MessageView(message: Message(role: .assistant, content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience."))
         MessageView(message: Message(role: .user, content: "How much time should I spend coding each day?"))
-        MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time. Remember that regular practice, problem-solving, and reflection on what you've learned will help you progress steadily."))
+        MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.", wasTruncated: true))
     }
     .padding()
 }

@@ -14,6 +14,9 @@ class ChatViewModel: ObservableObject {
     @Published var newMessageText: String = ""
     @Published var isProcessing = false
 
+    // Task to track the current streaming response
+    private var streamingTask: Task<Void, Never>?
+
     init() {
         // Initialize with empty chat instead of sample messages
     }
@@ -37,7 +40,7 @@ class ChatViewModel: ObservableObject {
         let assistantMessageIndex = messages.count - 1 // Index of the message we will update
 
         // Simulate streaming response
-        Task {
+        streamingTask = Task {
             let responseOptions = [
                 "Building small projects consistently is the best approach. Try creating something that solves a problem you have. This hands-on experience will reinforce concepts and keep you motivated throughout the learning process.",
                 "Try breaking down larger concepts into smaller pieces. Understanding fundamentals deeply will help you progress faster. When you master the basics, more complex topics become much easier to grasp and implement in your projects.",
@@ -48,6 +51,16 @@ class ChatViewModel: ObservableObject {
             let words = fullResponse.split(separator: " ").map { String($0) }
 
             for word in words {
+                // Check if the task was cancelled
+                if Task.isCancelled {
+                    await MainActor.run {
+                        messages[assistantMessageIndex].content += " [truncated]"
+                        messages[assistantMessageIndex].wasTruncated = true
+                        isProcessing = false
+                    }
+                    return
+                }
+
                 // Ensure we are still on the main thread to update @Published property
                 await MainActor.run {
                     // Append word to the existing message content
@@ -65,9 +78,17 @@ class ChatViewModel: ObservableObject {
         }
     }
 
+    func truncateResponse() {
+        streamingTask?.cancel()
+        streamingTask = nil
+        // The task will handle adding the truncated indicator when cancelled
+    }
+
     func clearMessages() {
         messages.removeAll()
         newMessageText = ""
         isProcessing = false
+        streamingTask?.cancel()
+        streamingTask = nil
     }
 }
