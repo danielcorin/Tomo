@@ -14,14 +14,10 @@ class AppState: ObservableObject {
     @Published var isVisible = true
     @Published var showSettings = false
     private var hotKey: HotKey?
-    private var settingsHotKey: HotKey?
-    private var clearChatHotKey: HotKey?
     private var mainWindow: NSWindow?
 
     init() {
         setupHotKey()
-        setupSettingsHotKey()
-        setupClearChatHotKey()
 
         // Set up window notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
@@ -66,20 +62,6 @@ class AppState: ObservableObject {
         }
     }
 
-    private func setupSettingsHotKey() {
-        settingsHotKey = HotKey(key: .comma, modifiers: [.command])
-        settingsHotKey?.keyDownHandler = { [weak self] in
-            self?.toggleSettings()
-        }
-    }
-
-    private func setupClearChatHotKey() {
-        clearChatHotKey = HotKey(key: .n, modifiers: [.command])
-        clearChatHotKey?.keyDownHandler = { [weak self] in
-            self?.clearChat()
-        }
-    }
-
     func toggleVisibility() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
@@ -105,9 +87,7 @@ class AppState: ObservableObject {
     }
 
     func clearChat() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-
+        DispatchQueue.main.async {
             // Post a notification that will be observed to clear the chat
             NotificationCenter.default.post(name: NSNotification.Name("ClearChat"), object: nil)
         }
