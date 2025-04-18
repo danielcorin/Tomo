@@ -116,7 +116,7 @@ struct ChatInputView: View {
 
                 if viewModel.isProcessing {
                     Button(action: stopResponse) {
-                        Image(systemName: "stop.circle.fill")
+                        Image(systemName: "stop.circle")
                             .foregroundColor(Color.red)
                             .font(.title2)
                             .padding(6)
