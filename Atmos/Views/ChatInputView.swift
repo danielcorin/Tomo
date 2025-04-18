@@ -75,20 +75,19 @@ struct ChatInputView: View {
                     })
 
                 // Attachment button
-                if !viewModel.isProcessing {
-                    Button(action: selectImage) {
-                        Image(systemName: "photo")
-                            .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
-                            .font(.title2)
-                            .padding(6)
-                            .background(
-                                Circle()
-                                    .fill(Color.white.opacity(0.3))
-                                    .shadow(color: Color.black.opacity(0.1), radius: 1)
-                            )
-                    }
-                    .buttonStyle(.plain)
+                Button(action: selectImage) {
+                    Image(systemName: "photo")
+                        .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
+                        .font(.title2)
+                        .padding(6)
+                        .background(
+                            Circle()
+                                .fill(Color.white.opacity(0.3))
+                                .shadow(color: Color.black.opacity(0.1), radius: 1)
+                        )
                 }
+                .buttonStyle(.plain)
+                .padding(.trailing, -4)
 
                 if viewModel.isProcessing {
                     Button(action: stopResponse) {
@@ -173,7 +172,7 @@ struct ImagePreviewCell: View {
     let image: NSImage
     let onRemove: () -> Void
     let onImageEdit: (NSImage, NSImage) -> Void
-    
+
     @State private var showPreview = false
     @State private var showEditor = false
     @State private var editedImage: NSImage? = nil
@@ -201,7 +200,7 @@ struct ImagePreviewCell: View {
                     Button("Preview") {
                         showPreview = true
                     }
-                    
+
                     Button("Edit") {
                         showEditor = true
                     }
@@ -225,7 +224,7 @@ struct ImagePreviewCell: View {
 #Preview {
     struct ImagePreviewCellPreview: View {
         @State private var image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)!
-        
+
         var body: some View {
             ImagePreviewCell(
                 image: image,
@@ -234,11 +233,11 @@ struct ImagePreviewCell: View {
             )
         }
     }
-    
+
     return VStack {
         ChatInputView(viewModel: ChatViewModel())
             .padding()
-        
+
         ImagePreviewCellPreview()
             .frame(width: 100, height: 100)
             .padding()
