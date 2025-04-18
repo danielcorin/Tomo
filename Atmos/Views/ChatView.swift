@@ -10,7 +10,6 @@ import SwiftUI
 struct ChatView: View {
     @ObservedObject var viewModel: ChatViewModel
     @Environment(\.colorScheme) private var colorScheme
-    @State private var isAtBottom = true
     @State private var lastMessageId: UUID?
 
     var body: some View {
@@ -62,7 +61,6 @@ struct ChatView: View {
                                         withAnimation {
                                             scrollProxy.scrollTo(lastMessage.id, anchor: .bottom)
                                         }
-                                        isAtBottom = true
                                     }
                                 }
                             }
@@ -70,40 +68,6 @@ struct ChatView: View {
                     }
                     .scrollContentBackground(.hidden)
                     .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))
-                    .background(
-                        GeometryReader { geometry in
-                            Color.clear.preference(
-                                key: ScrollOffsetPreferenceKey.self,
-                                value: geometry.frame(in: .named("scrollView")).minY
-                            )
-                        }
-                    )
-                    .coordinateSpace(name: "scrollView")
-                    .onPreferenceChange(ScrollOffsetPreferenceKey.self) { offset in
-                        isAtBottom = offset <= 0
-                    }
-
-                    // Scroll to bottom button
-                    Button(action: {
-                        if let lastMessage = viewModel.messages.last {
-                            withAnimation {
-                                scrollProxy.scrollTo(lastMessage.id, anchor: .bottom)
-                            }
-                            isAtBottom = true
-                        }
-                    }) {
-                        Image(systemName: "arrow.down.circle.fill")
-                            .font(.title)
-                            .foregroundStyle(.secondary)
-                            .padding()
-                            .background(.ultraThinMaterial)
-                            .clipShape(Circle())
-                            .shadow(radius: 2)
-                    }
-                    .padding(.bottom, 8)
-                    .padding(.trailing, 8)
-                    .opacity(isAtBottom ? 0 : 1)
-                    .animation(.easeInOut(duration: 0.2), value: isAtBottom)
                 }
             }
 
@@ -111,14 +75,6 @@ struct ChatView: View {
             ChatInputView(viewModel: viewModel)
         }
         .ignoresSafeArea(.all, edges: .top)
-    }
-}
-
-
-struct ScrollOffsetPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
     }
 }
 
