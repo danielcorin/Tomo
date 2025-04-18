@@ -140,6 +140,24 @@ struct AtmosApp: App {
                 }
                 .keyboardShortcut(".", modifiers: .command)
             }
+
+            // Add Image menu for screenshot and photo options
+            CommandMenu("Image") {
+                Button("Select Photo") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SelectPhoto"), object: nil)
+                }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+
+                Button("Capture Selected Window") {
+                    NotificationCenter.default.post(name: NSNotification.Name("CaptureWindow"), object: nil)
+                }
+                .keyboardShortcut("w", modifiers: [.command, .shift])
+
+                Button("Interactive Screenshot") {
+                    NotificationCenter.default.post(name: NSNotification.Name("CaptureInteractive"), object: nil)
+                }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+            }
         }
     }
 }

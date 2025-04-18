@@ -18,8 +18,16 @@ struct ChatInputView: View {
     @State private var isCapturingScreenshot = false
     @State private var screenshotError: String?
     @State private var showingImageMenu = false
+    // Define notification observers
+    private let selectPhotoObserver = NotificationCenter.default.publisher(for: NSNotification.Name("SelectPhoto"))
+    private let captureWindowObserver = NotificationCenter.default.publisher(for: NSNotification.Name("CaptureWindow"))
+    private let captureInteractiveObserver = NotificationCenter.default.publisher(for: NSNotification.Name("CaptureInteractive"))
 
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatInputView")
+
+    init(viewModel: ChatViewModel) {
+        self.viewModel = viewModel
+    }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -89,16 +97,19 @@ struct ChatInputView: View {
                     Button(action: selectImage) {
                         Label("Select Photo", systemImage: "photo")
                     }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
 
                     Button(action: captureWindow) {
                         Label("Capture Selected Window", systemImage: "macwindow")
                     }
                     .disabled(isCapturingScreenshot)
+                    .keyboardShortcut("w", modifiers: [.command, .shift])
 
                     Button(action: captureInteractive) {
                         Label("Interactive Screenshot", systemImage: "rectangle.dashed")
                     }
                     .disabled(isCapturingScreenshot)
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
                 } label: {
                     Image(systemName: "photo")
                         .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
@@ -112,7 +123,7 @@ struct ChatInputView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.trailing, -4)
-                .help("Add image")
+                .help("Add image (⇧⌘P, ⇧⌘W, ⇧⌘S)")
 
                 if viewModel.isProcessing {
                     Button(action: stopResponse) {
@@ -148,6 +159,15 @@ struct ChatInputView: View {
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
+        .onReceive(selectPhotoObserver) { _ in
+            selectImage()
+        }
+        .onReceive(captureWindowObserver) { _ in
+            captureWindow()
+        }
+        .onReceive(captureInteractiveObserver) { _ in
+            captureInteractive()
+        }
     }
 
     private func captureWindow() {
