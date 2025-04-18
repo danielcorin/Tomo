@@ -2,7 +2,7 @@
 //  ImagePreviewPopover.swift
 //  Atmos
 //
-//  Created by AI on 4/30/25.
+//  Created by AI on 8/25/24.
 //
 
 import SwiftUI
@@ -11,14 +11,17 @@ struct ImagePreviewPopover: View {
     let image: NSImage
 
     var body: some View {
+        VStack {
         Image(nsImage: image)
             .resizable()
             .aspectRatio(contentMode: .fit)
-            .frame(maxWidth: 800, maxHeight: 600)
+                .frame(maxWidth: 600, maxHeight: 600)
             .padding()
+        }
+        .frame(minWidth: 300, minHeight: 200)
     }
 }
 
 #Preview {
-    ImagePreviewPopover(image: NSImage(systemSymbolName: "photo", accessibilityDescription: nil)!)
+    ImagePreviewPopover(image: NSImage(systemSymbolName: "photo", accessibilityDescription: "Test Image") ?? NSImage())
 }

@@ -7,15 +7,31 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+import OSLog
 
 struct ChatInputView: View {
     @ObservedObject var viewModel: ChatViewModel
     @FocusState private var isFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @State private var isDropTargeted = false
+    @StateObject private var screenshotService = ScreenshotService()
+    @State private var isCapturingScreenshot = false
+    @State private var screenshotError: String?
+    @State private var showingImageMenu = false
+
+    private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatInputView")
 
     var body: some View {
         VStack(spacing: 10) {
+            // Error message display
+            if let error = screenshotError {
+                Text(error)
+                    .foregroundColor(.red)
+                    .font(.caption)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+            }
+
             // Image preview area
             if !viewModel.selectedImages.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -68,8 +84,17 @@ struct ChatInputView: View {
                         }
                     })
 
-                // Attachment button
-                Button(action: selectImage) {
+                // Photo menu button
+                Menu {
+                    Button(action: selectImage) {
+                        Label("Select Photo", systemImage: "photo")
+                    }
+
+                    Button(action: captureWindow) {
+                        Label("Capture Selected Window", systemImage: "macwindow")
+                    }
+                    .disabled(isCapturingScreenshot)
+                } label: {
                     Image(systemName: "photo")
                         .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                         .font(.title2)
@@ -82,6 +107,7 @@ struct ChatInputView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.trailing, -4)
+                .help("Add image")
 
                 if viewModel.isProcessing {
                     Button(action: stopResponse) {
@@ -96,6 +122,7 @@ struct ChatInputView: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .help("Stop generating")
                 } else {
                     Button(action: sendMessage) {
                         Image(systemName: "arrow.up.circle.fill")
@@ -110,11 +137,39 @@ struct ChatInputView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewModel.selectedImages.isEmpty)
+                    .help("Send message")
                 }
             }
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
+    }
+
+    private func captureWindow() {
+        // Clear any previous errors
+        screenshotError = nil
+        isCapturingScreenshot = true
+
+        Task {
+            do {
+                // No delay needed here as the system UI will handle the window selection
+
+                // Capture the selected window
+                let screenshot = try await screenshotService.captureSelectedWindow()
+
+                // Update the UI on the main thread (we're already on MainActor)
+                viewModel.addImage(screenshot)
+                isCapturingScreenshot = false
+            } catch let error as ScreenshotService.ScreenshotError {
+                screenshotError = error.errorDescription
+                isCapturingScreenshot = false
+                logger.error("Window capture error: \(error.localizedDescription)")
+            } catch {
+                screenshotError = "Failed to capture window: \(error.localizedDescription)"
+                isCapturingScreenshot = false
+                logger.error("Window capture failed: \(error.localizedDescription)")
+            }
+        }
     }
 
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
