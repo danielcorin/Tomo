@@ -94,6 +94,11 @@ struct ChatInputView: View {
                         Label("Capture Selected Window", systemImage: "macwindow")
                     }
                     .disabled(isCapturingScreenshot)
+
+                    Button(action: captureInteractive) {
+                        Label("Interactive Screenshot", systemImage: "rectangle.dashed")
+                    }
+                    .disabled(isCapturingScreenshot)
                 } label: {
                     Image(systemName: "photo")
                         .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
@@ -159,6 +164,14 @@ struct ChatInputView: View {
 
                 // Update the UI on the main thread (we're already on MainActor)
                 viewModel.addImage(screenshot)
+
+                // Clear the pasteboard after capturing the image
+                NSPasteboard.general.clearContents()
+
+                isCapturingScreenshot = false
+            } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
+                // Only log clipboard empty errors, don't show in UI
+                logger.error("Window capture error: \(error.localizedDescription)")
                 isCapturingScreenshot = false
             } catch let error as ScreenshotService.ScreenshotError {
                 screenshotError = error.errorDescription
@@ -168,6 +181,39 @@ struct ChatInputView: View {
                 screenshotError = "Failed to capture window: \(error.localizedDescription)"
                 isCapturingScreenshot = false
                 logger.error("Window capture failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func captureInteractive() {
+        // Clear any previous errors
+        screenshotError = nil
+        isCapturingScreenshot = true
+
+        Task {
+            do {
+                // Capture an interactive screenshot
+                let screenshot = try await screenshotService.captureInteractiveScreenshot()
+
+                // Update the UI on the main thread (we're already on MainActor)
+                viewModel.addImage(screenshot)
+
+                // Clear the pasteboard after capturing the image
+                NSPasteboard.general.clearContents()
+
+                isCapturingScreenshot = false
+            } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
+                // Only log clipboard empty errors, don't show in UI
+                logger.error("Interactive capture error: \(error.localizedDescription)")
+                isCapturingScreenshot = false
+            } catch let error as ScreenshotService.ScreenshotError {
+                screenshotError = error.errorDescription
+                isCapturingScreenshot = false
+                logger.error("Interactive capture error: \(error.localizedDescription)")
+            } catch {
+                screenshotError = "Failed to capture screenshot: \(error.localizedDescription)"
+                isCapturingScreenshot = false
+                logger.error("Interactive capture failed: \(error.localizedDescription)")
             }
         }
     }
