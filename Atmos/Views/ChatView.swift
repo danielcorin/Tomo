@@ -89,10 +89,12 @@ struct ChatView: View {
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 16))
                                 .foregroundStyle(Color.gray.opacity(0.8))
+                                .frame(width: 24, height: 24)
                                 .padding(8)
                                 .background(
                                     Circle()
                                         .fill(colorScheme == .dark ? Color.black.opacity(0.6) : Color.white.opacity(0.7))
+                                        .frame(width: 30, height: 30)
                                         .shadow(color: .black.opacity(0.1), radius: 1)
                                 )
                                 .contentShape(Circle())

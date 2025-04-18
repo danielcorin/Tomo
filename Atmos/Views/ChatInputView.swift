@@ -59,38 +59,40 @@ struct ChatInputView: View {
             }
 
             HStack(alignment: .lastTextBaseline, spacing: 8) {
-                TextEditor(text: $viewModel.newMessageText)
-                    .font(.body)
-                    .frame(minHeight: 16, maxHeight: 100)
-                    .textFieldStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 10)
-                    .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
-                    .scrollIndicators(.hidden)
-                    .focused($isFocused)
-                    .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
-                        return handleDrop(providers: providers)
-                    }
-                    .onKeyPress(keys: [.return], action: { press in
-                        if press.modifiers.contains(.shift) {
-                            // Allow default behavior (new line) for Shift+Enter
-                            return .ignored
-                        } else {
-                            // Handle Enter press (send message)
-                            if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
-                                Task {
-                                    sendMessage()
-                                }
-                            }
-                            return .handled // Prevent adding a new line
+                VStack(alignment: .leading, spacing: 0) {
+                    TextEditor(text: $viewModel.newMessageText)
+                        .font(.body)
+                        .frame(minHeight: 14, maxHeight: 100)
+                        .textFieldStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 10)
+                        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                        .scrollIndicators(.hidden)
+                        .focused($isFocused)
+                        .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
+                            return handleDrop(providers: providers)
                         }
-                    })
+                        .onKeyPress(keys: [.return], action: { press in
+                            if press.modifiers.contains(.shift) {
+                                // Allow default behavior (new line) for Shift+Enter
+                                return .ignored
+                            } else {
+                                // Handle Enter press (send message)
+                                if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
+                                    Task {
+                                        sendMessage()
+                                    }
+                                }
+                                return .handled // Prevent adding a new line
+                            }
+                        })
+                }
 
                 // Photo menu button
                 Menu {
@@ -114,10 +116,12 @@ struct ChatInputView: View {
                     Image(systemName: "photo")
                         .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                         .font(.title2)
+                        .frame(width: 24, height: 24)
                         .padding(6)
                         .background(
                             Circle()
                                 .fill(Color.white.opacity(0.3))
+                                .frame(width: 30, height: 30)
                                 .shadow(color: Color.black.opacity(0.1), radius: 1)
                         )
                 }
@@ -130,10 +134,12 @@ struct ChatInputView: View {
                         Image(systemName: "stop.circle")
                             .foregroundColor(Color.red)
                             .font(.title2)
+                            .frame(width: 24, height: 24)
                             .padding(6)
                             .background(
                                 Circle()
                                     .fill(Color.white.opacity(0.3))
+                                    .frame(width: 30, height: 30)
                                     .shadow(color: Color.black.opacity(0.1), radius: 1)
                             )
                     }
@@ -144,10 +150,12 @@ struct ChatInputView: View {
                         Image(systemName: "arrow.up.circle.fill")
                             .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                             .font(.title2)
+                            .frame(width: 24, height: 24)
                             .padding(6)
                             .background(
                                 Circle()
                                     .fill(Color.white.opacity(0.3))
+                                    .frame(width: 30, height: 30)
                                     .shadow(color: Color.black.opacity(0.1), radius: 1)
                             )
                     }
@@ -157,7 +165,7 @@ struct ChatInputView: View {
                 }
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .padding(.horizontal, 12)
         .onReceive(selectPhotoObserver) { _ in
             selectImage()
