@@ -78,8 +78,14 @@ struct ChatInputView: View {
                 if !viewModel.isProcessing {
                     Button(action: selectImage) {
                         Image(systemName: "photo")
-                            .foregroundColor(Color.gray)
+                            .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                             .font(.title2)
+                            .padding(6)
+                            .background(
+                                Circle()
+                                    .fill(Color.white.opacity(0.3))
+                                    .shadow(color: Color.black.opacity(0.1), radius: 1)
+                            )
                     }
                     .buttonStyle(.plain)
                 }
@@ -89,13 +95,25 @@ struct ChatInputView: View {
                         Image(systemName: "stop.circle.fill")
                             .foregroundColor(Color.red)
                             .font(.title2)
+                            .padding(6)
+                            .background(
+                                Circle()
+                                    .fill(Color.white.opacity(0.3))
+                                    .shadow(color: Color.black.opacity(0.1), radius: 1)
+                            )
                     }
                     .buttonStyle(.plain)
                 } else {
                     Button(action: sendMessage) {
                         Image(systemName: "arrow.up.circle.fill")
-                            .foregroundColor(Color.gray)
+                            .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                             .font(.title2)
+                            .padding(6)
+                            .background(
+                                Circle()
+                                    .fill(Color.white.opacity(0.3))
+                                    .shadow(color: Color.black.opacity(0.1), radius: 1)
+                            )
                     }
                     .buttonStyle(.plain)
                     .disabled(viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewModel.selectedImages.isEmpty)
