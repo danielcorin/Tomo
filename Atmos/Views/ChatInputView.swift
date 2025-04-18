@@ -58,15 +58,15 @@ struct ChatInputView: View {
                 .cornerRadius(12)
             }
 
-            HStack(alignment: .lastTextBaseline, spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .lastTextBaseline, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
                     TextEditor(text: $viewModel.newMessageText)
                         .font(.body)
                         .frame(minHeight: 14, maxHeight: 100)
                         .textFieldStyle(.plain)
                         .scrollContentBackground(.hidden)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 8)
                         .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
@@ -117,11 +117,11 @@ struct ChatInputView: View {
                         .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                         .font(.title2)
                         .frame(width: 24, height: 24)
-                        .padding(6)
+                        .padding(4)
                         .background(
                             Circle()
                                 .fill(Color.white.opacity(0.3))
-                                .frame(width: 30, height: 30)
+                                .frame(width: 28, height: 28)
                                 .shadow(color: Color.black.opacity(0.1), radius: 1)
                         )
                 }
@@ -135,11 +135,11 @@ struct ChatInputView: View {
                             .foregroundColor(Color.red)
                             .font(.title2)
                             .frame(width: 24, height: 24)
-                            .padding(6)
+                            .padding(4)
                             .background(
                                 Circle()
                                     .fill(Color.white.opacity(0.3))
-                                    .frame(width: 30, height: 30)
+                                    .frame(width: 28, height: 28)
                                     .shadow(color: Color.black.opacity(0.1), radius: 1)
                             )
                     }
@@ -151,11 +151,11 @@ struct ChatInputView: View {
                             .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                             .font(.title2)
                             .frame(width: 24, height: 24)
-                            .padding(6)
+                            .padding(4)
                             .background(
                                 Circle()
                                     .fill(Color.white.opacity(0.3))
-                                    .frame(width: 30, height: 30)
+                                    .frame(width: 28, height: 28)
                                     .shadow(color: Color.black.opacity(0.1), radius: 1)
                             )
                     }
