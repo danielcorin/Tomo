@@ -11,12 +11,13 @@ struct ChatView: View {
     @ObservedObject var viewModel: ChatViewModel
     @Environment(\.colorScheme) private var colorScheme
     @State private var lastMessageId: UUID?
+    @State private var isAtBottom: Bool = true
 
     var body: some View {
         VStack(spacing: 0) {
             // Messages
             ScrollViewReader { scrollProxy in
-                ZStack(alignment: .bottomTrailing) {
+                ZStack(alignment: .bottom) {
                     ScrollView {
                         // Empty state placeholder
                         if viewModel.messages.isEmpty {
@@ -49,6 +50,15 @@ struct ChatView: View {
                                     MessageView(message: message)
                                         .id(message.id)
                                 }
+                                Color.clear
+                                    .frame(height: 1)
+                                    .id("bottomAnchor")
+                                    .onAppear {
+                                        isAtBottom = true
+                                    }
+                                    .onDisappear {
+                                        isAtBottom = false
+                                    }
                             }
                             .padding(.horizontal, 10)
                             .padding(.bottom, 10)
@@ -59,7 +69,8 @@ struct ChatView: View {
                                     if lastMessage.id != lastMessageId {
                                         lastMessageId = lastMessage.id
                                         withAnimation {
-                                            scrollProxy.scrollTo(lastMessage.id, anchor: .bottom)
+                                            scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
+                                            isAtBottom = true
                                         }
                                     }
                                 }
@@ -68,6 +79,29 @@ struct ChatView: View {
                     }
                     .scrollContentBackground(.hidden)
                     .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))
+
+                    if !isAtBottom && !viewModel.messages.isEmpty {
+                        Button {
+                            withAnimation {
+                                scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
+                            }
+                        } label: {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 16))
+                                .foregroundStyle(Color.gray.opacity(0.8))
+                                .padding(8)
+                                .background(
+                                    Circle()
+                                        .fill(colorScheme == .dark ? Color.black.opacity(0.6) : Color.white.opacity(0.7))
+                                        .shadow(color: .black.opacity(0.1), radius: 1)
+                                )
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .padding(.bottom, 8)
+                        .transition(.opacity)
+                        .modifier(HoverEffectModifier())
+                    }
                 }
             }
 
@@ -75,6 +109,21 @@ struct ChatView: View {
             ChatInputView(viewModel: viewModel)
         }
         .ignoresSafeArea(.all, edges: .top)
+    }
+}
+
+// Custom hover effect using ViewModifier
+struct HoverEffectModifier: ViewModifier {
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isHovered ? 1.0 : 0.6)
+            .scaleEffect(isHovered ? 1.05 : 1.0)
+            .animation(.easeInOut(duration: 0.1), value: isHovered)
+            .onHover { hovering in
+                isHovered = hovering
+            }
     }
 }
 
