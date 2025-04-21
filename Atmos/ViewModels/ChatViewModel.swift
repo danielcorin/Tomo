@@ -17,8 +17,10 @@ class ChatViewModel: ObservableObject {
     @Published var selectedImages: [NSImage] = []
     @Published var errorMessage: String? = nil
 
-    // Current model being used
-    private let currentModel = "claude-3-7-sonnet-latest"
+    // Current model being used - get from service instead of hardcoding
+    private var currentModel: String {
+        return openAIService.model
+    }
 
     // Task to track the current streaming response
     private var streamingTask: Task<Void, Never>?
@@ -79,7 +81,7 @@ class ChatViewModel: ObservableObject {
         streamingTask = Task {
             do {
                 // Get the streaming response from OpenAI
-                let stream = try await openAIService.streamChat(messages: openAIMessages, model: .custom(currentModel))
+                let stream = try await openAIService.streamChat(messages: openAIMessages)
 
                 for try await chunkObject in stream {
                     // Extract content from the response chunk

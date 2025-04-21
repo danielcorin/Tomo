@@ -4,57 +4,106 @@ struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @State private var apiKey: String = ""
     @State private var baseURL: String = ""
+    @State private var model: String = ""
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var isApiKeyVisible = false
+    @Environment(\.colorScheme) private var colorScheme
 
     private let placeholderBaseURL = APIConfig.defaultBaseURL
+    private let placeholderModel = APIConfig.defaultModel
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("API Settings")
-                .font(.title)
-                .fontWeight(.bold)
-                .padding(.top)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("API Key")
-                    .fontWeight(.medium)
-
-                HStack {
-                    if isApiKeyVisible {
-                        TextField("sk-...", text: $apiKey)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                    } else {
-                        SecureField("sk-...", text: $apiKey)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                    }
-
-                    Button(action: {
-                        isApiKeyVisible.toggle()
-                    }) {
-                        Image(systemName: isApiKeyVisible ? "eye.slash" : "eye")
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.bottom, 4)
-
-                Text("Base URL (Optional)")
-                    .fontWeight(.medium)
-                TextField(placeholderBaseURL, text: $baseURL)
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
-            }
-            .padding(.horizontal)
-
-            Spacer()
-
+        VStack(spacing: 0) {
+            // Header
             HStack {
-                Button("Cancel") {
-                    appState.showSettings = false
-                }
-                .keyboardShortcut(.escape, modifiers: [])
+                Text("API Settings")
+                    .font(.headline)
+                    .fontWeight(.bold)
 
+                Spacer()
+
+                Button(action: {
+                    appState.showSettings = false
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .font(.system(size: 16))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.escape, modifiers: [])
+                .modifier(HoverEffectModifier())
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+
+            // Divider
+            Divider()
+
+            // Form content
+            ScrollView {
+                VStack(spacing: 16) {
+                    // API Key
+                    FormField(label: "API Key", systemImage: "key.fill") {
+                        HStack(spacing: 4) {
+                            if isApiKeyVisible {
+                                TextField("sk-...", text: $apiKey)
+                                    .textFieldStyle(.plain)
+                            } else {
+                                SecureField("sk-...", text: $apiKey)
+                                    .textFieldStyle(.plain)
+                            }
+
+                            Button(action: {
+                                isApiKeyVisible.toggle()
+                            }) {
+                                Image(systemName: isApiKeyVisible ? "eye.slash" : "eye")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .modifier(HoverEffectModifier())
+                        }
+                        .padding(8)
+                        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                        )
+                    }
+
+                    // Base URL
+                    FormField(label: "Base URL", systemImage: "globe") {
+                        TextField(placeholderBaseURL, text: $baseURL)
+                            .textFieldStyle(.plain)
+                            .padding(8)
+                            .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                            )
+                    }
+
+                    // Model
+                    FormField(label: "Model", systemImage: "cpu") {
+                        TextField(placeholderModel, text: $model)
+                            .textFieldStyle(.plain)
+                            .padding(8)
+                            .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                            )
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+
+            Divider()
+
+            // Footer with save button
+            HStack {
                 Spacer()
 
                 Button("Save") {
@@ -62,11 +111,14 @@ struct SettingsView: View {
                 }
                 .keyboardShortcut(.return, modifiers: [])
                 .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
             }
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
-        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(colorScheme == .dark ? Color.black.opacity(0.2) : Color.white.opacity(0.2))
+        .edgesIgnoringSafeArea(.all)
         .onAppear {
             loadSettings()
         }
@@ -87,11 +139,15 @@ struct SettingsView: View {
 
         // Load base URL from UserDefaults
         baseURL = UserDefaults.standard.string(forKey: APIConfig.baseURLKey) ?? ""
+
+        // Load model from UserDefaults
+        model = UserDefaults.standard.string(forKey: APIConfig.modelKey) ?? ""
     }
 
     private func saveSettings() {
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedBaseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
         var settingsChanged = false
 
         // Save API key if provided
@@ -115,8 +171,6 @@ struct SettingsView: View {
                 if currentBaseURL != trimmedBaseURL {
                     UserDefaults.standard.set(trimmedBaseURL, forKey: APIConfig.baseURLKey)
                     settingsChanged = true
-                } else {
-                    print("Base URL unchanged: '\(trimmedBaseURL)'")
                 }
             } else {
                 alertMessage = "Invalid URL format"
@@ -127,6 +181,22 @@ struct SettingsView: View {
             // Remove base URL from UserDefaults if empty string is provided
             if UserDefaults.standard.string(forKey: APIConfig.baseURLKey) != nil {
                 UserDefaults.standard.removeObject(forKey: APIConfig.baseURLKey)
+                settingsChanged = true
+            }
+        }
+
+        // Save model if provided
+        if !trimmedModel.isEmpty {
+            // Check if it actually changed
+            let currentModel = UserDefaults.standard.string(forKey: APIConfig.modelKey) ?? ""
+            if currentModel != trimmedModel {
+                UserDefaults.standard.set(trimmedModel, forKey: APIConfig.modelKey)
+                settingsChanged = true
+            }
+        } else {
+            // Remove model from UserDefaults if empty string is provided
+            if UserDefaults.standard.string(forKey: APIConfig.modelKey) != nil {
+                UserDefaults.standard.removeObject(forKey: APIConfig.modelKey)
                 settingsChanged = true
             }
         }
@@ -142,5 +212,34 @@ struct SettingsView: View {
 
         // Close settings after saving
         appState.showSettings = false
+    }
+}
+
+// Reusable form field component
+struct FormField<Content: View>: View {
+    let label: String
+    let systemImage: String
+    let content: Content
+
+    init(label: String, systemImage: String, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.systemImage = systemImage
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+
+                Text(label)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+            }
+
+            content
+        }
     }
 }

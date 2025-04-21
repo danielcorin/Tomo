@@ -14,6 +14,7 @@ class OpenAIService {
     }
 
     private var openAIService: (any SwiftOpenAI.OpenAIService)?
+    private var currentModel: String = APIConfig.defaultModel
 
     private init() {
         loadOpenAIService()
@@ -31,6 +32,13 @@ class OpenAIService {
                 baseURL = storedBaseURL
             } else {
                 baseURL = APIConfig.defaultBaseURL
+            }
+
+            // Get model from UserDefaults, if not found use default
+            if let storedModel = UserDefaults.standard.string(forKey: APIConfig.modelKey) {
+                currentModel = storedModel
+            } else {
+                currentModel = APIConfig.defaultModel
             }
 
             // Initialize the service with the retrieved settings
@@ -66,10 +74,15 @@ class OpenAIService {
         return openAIService != nil
     }
 
+    /// Get the current model name
+    var model: String {
+        return currentModel
+    }
+
     /// Convenience method to start a chat with the OpenAI service
     func chat(
         messages: [ChatCompletionParameters.Message],
-        model: Model = .gpt4o
+        model: Model = .custom("")
     ) async throws -> ChatCompletionObject {
         guard let service = openAIService else {
             throw NSError(
@@ -79,9 +92,17 @@ class OpenAIService {
             )
         }
 
+        // Determine which model to use
+        let modelToUse: Model
+        if case .custom(let value) = model, value.isEmpty {
+            modelToUse = .custom(currentModel)
+        } else {
+            modelToUse = model
+        }
+
         let parameters = ChatCompletionParameters(
             messages: messages,
-            model: model
+            model: modelToUse
         )
 
         return try await service.startChat(parameters: parameters)
@@ -90,7 +111,7 @@ class OpenAIService {
     /// Convenience method to start a streamed chat with the OpenAI service
     func streamChat(
         messages: [ChatCompletionParameters.Message],
-        model: Model = .gpt4o
+        model: Model = .custom("")
     ) async throws -> AsyncThrowingStream<ChatCompletionChunkObject, Error> {
         guard let service = openAIService else {
             throw NSError(
@@ -100,9 +121,17 @@ class OpenAIService {
             )
         }
 
+        // Determine which model to use
+        let modelToUse: Model
+        if case .custom(let value) = model, value.isEmpty {
+            modelToUse = .custom(currentModel)
+        } else {
+            modelToUse = model
+        }
+
         let parameters = ChatCompletionParameters(
             messages: messages,
-            model: model
+            model: modelToUse
         )
 
         return try await service.startStreamedChat(parameters: parameters)
