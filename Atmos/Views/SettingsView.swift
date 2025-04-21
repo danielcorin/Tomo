@@ -8,6 +8,8 @@ struct SettingsView: View {
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var isApiKeyVisible = false
+    @State private var selectedTab = "API"
+    @State private var hideInputButtons = false
     @Environment(\.colorScheme) private var colorScheme
 
     private let placeholderBaseURL = APIConfig.defaultBaseURL
@@ -17,7 +19,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text("API Settings")
+                Text("Settings")
                     .font(.headline)
                     .fontWeight(.bold)
 
@@ -40,64 +42,28 @@ struct SettingsView: View {
             // Divider
             Divider()
 
+            // Tab Selection
+            HStack(spacing: 20) {
+                TabButton(title: "API", systemImage: "network", isSelected: selectedTab == "API") {
+                    selectedTab = "API"
+                }
+
+                TabButton(title: "UI", systemImage: "slider.horizontal.3", isSelected: selectedTab == "UI") {
+                    selectedTab = "UI"
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+
+            Divider()
+
             // Form content
             ScrollView {
-                VStack(spacing: 16) {
-                    // API Key
-                    FormField(label: "API Key", systemImage: "key.fill") {
-                        HStack(spacing: 4) {
-                            if isApiKeyVisible {
-                                TextField("sk-...", text: $apiKey)
-                                    .textFieldStyle(.plain)
-                            } else {
-                                SecureField("sk-...", text: $apiKey)
-                                    .textFieldStyle(.plain)
-                            }
-
-                            Button(action: {
-                                isApiKeyVisible.toggle()
-                            }) {
-                                Image(systemName: isApiKeyVisible ? "eye.slash" : "eye")
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .modifier(HoverEffectModifier())
-                        }
-                        .padding(8)
-                        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                        )
-                    }
-
-                    // Base URL
-                    FormField(label: "Base URL", systemImage: "globe") {
-                        TextField(placeholderBaseURL, text: $baseURL)
-                            .textFieldStyle(.plain)
-                            .padding(8)
-                            .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                            )
-                    }
-
-                    // Model
-                    FormField(label: "Model", systemImage: "cpu") {
-                        TextField(placeholderModel, text: $model)
-                            .textFieldStyle(.plain)
-                            .padding(8)
-                            .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                            )
-                    }
+                if selectedTab == "API" {
+                    apiSettingsView
+                } else {
+                    uiSettingsView
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
             }
 
             Divider()
@@ -127,6 +93,117 @@ struct SettingsView: View {
         }
     }
 
+    private var apiSettingsView: some View {
+        VStack(spacing: 16) {
+            // API Key
+            FormField(label: "API Key", systemImage: "key.fill") {
+                HStack(spacing: 4) {
+                    if isApiKeyVisible {
+                        TextField("sk-...", text: $apiKey)
+                            .textFieldStyle(.plain)
+                    } else {
+                        SecureField("sk-...", text: $apiKey)
+                            .textFieldStyle(.plain)
+                    }
+
+                    if !apiKey.isEmpty {
+                        Button(action: {
+                            apiKey = ""
+                        }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .modifier(HoverEffectModifier())
+                    }
+
+                    Button(action: {
+                        isApiKeyVisible.toggle()
+                    }) {
+                        Image(systemName: isApiKeyVisible ? "eye.slash" : "eye")
+                            .font(.system(size: 14))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .modifier(HoverEffectModifier())
+                }
+                .padding(8)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                )
+            }
+
+            // Base URL
+            FormField(label: "Base URL", systemImage: "globe") {
+                HStack {
+                    TextField(placeholderBaseURL, text: $baseURL)
+                        .textFieldStyle(.plain)
+
+                    if !baseURL.isEmpty {
+                        Button(action: {
+                            baseURL = ""
+                        }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .modifier(HoverEffectModifier())
+                    }
+                }
+                .padding(8)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                )
+            }
+
+            // Model
+            FormField(label: "Model", systemImage: "cpu") {
+                HStack {
+                    TextField(placeholderModel, text: $model)
+                        .textFieldStyle(.plain)
+
+                    if !model.isEmpty {
+                        Button(action: {
+                            model = ""
+                        }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .modifier(HoverEffectModifier())
+                    }
+                }
+                .padding(8)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                )
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private var uiSettingsView: some View {
+        VStack(spacing: 16) {
+            // Input area settings
+            FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
+                Toggle("Hide input buttons (full-width text editor)", isOn: $hideInputButtons)
+                    .padding(.vertical, 8)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
     private func loadSettings() {
         // Load API key
         do {
@@ -142,6 +219,9 @@ struct SettingsView: View {
 
         // Load model from UserDefaults
         model = UserDefaults.standard.string(forKey: APIConfig.modelKey) ?? ""
+
+        // Load UI settings from UserDefaults
+        hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
     }
 
     private func saveSettings() {
@@ -201,6 +281,16 @@ struct SettingsView: View {
             }
         }
 
+        // Save UI settings
+        let currentHideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
+        if currentHideInputButtons != hideInputButtons {
+            UserDefaults.standard.set(hideInputButtons, forKey: "hideInputButtons")
+            settingsChanged = true
+
+            // Post a notification for the chat input view to update
+            NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+        }
+
         // Reload the OpenAI service with the new settings if changed
         if settingsChanged {
             OpenAIService.shared().reload()
@@ -212,6 +302,52 @@ struct SettingsView: View {
 
         // Close settings after saving
         appState.showSettings = false
+    }
+}
+
+// Tab button component
+struct TabButton: View {
+    let title: String
+    let systemImage: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 16))
+                Text(title)
+                    .font(.system(size: 15))
+                    .fontWeight(isSelected ? .semibold : .regular)
+            }
+            .frame(minWidth: 80)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(
+                        isSelected ? Color.accentColor.opacity(0.2) :
+                            isHovering ? Color.primary.opacity(0.05) : Color.clear
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(
+                        isSelected ? Color.accentColor.opacity(0.3) :
+                            isHovering ? Color.primary.opacity(0.1) : Color.clear,
+                        lineWidth: 1
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .contentShape(Rectangle()) // Makes entire area clickable
+        .onHover { hovering in
+            isHovering = hovering
+        }
+        .foregroundColor(isSelected ? .accentColor : .primary)
     }
 }
 

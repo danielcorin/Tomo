@@ -35,6 +35,11 @@ struct AtmosApp: App {
                     clearChat()
                 }
                 .keyboardShortcut("n", modifiers: .command)
+
+                Button("Stop Streaming") {
+                    NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
+                }
+                .keyboardShortcut(".", modifiers: .command)
             }
 
             // Add File menu commands
@@ -43,14 +48,6 @@ struct AtmosApp: App {
                     toggleSettings()
                 }
                 .keyboardShortcut(",", modifiers: .command)
-            }
-
-            // Add command to stop streaming response
-            CommandMenu("Edit") {
-                Button("Stop Streaming") {
-                    NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
-                }
-                .keyboardShortcut(".", modifiers: .command)
             }
 
             // Add Image menu for screenshot and photo options
