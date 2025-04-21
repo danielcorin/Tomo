@@ -142,7 +142,7 @@ class ChatViewModel: ObservableObject {
                         // Determine image format and set appropriate MIME type
                         let mimeType = image.determineMimeType()
                         if let imageUrl = URL(string: "data:\(mimeType);base64,\(base64String)") {
-                            contentArray.append(.imageUrl(.init(url: imageUrl, detail: "high")))
+                            contentArray.append(.imageUrl(.init(url: imageUrl, detail: "low")))
                         }
                     }
                 }
@@ -196,14 +196,14 @@ extension NSImage {
         let imageRep = NSBitmapImageRep(cgImage: cgImage)
         imageRep.size = imageSize
 
-        // Convert to PNG data directly
-        guard let pngData = imageRep.representation(using: .png, properties: [:]) else { return nil }
+        // Convert to JPEG with compression for faster transfer
+        guard let jpegData = imageRep.representation(using: .jpeg, properties: [.compressionFactor: 0.7]) else { return nil }
 
-        return pngData.base64EncodedString()
+        return jpegData.base64EncodedString()
     }
 
     func determineMimeType() -> String {
-        // FIXME: Using PNG for all images
-        return "image/png"
+        // Now using JPEG for all images
+        return "image/jpeg"
     }
 }

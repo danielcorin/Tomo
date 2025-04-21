@@ -313,6 +313,7 @@ struct TabButton: View {
     let action: () -> Void
 
     @State private var isHovering = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: action) {
@@ -321,7 +322,7 @@ struct TabButton: View {
                     .font(.system(size: 16))
                 Text(title)
                     .font(.system(size: 15))
-                    .fontWeight(isSelected ? .semibold : .regular)
+                    .fontWeight(.regular)
             }
             .frame(minWidth: 80)
             .padding(.vertical, 10)
@@ -329,16 +330,16 @@ struct TabButton: View {
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(
-                        isSelected ? Color.accentColor.opacity(0.2) :
-                            isHovering ? Color.primary.opacity(0.05) : Color.clear
+                        isSelected ? Color.blue.opacity(0.3) :
+                            isHovering ? Color.white.opacity(0.2) : Color.clear
                     )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(
-                        isSelected ? Color.accentColor.opacity(0.3) :
-                            isHovering ? Color.primary.opacity(0.1) : Color.clear,
-                        lineWidth: 1
+                        isSelected ? Color.blue.opacity(0.7) :
+                            isHovering ? Color.white.opacity(0.5) : Color.clear,
+                        lineWidth: 1.5
                     )
             )
         }
@@ -347,7 +348,7 @@ struct TabButton: View {
         .onHover { hovering in
             isHovering = hovering
         }
-        .foregroundColor(isSelected ? .accentColor : .primary)
+        .foregroundColor(isSelected ? Color.white : Color.white.opacity(0.9))
     }
 }
 
