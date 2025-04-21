@@ -27,6 +27,11 @@ struct ChatInputView: View {
 
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatInputView")
 
+    // Computed property for placeholder text
+    private var placeholderText: String {
+        "Message \(viewModel.currentModel)..."
+    }
+
     init(viewModel: ChatViewModel) {
         self.viewModel = viewModel
         // Load the hide buttons setting when initialized
@@ -65,74 +70,94 @@ struct ChatInputView: View {
             // Input area with conditional buttons
             if hideInputButtons {
                 // Full-width text editor without buttons
-                TextEditor(text: $viewModel.newMessageText)
-                    .font(.body)
-                    .frame(minHeight: 14, maxHeight: 100)
-                    .textFieldStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 6)
-                    .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
-                    .scrollIndicators(.hidden)
-                    .focused($isFocused)
-                    .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
-                        return handleDrop(providers: providers)
-                    }
-                    .onKeyPress(keys: [.return], action: { press in
-                        if press.modifiers.contains(.shift) {
-                            // Allow default behavior (new line) for Shift+Enter
-                            return .ignored
-                        } else {
-                            // Handle Enter press (send message)
-                            if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
-                                Task {
-                                    sendMessage()
-                                }
-                            }
-                            return .handled // Prevent adding a new line
+                ZStack(alignment: .leading) {
+                    TextEditor(text: $viewModel.newMessageText)
+                        .font(.body)
+                        .frame(minHeight: 14, maxHeight: 100)
+                        .textFieldStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 4)
+                        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                        .scrollIndicators(.hidden)
+                        .focused($isFocused)
+                        .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
+                            return handleDrop(providers: providers)
                         }
-                    })
+                        .onKeyPress(keys: [.return], action: { press in
+                            if press.modifiers.contains(.shift) {
+                                // Allow default behavior (new line) for Shift+Enter
+                                return .ignored
+                            } else {
+                                // Handle Enter press (send message)
+                                if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
+                                    Task {
+                                        sendMessage()
+                                    }
+                                }
+                                return .handled // Prevent adding a new line
+                            }
+                        })
+
+                    if viewModel.newMessageText.isEmpty {
+                        Text(placeholderText)
+                            .foregroundColor(.gray.opacity(0.7))
+                            .padding(.leading, 8)
+                            .padding(.top, 0)
+                            .allowsHitTesting(false)
+                    }
+                }
             } else {
                 // Original layout with buttons
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
                     VStack(alignment: .leading, spacing: 2) {
-                        TextEditor(text: $viewModel.newMessageText)
-                            .font(.body)
-                            .frame(minHeight: 14, maxHeight: 100)
-                            .textFieldStyle(.plain)
-                            .scrollContentBackground(.hidden)
-                            .padding(.vertical, 6)
-                            .padding(.horizontal, 6)
-                            .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
-                            )
-                            .fixedSize(horizontal: false, vertical: true)
-                            .scrollIndicators(.hidden)
-                            .focused($isFocused)
-                            .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
-                                return handleDrop(providers: providers)
-                            }
-                            .onKeyPress(keys: [.return], action: { press in
-                                if press.modifiers.contains(.shift) {
-                                    // Allow default behavior (new line) for Shift+Enter
-                                    return .ignored
-                                } else {
-                                    // Handle Enter press (send message)
-                                    if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
-                                        Task {
-                                            sendMessage()
-                                        }
-                                    }
-                                    return .handled // Prevent adding a new line
+                        ZStack(alignment: .leading) {
+                            TextEditor(text: $viewModel.newMessageText)
+                                .font(.body)
+                                .frame(minHeight: 14, maxHeight: 100)
+                                .textFieldStyle(.plain)
+                                .scrollContentBackground(.hidden)
+                                .padding(.vertical, 6)
+                                .padding(.horizontal, 6)
+                                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
+                                )
+                                .fixedSize(horizontal: false, vertical: true)
+                                .scrollIndicators(.hidden)
+                                .focused($isFocused)
+                                .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
+                                    return handleDrop(providers: providers)
                                 }
-                            })
+                                .onKeyPress(keys: [.return], action: { press in
+                                    if press.modifiers.contains(.shift) {
+                                        // Allow default behavior (new line) for Shift+Enter
+                                        return .ignored
+                                    } else {
+                                        // Handle Enter press (send message)
+                                        if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
+                                            Task {
+                                                sendMessage()
+                                            }
+                                        }
+                                        return .handled // Prevent adding a new line
+                                    }
+                                })
+
+                            if viewModel.newMessageText.isEmpty {
+                                Text(placeholderText)
+                                    .foregroundColor(.gray.opacity(0.7))
+                                    .padding(.leading, 8)
+                                    .padding(.top, 0)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                     }
 
                     // Photo menu button

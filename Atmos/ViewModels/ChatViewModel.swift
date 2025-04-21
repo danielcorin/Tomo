@@ -18,7 +18,7 @@ class ChatViewModel: ObservableObject {
     @Published var errorMessage: String? = nil
 
     // Current model being used - get from service instead of hardcoding
-    private var currentModel: String {
+    var currentModel: String {
         return openAIService.model
     }
 

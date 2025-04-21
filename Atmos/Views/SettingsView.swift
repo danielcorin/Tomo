@@ -316,16 +316,16 @@ struct TabButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 16))
+                    .font(.system(size: 14))
                 Text(title)
-                    .font(.system(size: 15))
+                    .font(.system(size: 14))
                     .fontWeight(isSelected ? .semibold : .regular)
             }
-            .frame(minWidth: 80)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 16)
+            .frame(minWidth: 70)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(
