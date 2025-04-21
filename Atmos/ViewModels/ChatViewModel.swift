@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import SwiftOpenAI
 
 @MainActor
 class ChatViewModel: ObservableObject {
@@ -14,13 +15,18 @@ class ChatViewModel: ObservableObject {
     @Published var newMessageText: String = ""
     @Published var isProcessing = false
     @Published var selectedImages: [NSImage] = []
+    @Published var errorMessage: String? = nil
+
+    // Current model being used
+    private let currentModel = "claude-3-7-sonnet-latest"
 
     // Task to track the current streaming response
     private var streamingTask: Task<Void, Never>?
 
-    init() {
-        // Initialize with empty chat instead of sample messages
+    // Reference to our OpenAI service
+    private let openAIService = OpenAIService.shared()
 
+    init() {
         // Observe the StopStreaming notification
         NotificationCenter.default.addObserver(
             self,
@@ -49,51 +55,100 @@ class ChatViewModel: ObservableObject {
         messages.append(userMessage)
 
         // Clear the input field and images
-        let sentMessageText = newMessageText // Keep original text if needed later
+        _ = newMessageText
         newMessageText = ""
         selectedImages.removeAll()
 
         // Prepare for streaming response
         isProcessing = true
-        let assistantMessage = Message(role: .assistant, content: "") // Start with empty content
+        let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
         messages.append(assistantMessage)
         let assistantMessageIndex = messages.count - 1 // Index of the message we will update
 
-        // Simulate streaming response
+        // First check if OpenAI service is configured
+        guard openAIService.isConfigured else {
+            messages[assistantMessageIndex].content = "Error: OpenAI API is not configured. Please add your API key in Settings."
+            isProcessing = false
+            return
+        }
+
+        // Convert our app Message objects to OpenAI message objects
+        let openAIMessages = convertToOpenAIMessages()
+
+        // Stream the response from the API
         streamingTask = Task {
-            let responseOptions = [
-                "Building small projects consistently is the best approach. Try creating something that solves a problem you have. This hands-on experience will reinforce concepts and keep you motivated throughout the learning process.",
-                "Try breaking down larger concepts into smaller pieces. Understanding fundamentals deeply will help you progress faster. When you master the basics, more complex topics become much easier to grasp and implement in your projects.",
-                "Pair programming with someone more experienced can accelerate your learning significantly. You'll pick up best practices, learn efficient debugging techniques, and gain insights into professional development workflows that might take years to discover on your own.",
-                "Reading the documentation of libraries you use is invaluable. It's often better than tutorial content because it provides the most accurate and up-to-date information directly from the creators. This habit will serve you well throughout your programming career."
-            ]
-            let fullResponse = responseOptions.randomElement() ?? "That's a great question. Keep exploring and learning!"
-            let words = fullResponse.split(separator: " ").map { String($0) }
+            do {
+                // Get the streaming response from OpenAI
+                let stream = try await openAIService.streamChat(messages: openAIMessages, model: .custom(currentModel))
 
-            for word in words {
-                // Check if the task was cancelled
-                if Task.isCancelled {
-                    await MainActor.run {
-                        messages[assistantMessageIndex].content += " [truncated]"
-                        messages[assistantMessageIndex].wasTruncated = true
-                        isProcessing = false
+                for try await chunkObject in stream {
+                    // Extract content from the response chunk
+                    if let content = chunkObject.choices?.first?.delta?.content {
+                        await MainActor.run {
+                            messages[assistantMessageIndex].content += content
+                        }
                     }
-                    return
                 }
 
-                // Ensure we are still on the main thread to update @Published property
+                // Complete the response
                 await MainActor.run {
-                    // Append word to the existing message content
-                    messages[assistantMessageIndex].content += word + " "
+                    isProcessing = false
                 }
-                // Simulate delay between tokens (words)
-                try? await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds delay
+            } catch {
+                await MainActor.run {
+                    messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
+                    isProcessing = false
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    // Convert our app's Message objects to OpenAI's Message format
+    private func convertToOpenAIMessages() -> [ChatCompletionParameters.Message] {
+        return messages.compactMap { message in
+            let role: ChatCompletionParameters.Message.Role
+
+            switch message.role {
+            case .user:
+                role = .user
+            case .assistant:
+                role = .assistant
+            case .system:
+                role = .system
             }
 
-            // Trim trailing space and finish processing
-            await MainActor.run {
-                 messages[assistantMessageIndex].content = messages[assistantMessageIndex].content.trimmingCharacters(in: .whitespaces)
-                 isProcessing = false
+            if message.images.isEmpty {
+                // Text-only message
+                return ChatCompletionParameters.Message(
+                    role: role,
+                    content: .text(message.content)
+                )
+            } else {
+                // Message with images - create a content array with text and images
+                var contentArray: [ChatCompletionParameters.Message.ContentType.MessageContent] = []
+
+                // Add text content if not empty
+                if !message.content.isEmpty {
+                    contentArray.append(.text(message.content))
+                }
+
+                // Add images
+                for image in message.images {
+                    // Convert NSImage to base64 string and create a data URL with appropriate MIME type
+                    if let base64String = image.base64EncodedString() {
+                        // Determine image format and set appropriate MIME type
+                        let mimeType = image.determineMimeType()
+                        if let imageUrl = URL(string: "data:\(mimeType);base64,\(base64String)") {
+                            contentArray.append(.imageUrl(.init(url: imageUrl, detail: "high")))
+                        }
+                    }
+                }
+
+                return ChatCompletionParameters.Message(
+                    role: role,
+                    content: .contentArray(contentArray)
+                )
             }
         }
     }
@@ -101,7 +156,13 @@ class ChatViewModel: ObservableObject {
     func truncateResponse() {
         streamingTask?.cancel()
         streamingTask = nil
-        // The task will handle adding the truncated indicator when cancelled
+
+        // Explicitly mark the last message as truncated
+        if let lastMessageIndex = messages.indices.last,
+           messages[lastMessageIndex].role == .assistant {
+            messages[lastMessageIndex].wasTruncated = true
+            isProcessing = false
+        }
     }
 
     func clearMessages() {
@@ -112,13 +173,35 @@ class ChatViewModel: ObservableObject {
         streamingTask?.cancel()
         streamingTask = nil
     }
-    
+
     func addImage(_ image: NSImage) {
         selectedImages.append(image)
     }
-    
+
     func removeImage(at index: Int) {
         guard index < selectedImages.count else { return }
         selectedImages.remove(at: index)
+    }
+}
+
+// MARK: - NSImage Extensions
+extension NSImage {
+    func base64EncodedString() -> String? {
+        // Create a representation of appropriate size
+        let imageSize = self.size
+        guard let cgImage = self.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+
+        let imageRep = NSBitmapImageRep(cgImage: cgImage)
+        imageRep.size = imageSize
+
+        // Convert to PNG data directly
+        guard let pngData = imageRep.representation(using: .png, properties: [:]) else { return nil }
+
+        return pngData.base64EncodedString()
+    }
+
+    func determineMimeType() -> String {
+        // FIXME: Using PNG for all images
+        return "image/png"
     }
 }

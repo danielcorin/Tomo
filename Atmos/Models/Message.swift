@@ -11,6 +11,7 @@ import SwiftUI
 enum MessageRole {
     case user
     case assistant
+    case system
 }
 
 struct Message: Identifiable, Equatable {
@@ -20,13 +21,15 @@ struct Message: Identifiable, Equatable {
     let timestamp: Date
     var wasTruncated: Bool = false
     var images: [NSImage] = []
+    var modelName: String = ""
 
-    init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false, images: [NSImage] = []) {
+    init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false, images: [NSImage] = [], modelName: String = "") {
         self.id = id
         self.role = role
         self.content = content
         self.timestamp = timestamp
         self.wasTruncated = wasTruncated
         self.images = images
+        self.modelName = modelName
     }
 }

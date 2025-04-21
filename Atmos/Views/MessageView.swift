@@ -13,7 +13,7 @@ struct MessageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(message.role == .user ? "User" : "claude-3-7-sonnet")
+                Text(message.role == .user ? "User" : message.modelName.isEmpty ? "Assistant" : message.modelName)
                     .font(.caption)
                     .foregroundColor(.secondary)
 
@@ -37,7 +37,7 @@ struct MessageView: View {
             Text(message.content)
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            
+
             // Display images if present
             if !message.images.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -50,7 +50,7 @@ struct MessageView: View {
                     .padding(.vertical, 5)
                 }
             }
-            
+
             Spacer(minLength: 10)
         }
         .background(message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
@@ -61,7 +61,7 @@ struct MessageView: View {
 struct ImageThumbnail: View {
     let image: NSImage
     @State private var showPreview = false
-    
+
     var body: some View {
         Image(nsImage: image)
             .resizable()
@@ -80,10 +80,10 @@ struct ImageThumbnail: View {
 #Preview {
     VStack(spacing: 16) {
         MessageView(message: Message(role: .user, content: "What's the best way to learn programming?"))
-        MessageView(message: Message(role: .assistant, content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience."))
+        MessageView(message: Message(role: .assistant, content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience.", modelName: "claude-3-7-sonnet-latest"))
         MessageView(message: Message(role: .user, content: "How much time should I spend coding each day?"))
-        MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.", wasTruncated: true))
-        
+        MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.", wasTruncated: true, modelName: "claude-3-7-sonnet-latest"))
+
         // Sample message with images
         let messageWithImages = Message(
             role: .user,

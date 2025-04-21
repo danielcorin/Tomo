@@ -8,9 +8,7 @@ struct SettingsView: View {
     @State private var alertMessage = ""
     @State private var isApiKeyVisible = false
 
-    private let placeholderBaseURL = "https://api.openai.com/v1"
-    private let apiKeyIdentifier = "openai.apikey"
-    private let baseURLIdentifier = "openai.baseurl"
+    private let placeholderBaseURL = APIConfig.defaultBaseURL
 
     var body: some View {
         VStack(spacing: 16) {
@@ -80,30 +78,27 @@ struct SettingsView: View {
     private func loadSettings() {
         // Load API key
         do {
-            apiKey = try KeychainService.retrieve(key: apiKeyIdentifier)
+            apiKey = try KeychainService.retrieve(key: APIConfig.apiKeyIdentifier)
         } catch KeychainError.itemNotFound {
             // API key not found, which is fine for first-time setup
         } catch {
             print("Failed to load API key: \(error.localizedDescription)")
         }
 
-        // Load base URL
-        do {
-            baseURL = try KeychainService.retrieve(key: baseURLIdentifier)
-        } catch KeychainError.itemNotFound {
-            // Base URL not found, use default
-            baseURL = ""
-        } catch {
-            print("Failed to load base URL: \(error.localizedDescription)")
-        }
+        // Load base URL from UserDefaults
+        baseURL = UserDefaults.standard.string(forKey: APIConfig.baseURLKey) ?? ""
     }
 
     private func saveSettings() {
-        // Save API key if provided
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedBaseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        var settingsChanged = false
+
+        // Save API key if provided
         if !trimmedAPIKey.isEmpty {
             do {
-                try KeychainService.save(key: apiKeyIdentifier, value: trimmedAPIKey)
+                try KeychainService.save(key: APIConfig.apiKeyIdentifier, value: trimmedAPIKey)
+                settingsChanged = true
             } catch {
                 alertMessage = "Failed to save API key: \(error.localizedDescription)"
                 showAlert = true
@@ -112,16 +107,16 @@ struct SettingsView: View {
         }
 
         // Save base URL if provided
-        let trimmedBaseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedBaseURL.isEmpty {
             // Validate URL format
             if URL(string: trimmedBaseURL) != nil {
-                do {
-                    try KeychainService.save(key: baseURLIdentifier, value: trimmedBaseURL)
-                } catch {
-                    alertMessage = "Failed to save base URL: \(error.localizedDescription)"
-                    showAlert = true
-                    return
+                // Check if it actually changed
+                let currentBaseURL = UserDefaults.standard.string(forKey: APIConfig.baseURLKey) ?? ""
+                if currentBaseURL != trimmedBaseURL {
+                    UserDefaults.standard.set(trimmedBaseURL, forKey: APIConfig.baseURLKey)
+                    settingsChanged = true
+                } else {
+                    print("Base URL unchanged: '\(trimmedBaseURL)'")
                 }
             } else {
                 alertMessage = "Invalid URL format"
@@ -129,12 +124,20 @@ struct SettingsView: View {
                 return
             }
         } else {
-            // Delete existing base URL if empty string is provided
-            try? KeychainService.delete(key: baseURLIdentifier)
+            // Remove base URL from UserDefaults if empty string is provided
+            if UserDefaults.standard.string(forKey: APIConfig.baseURLKey) != nil {
+                UserDefaults.standard.removeObject(forKey: APIConfig.baseURLKey)
+                settingsChanged = true
+            }
+        }
+
+        // Reload the OpenAI service with the new settings if changed
+        if settingsChanged {
+            OpenAIService.shared().reload()
         }
 
         // Show success and dismiss
-        alertMessage = "Settings saved. Please restart the app for changes to take effect."
+        alertMessage = "Settings saved successfully."
         showAlert = true
 
         // Close settings after saving

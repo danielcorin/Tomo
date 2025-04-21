@@ -65,8 +65,8 @@ struct ChatInputView: View {
                         .frame(minHeight: 14, maxHeight: 100)
                         .textFieldStyle(.plain)
                         .scrollContentBackground(.hidden)
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 6)
                         .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)

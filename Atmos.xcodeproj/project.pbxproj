@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B10D78F82DB6C98E00CB7CEA /* SwiftOpenAI in Frameworks */ = {isa = PBXBuildFile; productRef = B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */; };
 		B1BBA0942DAEE785003305C2 /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = B1BBA0932DAEE785003305C2 /* HotKey */; };
 /* End PBXBuildFile section */
 
@@ -56,6 +57,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10D78F82DB6C98E00CB7CEA /* SwiftOpenAI in Frameworks */,
 				B1BBA0942DAEE785003305C2 /* HotKey in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -77,12 +79,20 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B10D78F52DB6C91D00CB7CEA /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		B1BBA0592DAEE69E003305C2 = {
 			isa = PBXGroup;
 			children = (
 				B1BBA0642DAEE69E003305C2 /* Atmos */,
 				B1BBA0782DAEE69E003305C2 /* AtmosTests */,
 				B1BBA0822DAEE69E003305C2 /* AtmosUITests */,
+				B10D78F52DB6C91D00CB7CEA /* Frameworks */,
 				B1BBA0632DAEE69E003305C2 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -118,6 +128,7 @@
 			name = Atmos;
 			packageProductDependencies = (
 				B1BBA0932DAEE785003305C2 /* HotKey */,
+				B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */,
 			);
 			productName = Atmos;
 			productReference = B1BBA0622DAEE69E003305C2 /* Atmos.app */;
@@ -203,6 +214,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				B1BBA0922DAEE785003305C2 /* XCRemoteSwiftPackageReference "HotKey" */,
+				B10D78F62DB6C98E00CB7CEA /* XCRemoteSwiftPackageReference "SwiftOpenAI" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B1BBA0632DAEE69E003305C2 /* Products */;
@@ -556,6 +568,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		B10D78F62DB6C98E00CB7CEA /* XCRemoteSwiftPackageReference "SwiftOpenAI" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jamesrochabrun/SwiftOpenAI";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 		B1BBA0922DAEE785003305C2 /* XCRemoteSwiftPackageReference "HotKey" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/soffes/HotKey";
@@ -567,6 +587,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10D78F62DB6C98E00CB7CEA /* XCRemoteSwiftPackageReference "SwiftOpenAI" */;
+			productName = SwiftOpenAI;
+		};
 		B1BBA0932DAEE785003305C2 /* HotKey */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B1BBA0922DAEE785003305C2 /* XCRemoteSwiftPackageReference "HotKey" */;

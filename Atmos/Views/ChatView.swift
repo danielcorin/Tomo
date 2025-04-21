@@ -63,7 +63,7 @@ struct ChatView: View {
                             .padding(.horizontal, 10)
                             .padding(.bottom, 10)
                             .padding(.top, 10)
-                            .onChange(of: viewModel.messages.count) { _ in
+                            .onChange(of: viewModel.messages.count) { oldVal, newVal in
                                 if let lastMessage = viewModel.messages.last {
                                     // Only scroll when a new message is added
                                     if lastMessage.id != lastMessageId {

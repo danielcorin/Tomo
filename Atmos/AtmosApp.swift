@@ -8,95 +8,7 @@
 import SwiftUI
 import HotKey
 import AppKit
-
-// AppState class for managing the app's visibility and hotkey
-class AppState: ObservableObject {
-    @Published var isVisible = true
-    @Published var showSettings = false
-    private var hotKey: HotKey?
-    private var mainWindow: NSWindow?
-
-    init() {
-        setupHotKey()
-
-        // Set up window notification observers
-        NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: nil)
-    }
-
-    @objc private func windowDidBecomeMain(_ notification: Notification) {
-        if let window = notification.object as? NSWindow {
-            // Store reference to the main window
-            mainWindow = window
-
-            // Configure window appearance
-            window.titlebarAppearsTransparent = true
-            window.titleVisibility = .hidden
-            window.backgroundColor = .clear
-            window.isOpaque = false
-            window.hasShadow = true
-            window.level = NSWindow.Level.floating
-            window.isMovableByWindowBackground = true
-            window.styleMask.insert(.resizable)
-            window.standardWindowButton(.closeButton)?.isHidden = true
-            window.standardWindowButton(.miniaturizeButton)?.isHidden = true
-            window.standardWindowButton(.zoomButton)?.isHidden = true
-
-            // Set min size
-            window.minSize = NSSize(width: 280, height: 420)
-        }
-    }
-
-    @objc private func windowWillClose(_ notification: Notification) {
-        if let window = notification.object as? NSWindow {
-            // Hide window instead of closing it
-            window.orderOut(nil)
-            self.isVisible = false
-        }
-    }
-
-    private func setupHotKey() {
-        hotKey = HotKey(key: .space, modifiers: [.control, .option])
-        hotKey?.keyDownHandler = { [weak self] in
-            self?.toggleVisibility()
-        }
-    }
-
-    func toggleVisibility() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-
-            self.isVisible.toggle()
-
-            let window = self.mainWindow ?? NSApp.windows.first
-
-            if self.isVisible {
-                NSApp.activate(ignoringOtherApps: true)
-                window?.makeKeyAndOrderFront(nil)
-            } else {
-                window?.orderOut(nil)
-            }
-        }
-    }
-
-    func toggleSettings() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.showSettings.toggle()
-        }
-    }
-
-    func clearChat() {
-        DispatchQueue.main.async {
-            // Post a notification that will be observed to clear the chat
-            NotificationCenter.default.post(name: NSNotification.Name("ClearChat"), object: nil)
-        }
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-}
+import SwiftOpenAI
 
 // Main app structure
 @main
@@ -120,7 +32,7 @@ struct AtmosApp: App {
                 .keyboardShortcut("o", modifiers: [.command])
 
                 Button("New Chat") {
-                    appState.clearChat()
+                    clearChat()
                 }
                 .keyboardShortcut("n", modifiers: .command)
             }
@@ -128,7 +40,7 @@ struct AtmosApp: App {
             // Add File menu commands
             CommandGroup(replacing: .appInfo) {
                 Button("Settings") {
-                    appState.toggleSettings()
+                    toggleSettings()
                 }
                 .keyboardShortcut(",", modifiers: .command)
             }
@@ -160,11 +72,28 @@ struct AtmosApp: App {
             }
         }
     }
+
+    // Helper functions for commands
+    private func toggleSettings() {
+        DispatchQueue.main.async {
+            appState.showSettings.toggle()
+        }
+    }
+
+    private func clearChat() {
+        DispatchQueue.main.async {
+            // Post a notification that will be observed to clear the chat
+            NotificationCenter.default.post(name: NSNotification.Name("ClearChat"), object: nil)
+        }
+    }
 }
 
 // App delegate to handle window setup
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Initialize OpenAI service
+        _ = OpenAIService.shared()
+
         // Set the app to not show in dock (optional)
         // NSApp.setActivationPolicy(.accessory)
     }
