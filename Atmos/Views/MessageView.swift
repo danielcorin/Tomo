@@ -9,6 +9,8 @@ import SwiftUI
 
 struct MessageView: View {
     let message: Message
+    @State private var isCopied = false
+    @State private var isHovering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -30,6 +32,25 @@ struct MessageView: View {
                             .foregroundColor(.orange)
                     }
                 }
+
+                Button(action: {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(message.content, forType: .string)
+                    isCopied = true
+
+                    // Reset to copy icon after 1 second
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        isCopied = false
+                    }
+                }) {
+                    Image(systemName: isCopied ? "checkmark.circle" : "doc.on.doc")
+                        .frame(width: 10, height: 10)
+                        .font(.system(size: 10))
+                }
+                .buttonStyle(PlainButtonStyle())
+                .foregroundColor(.secondary)
+                .opacity(isHovering || isCopied ? 1.0 : 0.0)
+                .animation(.easeInOut(duration: 0.2), value: isHovering || isCopied)
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
@@ -55,6 +76,9 @@ struct MessageView: View {
         }
         .background(message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
         .cornerRadius(12)
+        .onHover { hovering in
+            isHovering = hovering
+        }
     }
 }
 
