@@ -63,7 +63,7 @@ class ChatViewModel: ObservableObject {
 
         // Prepare for streaming response
         isProcessing = true
-        let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
+        let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel, isWaitingForResponse: true)
         messages.append(assistantMessage)
         let assistantMessageIndex = messages.count - 1 // Index of the message we will update
 
@@ -82,6 +82,11 @@ class ChatViewModel: ObservableObject {
             do {
                 // Get the streaming response from OpenAI
                 let stream = try await openAIService.streamChat(messages: openAIMessages)
+
+                // Mark that we received the first response
+                await MainActor.run {
+                    messages[assistantMessageIndex].isWaitingForResponse = false
+                }
 
                 for try await chunkObject in stream {
                     // Extract content from the response chunk
