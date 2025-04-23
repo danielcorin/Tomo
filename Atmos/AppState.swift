@@ -9,6 +9,7 @@ import Foundation
 import SwiftUI
 import HotKey
 import AppKit
+import KeyboardShortcuts
 
 @MainActor
 class ChatAppState: ObservableObject {
@@ -41,15 +42,27 @@ class AppState: ObservableObject {
     @Published var showSettings = false
     @Published var isVisible = true
 
-    private var hotKey: HotKey?
     private var mainWindow: NSWindow?
 
     init() {
-        setupHotKey()
+        setupKeyboardShortcuts()
 
         // Set up window notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: nil)
+    }
+
+    private func setupKeyboardShortcuts() {
+        // Set default shortcut if not already set
+        if KeyboardShortcuts.getShortcut(for: .toggleApp) == nil {
+            // Control+Option+Space
+            KeyboardShortcuts.setShortcut(.init(.space, modifiers: [.control, .option]), for: .toggleApp)
+        }
+
+        // Register the app toggle action
+        KeyboardShortcuts.onKeyUp(for: .toggleApp) { [weak self] in
+            self?.toggleVisibility()
+        }
     }
 
     @objc private func windowDidBecomeMain(_ notification: Notification) {
@@ -80,13 +93,6 @@ class AppState: ObservableObject {
             // Hide window instead of closing it
             window.orderOut(nil)
             self.isVisible = false
-        }
-    }
-
-    private func setupHotKey() {
-        hotKey = HotKey(key: .space, modifiers: [.control, .option])
-        hotKey?.keyDownHandler = { [weak self] in
-            self?.toggleVisibility()
         }
     }
 

@@ -1,4 +1,12 @@
 import SwiftUI
+import KeyboardShortcuts
+
+// Extend KeyboardShortcuts.Name with our custom shortcut names
+extension KeyboardShortcuts.Name {
+    static let toggleApp = Self("toggleApp", default: nil)
+    static let newConversation = Self("newConversation", default: nil)
+    static let submitPrompt = Self("submitPrompt", default: nil)
+}
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
@@ -14,6 +22,11 @@ struct SettingsView: View {
 
     private let placeholderBaseURL = APIConfig.defaultBaseURL
     private let placeholderModel = APIConfig.defaultModel
+
+    // Constants for consistent spacing
+    private let contentPadding: CGFloat = 16
+    private let minContentWidth: CGFloat = 240 // Ensures content fits in the 280px min window width
+    private let maxContentWidth: CGFloat = 500 // Prevents overly wide content
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,35 +49,62 @@ struct SettingsView: View {
                 .keyboardShortcut(.escape, modifiers: [])
                 .modifier(HoverEffectModifier())
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, contentPadding)
             .padding(.vertical, 12)
 
             // Divider
             Divider()
 
             // Tab Selection
-            HStack(spacing: 20) {
-                TabButton(title: "API", systemImage: "network", isSelected: selectedTab == "API") {
-                    selectedTab = "API"
-                }
+            ScrollViewReader { scrollProxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 20) {
+                        TabButton(title: "API", systemImage: "network", isSelected: selectedTab == "API") {
+                            selectedTab = "API"
+                            withAnimation {
+                                scrollProxy.scrollTo("API", anchor: .center)
+                            }
+                        }
+                        .id("API")
 
-                TabButton(title: "UI", systemImage: "slider.horizontal.3", isSelected: selectedTab == "UI") {
-                    selectedTab = "UI"
+                        TabButton(title: "UI", systemImage: "slider.horizontal.3", isSelected: selectedTab == "UI") {
+                            selectedTab = "UI"
+                            withAnimation {
+                                scrollProxy.scrollTo("UI", anchor: .center)
+                            }
+                        }
+                        .id("UI")
+
+                        TabButton(title: "Hotkeys", systemImage: "keyboard", isSelected: selectedTab == "Hotkeys") {
+                            selectedTab = "Hotkeys"
+                            withAnimation {
+                                scrollProxy.scrollTo("Hotkeys", anchor: .center)
+                            }
+                        }
+                        .id("Hotkeys")
+                    }
+                    .padding(.horizontal, contentPadding)
+                    .padding(.vertical, 10)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
 
             Divider()
 
             // Form content
             ScrollView {
-                if selectedTab == "API" {
-                    apiSettingsView
-                } else {
-                    uiSettingsView
+                VStack {
+                    if selectedTab == "API" {
+                        apiSettingsView
+                    } else if selectedTab == "UI" {
+                        uiSettingsView
+                    } else if selectedTab == "Hotkeys" {
+                        hotkeysSettingsView
+                    }
                 }
+                .frame(minWidth: minContentWidth, maxWidth: maxContentWidth)
+                .padding(.vertical, 8)
             }
+            .frame(maxWidth: .infinity)
 
             Divider()
 
@@ -79,7 +119,7 @@ struct SettingsView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, contentPadding)
             .padding(.vertical, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -188,20 +228,63 @@ struct SettingsView: View {
                 )
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, contentPadding)
     }
 
     private var uiSettingsView: some View {
         VStack(spacing: 16) {
             // Input area settings
             FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
-                Toggle("Hide input buttons (full-width text editor)", isOn: $hideInputButtons)
-                    .padding(.vertical, 8)
+                Toggle("Hide input buttons (full-width text editor)", isOn: Binding(
+                    get: { hideInputButtons },
+                    set: { newValue in
+                        hideInputButtons = newValue
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+                    }
+                ))
+                .padding(.vertical, 8)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, contentPadding)
+    }
+
+    private var hotkeysSettingsView: some View {
+        VStack(spacing: 16) {
+            FormField(label: "Global Shortcuts", systemImage: "command") {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Configure system-wide keyboard shortcuts to control the app even when it's not in focus")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.bottom, 4)
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 8) {
+                            Text("Toggle App:")
+                                .frame(width: 120, alignment: .leading)
+                            KeyboardShortcuts.Recorder(for: .toggleApp)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .padding(.vertical, 8)
+
+                    Text("Changes to keyboard shortcuts are applied immediately")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 4)
+                }
+                .padding(12)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                )
+            }
+        }
+        .padding(.horizontal, contentPadding)
     }
 
     private func loadSettings() {
