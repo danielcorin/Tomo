@@ -12,7 +12,7 @@ struct ChatView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var lastMessageId: UUID?
     @State private var isAtBottom: Bool = true
-    
+
     var body: some View {
         VStack(spacing: 0) {
             // Messages
@@ -49,6 +49,7 @@ struct ChatView: View {
                                 ForEach(viewModel.messages) { message in
                                     MessageView(message: message)
                                         .id(message.id)
+                                        .environmentObject(viewModel)
                                 }
                                 Color.clear
                                     .frame(height: 1)

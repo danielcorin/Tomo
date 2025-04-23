@@ -9,6 +9,7 @@ import SwiftUI
 
 struct MessageView: View {
     let message: Message
+    @EnvironmentObject private var chatViewModel: ChatViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -34,9 +35,16 @@ struct MessageView: View {
             .padding(.horizontal, 10)
             .padding(.top, 10)
 
-            Text(message.content)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if message.role == .assistant && message.content.isEmpty && chatViewModel.isProcessing {
+                // Show typing indicator when assistant message is empty and we're processing
+                TypingIndicator()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 0)
+            } else {
+                Text(message.content)
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             // Display images if present
             if !message.images.isEmpty {
@@ -93,4 +101,5 @@ struct ImageThumbnail: View {
         MessageView(message: messageWithImages)
     }
     .padding()
+    .environmentObject(ChatViewModel())
 }
