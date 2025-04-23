@@ -34,15 +34,9 @@ struct MessageView: View {
             .padding(.horizontal, 10)
             .padding(.top, 10)
 
-            if message.isWaitingForResponse && message.content.isEmpty {
-                TypingIndicator()
-                    .padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Text(message.content)
-                    .padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            Text(message.content)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             // Display images if present
             if !message.images.isEmpty {
@@ -89,7 +83,6 @@ struct ImageThumbnail: View {
         MessageView(message: Message(role: .assistant, content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience.", modelName: "claude-3-7-sonnet-latest"))
         MessageView(message: Message(role: .user, content: "How much time should I spend coding each day?"))
         MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.", wasTruncated: true, modelName: "claude-3-7-sonnet-latest"))
-        MessageView(message: Message(role: .assistant, content: "", modelName: "claude-3-7-sonnet-latest", isWaitingForResponse: true))
 
         // Sample message with images
         let messageWithImages = Message(
