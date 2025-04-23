@@ -10,15 +10,42 @@ import SwiftUI
 struct MessageView: View {
     let message: Message
     @EnvironmentObject private var chatViewModel: ChatViewModel
+    @State private var isHovered = false
+    @State private var showCopied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            HStack(spacing: 4) {
                 Text(message.role == .user ? "User" : message.modelName.isEmpty ? "Assistant" : message.modelName)
                     .font(.caption)
                     .foregroundColor(.secondary)
 
                 Spacer()
+
+                // Fixed-width container for copy button that's always present
+                ZStack {
+                    Color.clear
+                        .frame(width: 16, height: 16)
+
+                    if isHovered && !message.content.isEmpty {
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(message.content, forType: .string)
+
+                            // Show copied indicator
+                            showCopied = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                showCopied = false
+                            }
+                        } label: {
+                            Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary.opacity(0.7))
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .transition(.opacity)
+                    }
+                }
 
                 if message.wasTruncated {
                     HStack(spacing: 4) {
@@ -63,6 +90,11 @@ struct MessageView: View {
         }
         .background(message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
         .cornerRadius(12)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isHovered = hovering
+            }
+        }
     }
 }
 
