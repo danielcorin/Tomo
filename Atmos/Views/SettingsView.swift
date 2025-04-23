@@ -1,6 +1,12 @@
 import SwiftUI
 import KeyboardShortcuts
 
+// Define preferred sheet dimensions
+fileprivate struct SheetDimensions {
+    static let width: CGFloat = 500
+    static let height: CGFloat = 600
+}
+
 // Extend KeyboardShortcuts.Name with our custom shortcut names
 extension KeyboardShortcuts.Name {
     static let toggleApp = Self("toggleApp", default: nil)
@@ -58,30 +64,34 @@ struct SettingsView: View {
             // Tab Selection
             ScrollViewReader { scrollProxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 20) {
-                        TabButton(title: "API", systemImage: "network", isSelected: selectedTab == "API") {
-                            selectedTab = "API"
-                            withAnimation {
-                                scrollProxy.scrollTo("API", anchor: .center)
+                    HStack {
+                        Spacer()
+                        HStack(spacing: 16) {
+                            TabButton(title: "API", systemImage: "network", isSelected: selectedTab == "API") {
+                                selectedTab = "API"
+                                withAnimation {
+                                    scrollProxy.scrollTo("API", anchor: .center)
+                                }
                             }
-                        }
-                        .id("API")
+                            .id("API")
 
-                        TabButton(title: "UI", systemImage: "slider.horizontal.3", isSelected: selectedTab == "UI") {
-                            selectedTab = "UI"
-                            withAnimation {
-                                scrollProxy.scrollTo("UI", anchor: .center)
+                            TabButton(title: "UI", systemImage: "slider.horizontal.3", isSelected: selectedTab == "UI") {
+                                selectedTab = "UI"
+                                withAnimation {
+                                    scrollProxy.scrollTo("UI", anchor: .center)
+                                }
                             }
-                        }
-                        .id("UI")
+                            .id("UI")
 
-                        TabButton(title: "Hotkeys", systemImage: "keyboard", isSelected: selectedTab == "Hotkeys") {
-                            selectedTab = "Hotkeys"
-                            withAnimation {
-                                scrollProxy.scrollTo("Hotkeys", anchor: .center)
+                            TabButton(title: "Hotkeys", systemImage: "keyboard", isSelected: selectedTab == "Hotkeys") {
+                                selectedTab = "Hotkeys"
+                                withAnimation {
+                                    scrollProxy.scrollTo("Hotkeys", anchor: .center)
+                                }
                             }
+                            .id("Hotkeys")
                         }
-                        .id("Hotkeys")
+                        Spacer()
                     }
                     .padding(.horizontal, contentPadding)
                     .padding(.vertical, 10)
@@ -101,7 +111,7 @@ struct SettingsView: View {
                         hotkeysSettingsView
                     }
                 }
-                .frame(minWidth: minContentWidth, maxWidth: maxContentWidth)
+                .frame(width: SheetDimensions.width - (contentPadding * 2))
                 .padding(.vertical, 8)
             }
             .frame(maxWidth: .infinity)
@@ -122,9 +132,7 @@ struct SettingsView: View {
             .padding(.horizontal, contentPadding)
             .padding(.vertical, 12)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(colorScheme == .dark ? Color.black.opacity(0.2) : Color.white.opacity(0.2))
-        .edgesIgnoringSafeArea(.all)
+        .frame(width: SheetDimensions.width, height: SheetDimensions.height, alignment: .top)
         .onAppear {
             loadSettings()
         }
@@ -229,26 +237,37 @@ struct SettingsView: View {
             }
         }
         .padding(.horizontal, contentPadding)
+        .frame(maxWidth: .infinity)
     }
 
     private var uiSettingsView: some View {
-        VStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
             // Input area settings
             FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
-                Toggle("Hide input buttons (full-width text editor)", isOn: Binding(
-                    get: { hideInputButtons },
-                    set: { newValue in
-                        hideInputButtons = newValue
-                        // Update UserDefaults immediately
-                        UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
-                        // Post notification for immediate UI update
-                        NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
-                    }
-                ))
-                .padding(.vertical, 8)
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("Hide input buttons (full-width text editor)", isOn: Binding(
+                        get: { hideInputButtons },
+                        set: { newValue in
+                            hideInputButtons = newValue
+                            // Update UserDefaults immediately
+                            UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
+                            // Post notification for immediate UI update
+                            NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+                        }
+                    ))
+                    .padding(.vertical, 8)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                )
             }
         }
         .padding(.horizontal, contentPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var hotkeysSettingsView: some View {
@@ -285,6 +304,7 @@ struct SettingsView: View {
             }
         }
         .padding(.horizontal, contentPadding)
+        .frame(maxWidth: .infinity)
     }
 
     private func loadSettings() {
@@ -379,10 +399,6 @@ struct SettingsView: View {
             OpenAIService.shared().reload()
         }
 
-        // Show success and dismiss
-        alertMessage = "Settings saved successfully."
-        showAlert = true
-
         // Close settings after saving
         appState.showSettings = false
     }
@@ -407,7 +423,7 @@ struct TabButton: View {
                     .font(.system(size: 15))
                     .fontWeight(.regular)
             }
-            .frame(minWidth: 80)
+            .frame(width: 100)
             .padding(.vertical, 10)
             .padding(.horizontal, 16)
             .background(

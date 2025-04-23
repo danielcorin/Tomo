@@ -19,36 +19,36 @@ struct ContentView: View {
             VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
                 .ignoresSafeArea()
 
-            // Conditionally show either ChatView or SettingsView
-            if appState.showSettings {
-                SettingsView()
-            } else {
-                // Chat interface
-                ChatView(viewModel: chatAppState.chatViewModel)
-            }
+            // Chat interface
+            ChatView(viewModel: chatAppState.chatViewModel)
         }
         .frame(minWidth: 320, minHeight: 500)
         .background(Color.clear)
-    }
-}
-
-// Custom NSVisualEffectView wrapper for SwiftUI
-struct VisualEffectView: NSViewRepresentable {
-    let material: NSVisualEffectView.Material
-    let blendingMode: NSVisualEffectView.BlendingMode
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = material
-        view.blendingMode = blendingMode
-        view.state = .active
-        return view
+        .sheet(isPresented: $appState.showSettings, onDismiss: nil) {
+            SettingsView()
+                .background(VisualEffectView(material: .windowBackground, blendingMode: .behindWindow))
+        }
     }
 
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = material
-        nsView.blendingMode = blendingMode
+    // Custom NSVisualEffectView wrapper for SwiftUI
+    struct VisualEffectView: NSViewRepresentable {
+        let material: NSVisualEffectView.Material
+        let blendingMode: NSVisualEffectView.BlendingMode
+
+        func makeNSView(context: Context) -> NSVisualEffectView {
+            let view = NSVisualEffectView()
+            view.material = material
+            view.blendingMode = blendingMode
+            view.state = .active
+            return view
+        }
+
+        func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+            nsView.material = material
+            nsView.blendingMode = blendingMode
+        }
     }
+
 }
 
 #Preview {

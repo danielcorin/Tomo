@@ -12,7 +12,7 @@ struct ChatView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var lastMessageId: UUID?
     @State private var isAtBottom: Bool = true
-
+    
     var body: some View {
         VStack(spacing: 0) {
             // Messages
@@ -75,6 +75,17 @@ struct ChatView: View {
                                     }
                                 }
                             }
+                            // This ensures scroll position is correctly set when view appears
+                            .onAppear {
+                                if !viewModel.messages.isEmpty {
+                                    DispatchQueue.main.async {
+                                        withAnimation {
+                                            scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
+                                            isAtBottom = true
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     .scrollContentBackground(.hidden)
@@ -111,6 +122,12 @@ struct ChatView: View {
             ChatInputView(viewModel: viewModel)
         }
         .ignoresSafeArea(.all, edges: .top)
+        .onAppear {
+            // Reset isAtBottom when view appears to prevent down arrow showing incorrectly
+            if !viewModel.messages.isEmpty {
+                isAtBottom = true
+            }
+        }
     }
 }
 
