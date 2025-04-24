@@ -43,12 +43,19 @@ class OpenAIService {
 
             // Initialize the service with the retrieved settings
             if !baseURL.isEmpty && baseURL != APIConfig.defaultBaseURL {
+                // Parse the URL to determine the correct parameters
+                let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
+
+                // Create the service with the appropriate parameters based on URL structure
                 openAIService = OpenAIServiceFactory.service(
                     apiKey: apiKey,
-                    overrideBaseURL: baseURL,
+                    overrideBaseURL: parsedBaseURL,
+                    proxyPath: proxyPath,
+                    overrideVersion: version,
                     debugEnabled: true
                 )
             } else {
+                // Use default OpenAI service with just the API key
                 openAIService = OpenAIServiceFactory.service(
                     apiKey: apiKey,
                     debugEnabled: true
