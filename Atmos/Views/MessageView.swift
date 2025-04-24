@@ -18,6 +18,8 @@ struct MessageView: View {
     @State private var isReloadButtonHovered = false
     @State private var isTrashButtonHovered = false
     @State private var showDeleteConfirmation = false
+    @State private var isMarkdownToggleHovered = false
+    @State private var showRawMarkdown = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -27,6 +29,32 @@ struct MessageView: View {
                     .foregroundColor(.secondary)
 
                 Spacer()
+
+                if message.wasTruncated {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                            .font(.caption)
+
+                        Text("Truncated")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                    }
+                }
+
+                // Error indicator
+                if let errorMessage = message.error {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundColor(.red)
+                            .font(.caption)
+
+                        Text("Error")
+                            .font(.caption)
+                            .foregroundColor(.red)
+                    }
+                    .help(errorMessage)
+                }
 
                 // Delete button
                 ZStack {
@@ -58,6 +86,54 @@ struct MessageView: View {
                     }
                 }
 
+                // Reload button for assistant messages only
+                if message.role == .assistant {
+                    ZStack {
+                        Color.clear
+                            .frame(width: 16, height: 16)
+
+                        if isHovered && !chatViewModel.isProcessing {
+                            Button {
+                                chatViewModel.regenerateResponse(forMessageId: message.id)
+                            } label: {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary.opacity(0.7))
+                                    .opacity(isReloadButtonHovered ? 1.0 : 0.7)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .transition(.opacity)
+                            .help("Regenerate this response with a new completion")
+                            .onHover { hovering in
+                                isReloadButtonHovered = hovering
+                            }
+                        }
+                    }
+                }
+
+                // Markdown toggle button
+                ZStack {
+                    Color.clear
+                        .frame(width: 16, height: 16)
+
+                    if isHovered && !message.content.isEmpty {
+                        Button {
+                            showRawMarkdown.toggle()
+                        } label: {
+                            Image(systemName: showRawMarkdown ? "doc.text" : "doc.plaintext")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary.opacity(0.7))
+                                .opacity(isMarkdownToggleHovered ? 1.0 : 0.7)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .transition(.opacity)
+                        .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
+                        .onHover { hovering in
+                            isMarkdownToggleHovered = hovering
+                        }
+                    }
+                }
+
                 // Fixed-width container for copy button that's always present
                 ZStack {
                     Color.clear
@@ -81,61 +157,11 @@ struct MessageView: View {
                         }
                         .buttonStyle(PlainButtonStyle())
                         .transition(.opacity)
+                        .help(showCopied ? "Copied to clipboard" : "Copy message")
                         .onHover { hovering in
                             isCopyButtonHovered = hovering
                         }
                     }
-                }
-
-                // Reload button for assistant messages only
-                if message.role == .assistant {
-                    ZStack {
-                        Color.clear
-                            .frame(width: 16, height: 16)
-
-                        if isHovered && !chatViewModel.isProcessing {
-                            Button {
-                                chatViewModel.regenerateResponse(forMessageId: message.id)
-                            } label: {
-                                Image(systemName: "arrow.clockwise")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary.opacity(0.7))
-                                    .opacity(isReloadButtonHovered ? 1.0 : 0.7)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .transition(.opacity)
-                            .help("Regenerate response")
-                            .onHover { hovering in
-                                isReloadButtonHovered = hovering
-                            }
-                        }
-                    }
-                }
-
-                if message.wasTruncated {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                            .font(.caption)
-
-                        Text("Truncated")
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                    }
-                }
-
-                // Error indicator
-                if let errorMessage = message.error {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundColor(.red)
-                            .font(.caption)
-
-                        Text("Error")
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-                    .help(errorMessage)
                 }
             }
             .padding(.horizontal, 10)
@@ -146,9 +172,19 @@ struct MessageView: View {
                 TypingIndicator()
                     .padding(.horizontal, 10)
                     .padding(.vertical, -1)
+            } else if showRawMarkdown {
+                // Show raw text when toggled
+                ScrollView {
+                    Text(message.content)
+                        .font(.system(.body, design: .monospaced))
+                        .padding(.horizontal, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 400)
             } else {
                 // Render message content as markdown
-                AtmosMarkdownView(content: message.content, role: message.role)
+                MarkdownView(content: message.content, role: message.role)
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -309,7 +345,7 @@ struct ImageThumbnail: View {
         Markdown("""
         # Using the Modifier
 
-        This demonstrates the **atmosMarkdownStyle** modifier being used on a `Markdown` view outside of the MessageView.
+        This demonstrates the **markdownStyle** modifier being used on a `Markdown` view outside of the MessageView.
 
         1. Easy to use
         2. Consistent styling
@@ -317,10 +353,10 @@ struct ImageThumbnail: View {
 
         ```swift
         Markdown(content)
-            .atmosMarkdownStyle(for: .assistant)
+            .markdownStyle(for: .assistant)
         ```
         """)
-        .atmosMarkdownStyle()
+        .markdownStyle()
         .padding()
         .background(Color.gray.opacity(0.1))
         .cornerRadius(8)
@@ -336,10 +372,10 @@ struct ImageThumbnail: View {
 
         ```swift
         Markdown(content)
-            .atmosMarkdownStyle(for: .user)
+            .markdownStyle(for: .user)
         ```
         """)
-        .atmosMarkdownStyle(for: .user)
+        .markdownStyle(for: .user)
         .padding()
         .background(Color.blue.opacity(0.1))
         .cornerRadius(8)
