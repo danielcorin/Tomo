@@ -6,10 +6,12 @@
 //
 
 import SwiftUI
+import MarkdownUI
 
 struct MessageView: View {
     let message: Message
     @EnvironmentObject private var chatViewModel: ChatViewModel
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isHovered = false
     @State private var showCopied = false
     @State private var isCopyButtonHovered = false
@@ -145,7 +147,8 @@ struct MessageView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, -1)
             } else {
-                Text(message.content)
+                // Render message content as markdown
+                AtmosMarkdownView(content: message.content, role: message.role)
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -167,13 +170,15 @@ struct MessageView: View {
         }
         .background(
             message.error != nil ?
-                Color.red.opacity(0.05) :
-                (message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
+                Color.red.opacity(colorScheme == .dark ? 0.2 : 0.05) :
+                (message.role == .user ?
+                 Color.blue.opacity(colorScheme == .dark ? 0.15 : 0.1) :
+                 Color.gray.opacity(colorScheme == .dark ? 0.1 : 0.05))
         )
         .overlay(
             message.error != nil ?
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.red.opacity(0.3), lineWidth: 1) :
+                    .stroke(Color.red.opacity(colorScheme == .dark ? 0.4 : 0.3), lineWidth: 1) :
                 nil
         )
         .cornerRadius(12)
@@ -209,12 +214,72 @@ struct ImageThumbnail: View {
     }
 }
 
+// Extend the preview to show markdown formatting examples
 #Preview {
     VStack(spacing: 16) {
-        MessageView(message: Message(role: .user, content: "What's the best way to learn programming?"))
-        MessageView(message: Message(role: .assistant, content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience.", modelName: "claude-3-7-sonnet-latest"))
+        MessageView(message: Message(role: .user, content: """
+        # User Question
+
+        What's the best way to learn programming? I'm a complete beginner and feeling overwhelmed by all the options.
+
+        I've heard about:
+        - Python
+        - JavaScript
+        - Ruby
+        - Swift
+
+        Which one should I start with?
+        """))
+
+        MessageView(message: Message(role: .assistant, content: """
+        # Learning Programming
+
+        The best way to learn programming is by building projects that interest you. As a beginner, I recommend starting with **Python** due to its readable syntax and wide application.
+
+        ## Tips for beginners:
+        1. Start small and achievable
+        2. Be consistent with daily practice
+        3. Don't be afraid to make mistakes
+
+        Reading documentation and tutorials is helpful, but nothing beats hands-on experience.
+
+        ---
+
+        ### Sample Python Code:
+
+        ```python
+        # A simple example
+        def hello_world():
+            print("Hello, world!")
+
+        # Call the function
+        hello_world()
+        ```
+
+        > "The only way to learn a new programming language is by writing programs in it." - Dennis Ritchie
+        """, modelName: "claude-3-7-sonnet-latest"))
+
         MessageView(message: Message(role: .user, content: "How much time should I spend coding each day?"))
-        MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.", wasTruncated: true, modelName: "claude-3-7-sonnet-latest"))
+
+        MessageView(message: Message(role: .assistant, content: """
+        Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.
+
+        | Time Spent | Benefit Level | Notes |
+        | ---------- | ------------- | ----- |
+        | 30 min     | Good          | Great for beginners |
+        | 1 hour     | Better        | Sweet spot for most |
+        | 2+ hours   | Best          | For deep learning |
+
+        ## Your Programming Learning Plan
+
+        - [x] Choose a first language (Python)
+        - [ ] Complete an online beginner course
+        - [ ] Build a small project (calculator, todo app)
+        - [ ] Join a coding community
+        - [ ] Contribute to an open source project
+
+        Remember that learning to code is a marathon, not a sprint. [Check out freeCodeCamp](https://www.freecodecamp.org/) for free structured learning paths.
+        """, wasTruncated: true, modelName: "claude-3-7-sonnet-latest"))
 
         // Sample message with error
         MessageView(message: Message(
@@ -234,4 +299,51 @@ struct ImageThumbnail: View {
     }
     .padding()
     .environmentObject(ChatViewModel())
+
+    // Add a new preview for the modifier usage
+    VStack(alignment: .leading, spacing: 20) {
+        Text("Regular Text")
+
+        Text("With Markdown Modifier:")
+
+        Markdown("""
+        # Using the Modifier
+
+        This demonstrates the **atmosMarkdownStyle** modifier being used on a `Markdown` view outside of the MessageView.
+
+        1. Easy to use
+        2. Consistent styling
+        3. Role-based theming
+
+        ```swift
+        Markdown(content)
+            .atmosMarkdownStyle(for: .assistant)
+        ```
+        """)
+        .atmosMarkdownStyle()
+        .padding()
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(8)
+
+        Markdown("""
+        # User Style
+
+        The same modifier with **user** role applied:
+
+        - Different colors
+        - Same formatting rules
+        - Consistent experience
+
+        ```swift
+        Markdown(content)
+            .atmosMarkdownStyle(for: .user)
+        ```
+        """)
+        .atmosMarkdownStyle(for: .user)
+        .padding()
+        .background(Color.blue.opacity(0.1))
+        .cornerRadius(8)
+    }
+    .padding()
+    .previewDisplayName("Markdown Modifier Usage")
 }

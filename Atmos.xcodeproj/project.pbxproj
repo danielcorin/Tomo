@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		B10D78F82DB6C98E00CB7CEA /* SwiftOpenAI in Frameworks */ = {isa = PBXBuildFile; productRef = B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */; };
 		B10D79CA2DB91A8300CB7CEA /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = B10D79C92DB91A8300CB7CEA /* KeyboardShortcuts */; };
+		B19DF2922DBA65DD0006F28F /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = B19DF2912DBA65DD0006F28F /* MarkdownUI */; };
 		B1BBA0942DAEE785003305C2 /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = B1BBA0932DAEE785003305C2 /* HotKey */; };
 /* End PBXBuildFile section */
 
@@ -61,6 +62,7 @@
 				B10D78F82DB6C98E00CB7CEA /* SwiftOpenAI in Frameworks */,
 				B1BBA0942DAEE785003305C2 /* HotKey in Frameworks */,
 				B10D79CA2DB91A8300CB7CEA /* KeyboardShortcuts in Frameworks */,
+				B19DF2922DBA65DD0006F28F /* MarkdownUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -132,6 +134,7 @@
 				B1BBA0932DAEE785003305C2 /* HotKey */,
 				B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */,
 				B10D79C92DB91A8300CB7CEA /* KeyboardShortcuts */,
+				B19DF2912DBA65DD0006F28F /* MarkdownUI */,
 			);
 			productName = Atmos;
 			productReference = B1BBA0622DAEE69E003305C2 /* Atmos.app */;
@@ -219,6 +222,7 @@
 				B1BBA0922DAEE785003305C2 /* XCRemoteSwiftPackageReference "HotKey" */,
 				B10D78F62DB6C98E00CB7CEA /* XCRemoteSwiftPackageReference "SwiftOpenAI" */,
 				B10D79C82DB91A8300CB7CEA /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
+				B19DF2902DBA65DD0006F28F /* XCRemoteSwiftPackageReference "swift-markdown-ui" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B1BBA0632DAEE69E003305C2 /* Products */;
@@ -588,6 +592,14 @@
 				minimumVersion = 2.3.0;
 			};
 		};
+		B19DF2902DBA65DD0006F28F /* XCRemoteSwiftPackageReference "swift-markdown-ui" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/gonzalezreal/swift-markdown-ui";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.4.1;
+			};
+		};
 		B1BBA0922DAEE785003305C2 /* XCRemoteSwiftPackageReference "HotKey" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/soffes/HotKey";
@@ -608,6 +620,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B10D79C82DB91A8300CB7CEA /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
 			productName = KeyboardShortcuts;
+		};
+		B19DF2912DBA65DD0006F28F /* MarkdownUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B19DF2902DBA65DD0006F28F /* XCRemoteSwiftPackageReference "swift-markdown-ui" */;
+			productName = MarkdownUI;
 		};
 		B1BBA0932DAEE785003305C2 /* HotKey */ = {
 			isa = XCSwiftPackageProductDependency;
