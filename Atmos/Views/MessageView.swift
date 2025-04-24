@@ -121,6 +121,20 @@ struct MessageView: View {
                             .foregroundColor(.orange)
                     }
                 }
+
+                // Error indicator
+                if let errorMessage = message.error {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundColor(.red)
+                            .font(.caption)
+
+                        Text("Error")
+                            .font(.caption)
+                            .foregroundColor(.red)
+                    }
+                    .help(errorMessage)
+                }
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
@@ -151,7 +165,17 @@ struct MessageView: View {
 
             Spacer(minLength: 10)
         }
-        .background(message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
+        .background(
+            message.error != nil ?
+                Color.red.opacity(0.05) :
+                (message.role == .user ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
+        )
+        .overlay(
+            message.error != nil ?
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.red.opacity(0.3), lineWidth: 1) :
+                nil
+        )
         .cornerRadius(12)
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) {
@@ -191,6 +215,14 @@ struct ImageThumbnail: View {
         MessageView(message: Message(role: .assistant, content: "The best way to learn programming is by building projects that interest you. Start small, be consistent, and don't be afraid to make mistakes. Reading documentation and tutorials is helpful, but nothing beats hands-on experience.", modelName: "claude-3-7-sonnet-latest"))
         MessageView(message: Message(role: .user, content: "How much time should I spend coding each day?"))
         MessageView(message: Message(role: .assistant, content: "Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.", wasTruncated: true, modelName: "claude-3-7-sonnet-latest"))
+
+        // Sample message with error
+        MessageView(message: Message(
+            role: .assistant,
+            content: "Error: Failed to connect to OpenAI API",
+            modelName: "claude-3-7-sonnet-latest",
+            error: "Rate limit exceeded. Please try again later."
+        ))
 
         // Sample message with images
         let messageWithImages = Message(

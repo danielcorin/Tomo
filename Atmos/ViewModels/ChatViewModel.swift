@@ -69,7 +69,8 @@ class ChatViewModel: ObservableObject {
 
         // First check if OpenAI service is configured
         guard openAIService.isConfigured else {
-            messages[assistantMessageIndex].content = "Error: OpenAI API is not configured. Please add your API key in Settings."
+            messages[assistantMessageIndex].content = "OpenAI API is not configured. Please add your API key in Settings."
+            messages[assistantMessageIndex].error = "API not configured"
             isProcessing = false
             return
         }
@@ -99,6 +100,7 @@ class ChatViewModel: ObservableObject {
             } catch {
                 await MainActor.run {
                     messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
+                    messages[assistantMessageIndex].error = error.localizedDescription
                     isProcessing = false
                     errorMessage = error.localizedDescription
                 }
@@ -210,7 +212,8 @@ class ChatViewModel: ObservableObject {
 
         // Check if OpenAI service is configured
         guard openAIService.isConfigured else {
-            messages[messages.count - 1].content = "Error: OpenAI API is not configured. Please add your API key in Settings."
+            messages[messages.count - 1].content = "OpenAI API is not configured. Please add your API key in Settings."
+            messages[messages.count - 1].error = "API not configured"
             isProcessing = false
             return
         }
@@ -240,6 +243,7 @@ class ChatViewModel: ObservableObject {
             } catch {
                 await MainActor.run {
                     messages[messages.count - 1].content = "Error: \(error.localizedDescription)"
+                    messages[messages.count - 1].error = error.localizedDescription
                     isProcessing = false
                     errorMessage = error.localizedDescription
                 }
