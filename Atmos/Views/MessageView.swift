@@ -12,6 +12,10 @@ struct MessageView: View {
     @EnvironmentObject private var chatViewModel: ChatViewModel
     @State private var isHovered = false
     @State private var showCopied = false
+    @State private var isCopyButtonHovered = false
+    @State private var isReloadButtonHovered = false
+    @State private var isTrashButtonHovered = false
+    @State private var showDeleteConfirmation = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -21,6 +25,36 @@ struct MessageView: View {
                     .foregroundColor(.secondary)
 
                 Spacer()
+
+                // Delete button
+                ZStack {
+                    Color.clear
+                        .frame(width: 16, height: 16)
+
+                    if isHovered && !chatViewModel.isProcessing {
+                        Button {
+                            if !showDeleteConfirmation {
+                                // First click - show confirmation
+                                showDeleteConfirmation = true
+                            } else {
+                                // Second click - delete message pair
+                                chatViewModel.deleteMessagePair(messageId: message.id)
+                                showDeleteConfirmation = false
+                            }
+                        } label: {
+                            Image(systemName: showDeleteConfirmation ? "checkmark" : "trash")
+                                .font(.system(size: 10))
+                                .foregroundColor(showDeleteConfirmation ? .red : .secondary.opacity(0.7))
+                                .opacity(isTrashButtonHovered ? 1.0 : 0.7)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .transition(.opacity)
+                        .help(showDeleteConfirmation ? "Confirm deletion" : "Delete message")
+                        .onHover { hovering in
+                            isTrashButtonHovered = hovering
+                        }
+                    }
+                }
 
                 // Fixed-width container for copy button that's always present
                 ZStack {
@@ -41,9 +75,38 @@ struct MessageView: View {
                             Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
                                 .font(.system(size: 10))
                                 .foregroundColor(.secondary.opacity(0.7))
+                                .opacity(isCopyButtonHovered ? 1.0 : 0.7)
                         }
                         .buttonStyle(PlainButtonStyle())
                         .transition(.opacity)
+                        .onHover { hovering in
+                            isCopyButtonHovered = hovering
+                        }
+                    }
+                }
+
+                // Reload button for assistant messages only
+                if message.role == .assistant {
+                    ZStack {
+                        Color.clear
+                            .frame(width: 16, height: 16)
+
+                        if isHovered && !chatViewModel.isProcessing {
+                            Button {
+                                chatViewModel.regenerateResponse(forMessageId: message.id)
+                            } label: {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary.opacity(0.7))
+                                    .opacity(isReloadButtonHovered ? 1.0 : 0.7)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .transition(.opacity)
+                            .help("Regenerate response")
+                            .onHover { hovering in
+                                isReloadButtonHovered = hovering
+                            }
+                        }
                     }
                 }
 
@@ -66,7 +129,7 @@ struct MessageView: View {
                 // Show typing indicator when assistant message is empty and we're processing
                 TypingIndicator()
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 0)
+                    .padding(.vertical, -1)
             } else {
                 Text(message.content)
                     .padding(.horizontal, 10)
@@ -93,6 +156,11 @@ struct MessageView: View {
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) {
                 isHovered = hovering
+
+                // Reset delete confirmation if mouse leaves the message
+                if !hovering {
+                    showDeleteConfirmation = false
+                }
             }
         }
     }

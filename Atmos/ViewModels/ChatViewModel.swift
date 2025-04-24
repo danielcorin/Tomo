@@ -184,6 +184,106 @@ class ChatViewModel: ObservableObject {
         guard index < selectedImages.count else { return }
         selectedImages.remove(at: index)
     }
+
+    // MARK: - Regeneration Functions
+    func regenerateResponse(forMessageId messageId: UUID) {
+        // Find the assistant message with the given ID
+        guard let assistantIndex = messages.firstIndex(where: { $0.id == messageId && $0.role == .assistant }),
+              assistantIndex > 0, // Make sure it's not the first message
+              messages[assistantIndex - 1].role == .user // Make sure previous message is from user
+        else {
+            return
+        }
+
+        // Cancel any ongoing streaming
+        streamingTask?.cancel()
+        streamingTask = nil
+
+        // Remove all messages after and including the assistant message
+        let messagesToKeep = messages[0..<assistantIndex]
+        messages = Array(messagesToKeep)
+
+        // Send the message again to regenerate the response
+        isProcessing = true
+        let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
+        messages.append(assistantMessage)
+
+        // Check if OpenAI service is configured
+        guard openAIService.isConfigured else {
+            messages[messages.count - 1].content = "Error: OpenAI API is not configured. Please add your API key in Settings."
+            isProcessing = false
+            return
+        }
+
+        // Convert our app Message objects to OpenAI message objects
+        let openAIMessages = convertToOpenAIMessages()
+
+        // Stream the response from the API
+        streamingTask = Task {
+            do {
+                // Get the streaming response from OpenAI
+                let stream = try await openAIService.streamChat(messages: openAIMessages)
+
+                for try await chunkObject in stream {
+                    // Extract content from the response chunk
+                    if let content = chunkObject.choices?.first?.delta?.content {
+                        await MainActor.run {
+                            messages[messages.count - 1].content += content
+                        }
+                    }
+                }
+
+                // Complete the response
+                await MainActor.run {
+                    isProcessing = false
+                }
+            } catch {
+                await MainActor.run {
+                    messages[messages.count - 1].content = "Error: \(error.localizedDescription)"
+                    isProcessing = false
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    // MARK: - Delete Message Pair
+    func deleteMessagePair(messageId: UUID) {
+        // Find the message with the given ID
+        guard let messageIndex = messages.firstIndex(where: { $0.id == messageId }) else {
+            return
+        }
+
+        // Cancel any ongoing streaming if deleting current processing message
+        if isProcessing && messageIndex == messages.count - 1 {
+            streamingTask?.cancel()
+            streamingTask = nil
+            isProcessing = false
+        }
+
+        // Delete based on index parity
+        if messageIndex % 2 == 0 { // Even index
+            // Make sure there's a message after this one to delete
+            if messageIndex + 1 < messages.count {
+                // Delete the next message first, then the current one
+                messages.remove(at: messageIndex + 1)
+                messages.remove(at: messageIndex)
+            } else {
+                // Just delete the current message if there's no next one
+                messages.remove(at: messageIndex)
+            }
+        } else { // Odd index
+            // Make sure there's a message before this one to delete
+            if messageIndex > 0 {
+                // Delete the current message first, then the previous one
+                messages.remove(at: messageIndex)
+                messages.remove(at: messageIndex - 1)
+            } else {
+                // Just delete the current message if there's no previous one
+                messages.remove(at: messageIndex)
+            }
+        }
+    }
 }
 
 // MARK: - NSImage Extensions

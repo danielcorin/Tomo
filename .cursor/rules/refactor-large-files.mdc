@@ -1,0 +1,6 @@
+---
+description:
+globs: *.swift
+alwaysApply: false
+---
+If a file grows larger than 300 lines, please refactor it into reusable components.
