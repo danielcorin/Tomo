@@ -30,32 +30,6 @@ struct MessageView: View {
 
                 Spacer()
 
-                if message.wasTruncated {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                            .font(.caption)
-
-                        Text("Truncated")
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                    }
-                }
-
-                // Error indicator
-                if let errorMessage = message.error {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundColor(.red)
-                            .font(.caption)
-
-                        Text("Error")
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-                    .help(errorMessage)
-                }
-
                 // Delete button
                 ZStack {
                     Color.clear
@@ -162,6 +136,33 @@ struct MessageView: View {
                             isCopyButtonHovered = hovering
                         }
                     }
+                }
+
+                // Truncated indicator - moved to after action buttons
+                if message.wasTruncated {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                            .font(.caption)
+
+                        Text("Truncated")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                    }
+                }
+
+                // Error indicator - moved to after action buttons
+                if let errorMessage = message.error {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundColor(.red)
+                            .font(.caption)
+
+                        Text("Error")
+                            .font(.caption)
+                            .foregroundColor(.red)
+                    }
+                    .help(errorMessage)
                 }
             }
             .padding(.horizontal, 10)
