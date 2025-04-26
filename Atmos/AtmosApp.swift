@@ -67,6 +67,14 @@ struct AtmosApp: App {
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
             }
+
+            // Add a keyboard shortcut to focus on the text editor
+            CommandGroup(after: .windowSize) {
+                Button("Focus Text Input") {
+                    NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+                }
+                .keyboardShortcut("l", modifiers: .command)
+            }
         }
     }
 

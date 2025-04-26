@@ -24,6 +24,7 @@ struct ChatInputView: View {
     private let captureWindowObserver = NotificationCenter.default.publisher(for: NSNotification.Name("CaptureWindow"))
     private let captureInteractiveObserver = NotificationCenter.default.publisher(for: NSNotification.Name("CaptureInteractive"))
     private let settingsChangedObserver = NotificationCenter.default.publisher(for: NSNotification.Name("InputSettingsChanged"))
+    private let focusTextInputObserver = NotificationCenter.default.publisher(for: NSNotification.Name("FocusTextInput"))
 
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatInputView")
 
@@ -66,34 +67,16 @@ struct ChatInputView: View {
             if hideInputButtons {
                 // Full-width text editor without buttons
                 ZStack {
-                    TextEditor(text: $viewModel.newMessageText)
-                        .font(.body)
-                        .frame(minHeight: 16, maxHeight: 100)
-                        .textFieldStyle(.plain)
-                        .scrollContentBackground(.hidden)
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 8)
-                        .background(Color.gray.opacity(0.15))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .scrollIndicators(.hidden)
-                        .focused($isFocused)
-                        .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
-                            return handleDrop(providers: providers)
-                        }
-                        .onKeyPress(keys: [.return], action: { press in
-                            if press.modifiers.contains(.shift) {
-                                // Allow default behavior (new line) for Shift+Enter
-                                return .ignored
-                            } else {
-                                // Handle Enter press (send message)
-                                if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
-                                    Task {
-                                        sendMessage()
-                                    }
-                                }
-                                return .handled // Prevent adding a new line
-                            }
-                        })
+                    InputTextEditor(
+                        text: $viewModel.newMessageText,
+                        isFocused: $isFocused,
+                        isDropTargeted: $isDropTargeted,
+                        isProcessing: viewModel.isProcessing,
+                        onSend: sendMessage,
+                        onDrop: handleDrop,
+                        trailingPadding: 8,
+                        hasImages: !viewModel.selectedImages.isEmpty
+                    )
                 }
                 .background(.ultraThinMaterial)
                 .cornerRadius(0)
@@ -105,37 +88,16 @@ struct ChatInputView: View {
                 // Slim layout with buttons
                 ZStack(alignment: .bottomTrailing) {
                     // Text editor
-                    TextEditor(text: $viewModel.newMessageText)
-                        .font(.body)
-                        .frame(minHeight: 16, maxHeight: 100)
-                        .textFieldStyle(.plain)
-                        .scrollContentBackground(.hidden)
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 8)
-                        .padding(.trailing, 48)
-                        .padding(.trailing, 8)
-                        .background(Color.gray.opacity(0.15))
-                        .cornerRadius(0)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .scrollIndicators(.hidden)
-                        .focused($isFocused)
-                        .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
-                            return handleDrop(providers: providers)
-                        }
-                        .onKeyPress(keys: [.return], action: { press in
-                            if press.modifiers.contains(.shift) {
-                                // Allow default behavior (new line) for Shift+Enter
-                                return .ignored
-                            } else {
-                                // Handle Enter press (send message)
-                                if (!viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !viewModel.selectedImages.isEmpty) && !viewModel.isProcessing {
-                                    Task {
-                                        sendMessage()
-                                    }
-                                }
-                                return .handled // Prevent adding a new line
-                            }
-                        })
+                    InputTextEditor(
+                        text: $viewModel.newMessageText,
+                        isFocused: $isFocused,
+                        isDropTargeted: $isDropTargeted,
+                        isProcessing: viewModel.isProcessing,
+                        onSend: sendMessage,
+                        onDrop: handleDrop,
+                        trailingPadding: 56,
+                        hasImages: !viewModel.selectedImages.isEmpty
+                    )
 
                     // Buttons container - align bottom
                     HStack(spacing: 6) {
@@ -221,6 +183,10 @@ struct ChatInputView: View {
         .onReceive(settingsChangedObserver) { _ in
             // Update the setting when settings change
             hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
+        }
+        .onReceive(focusTextInputObserver) { _ in
+            // Focus the text editor when Command+L is pressed
+            isFocused = true
         }
     }
 
@@ -334,6 +300,62 @@ struct ChatInputView: View {
 
     private func stopResponse() {
         viewModel.truncateResponse()
+    }
+}
+
+// Extracted reusable TextEditor component
+private struct InputTextEditor: View {
+    @Binding var text: String
+    @FocusState.Binding var isFocused: Bool
+    @Binding var isDropTargeted: Bool
+    var isProcessing: Bool
+    var onSend: () -> Void
+    var onDrop: ([NSItemProvider]) -> Bool
+    var trailingPadding: CGFloat
+    var hasImages: Bool = false
+    var placeholder: String = "Type a message..."
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if text.isEmpty {
+                Text(placeholder)
+                    .foregroundColor(.gray)
+                    .font(.body)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 8)
+                    .padding(.leading, 6)
+                    .allowsHitTesting(false)
+            }
+
+            TextEditor(text: $text)
+                .font(.body)
+                .frame(minHeight: 16, maxHeight: 100)
+                .textFieldStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 8)
+                .padding(.trailing, trailingPadding)
+                .background(Color.gray.opacity(0.15))
+                .cornerRadius(0)
+                .fixedSize(horizontal: false, vertical: true)
+                .scrollIndicators(.hidden)
+                .focused($isFocused)
+                .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
+                    return onDrop(providers)
+                }
+                .onKeyPress(keys: [.return], action: { press in
+                    if press.modifiers.contains(.shift) {
+                        // Allow default behavior (new line) for Shift+Enter
+                        return .ignored
+                    } else {
+                        // Handle Enter press (send message)
+                        if (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasImages) && !isProcessing {
+                            onSend()
+                        }
+                        return .handled // Prevent adding a new line
+                    }
+                })
+        }
     }
 }
 
