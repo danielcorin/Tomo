@@ -1,19 +1,6 @@
 import SwiftUI
 import KeyboardShortcuts
 
-// Define preferred sheet dimensions
-fileprivate struct SheetDimensions {
-    static let width: CGFloat = 500
-    static let height: CGFloat = 600
-}
-
-// Extend KeyboardShortcuts.Name with our custom shortcut names
-extension KeyboardShortcuts.Name {
-    static let toggleApp = Self("toggleApp", default: nil)
-    static let captureSelectedText = Self("captureSelectedText", default: nil)
-    static let captureWindow = Self("captureWindow", default: .init(.w, modifiers: [.command, .shift]))
-    static let captureInteractive = Self("captureInteractive", default: .init(.s, modifiers: [.command, .shift]))
-}
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
@@ -30,74 +17,28 @@ struct SettingsView: View {
     private let placeholderBaseURL = APIConfig.defaultBaseURL
     private let placeholderModel = APIConfig.defaultModel
 
-    // Constants for consistent spacing
-    private let contentPadding: CGFloat = 16
-    private let minContentWidth: CGFloat = 240 // Ensures content fits in the 280px min window width
-    private let maxContentWidth: CGFloat = 500 // Prevents overly wide content
-
     var body: some View {
         VStack(spacing: 0) {
             // Header
-            HStack {
-                Text("Settings")
-                    .font(.headline)
-                    .fontWeight(.bold)
-
-                Spacer()
-
-                Button(action: {
-                    appState.showSettings = false
-                }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                        .font(.system(size: 16))
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.escape, modifiers: [])
-                .modifier(HoverEffectModifier())
-            }
-            .padding(.horizontal, contentPadding)
-            .padding(.vertical, 12)
+            SheetHeaderView(
+                title: "Settings",
+                contentPadding: SheetDimensions.contentPadding,
+                onClose: { appState.showSettings = false }
+            )
 
             // Divider
             Divider()
 
             // Tab Selection
-            ScrollViewReader { scrollProxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        Spacer()
-                        HStack(spacing: 16) {
-                            TabButton(title: "API", systemImage: "network", isSelected: selectedTab == "API") {
-                                selectedTab = "API"
-                                withAnimation {
-                                    scrollProxy.scrollTo("API", anchor: .center)
-                                }
-                            }
-                            .id("API")
-
-                            TabButton(title: "UI", systemImage: "slider.horizontal.3", isSelected: selectedTab == "UI") {
-                                selectedTab = "UI"
-                                withAnimation {
-                                    scrollProxy.scrollTo("UI", anchor: .center)
-                                }
-                            }
-                            .id("UI")
-
-                            TabButton(title: "Hotkeys", systemImage: "keyboard", isSelected: selectedTab == "Hotkeys") {
-                                selectedTab = "Hotkeys"
-                                withAnimation {
-                                    scrollProxy.scrollTo("Hotkeys", anchor: .center)
-                                }
-                            }
-                            .id("Hotkeys")
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, contentPadding)
-                    .padding(.vertical, 10)
-                }
-            }
+            TabSelectionView(
+                selectedTab: $selectedTab,
+                contentPadding: SheetDimensions.contentPadding,
+                tabs: [
+                    .init(id: "API", title: "API", systemImage: "network"),
+                    .init(id: "UI", title: "UI", systemImage: "slider.horizontal.3"),
+                    .init(id: "Hotkeys", title: "Hotkeys", systemImage: "keyboard")
+                ]
+            )
 
             Divider()
 
@@ -105,14 +46,27 @@ struct SettingsView: View {
             ScrollView {
                 VStack {
                     if selectedTab == "API" {
-                        apiSettingsView
+                        ApiSettingsView(
+                            apiKey: $apiKey,
+                            baseURL: $baseURL,
+                            model: $model,
+                            isApiKeyVisible: $isApiKeyVisible,
+                            contentPadding: SheetDimensions.contentPadding,
+                            placeholderBaseURL: placeholderBaseURL,
+                            placeholderModel: placeholderModel
+                        )
                     } else if selectedTab == "UI" {
-                        uiSettingsView
+                        UiSettingsView(
+                            hideInputButtons: $hideInputButtons,
+                            contentPadding: SheetDimensions.contentPadding
+                        )
                     } else if selectedTab == "Hotkeys" {
-                        hotkeysSettingsView
+                        HotkeysSettingsView(
+                            contentPadding: SheetDimensions.contentPadding
+                        )
                     }
                 }
-                .frame(width: SheetDimensions.width - (contentPadding * 2))
+                .frame(width: SheetDimensions.width - (SheetDimensions.contentPadding * 2))
                 .padding(.vertical, 8)
             }
             .frame(maxWidth: .infinity)
@@ -130,7 +84,7 @@ struct SettingsView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
             }
-            .padding(.horizontal, contentPadding)
+            .padding(.horizontal, SheetDimensions.contentPadding)
             .padding(.vertical, 12)
         }
         .frame(width: SheetDimensions.width, height: SheetDimensions.height, alignment: .top)
@@ -140,193 +94,6 @@ struct SettingsView: View {
         .alert(alertMessage, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
         }
-    }
-
-    private var apiSettingsView: some View {
-        VStack(spacing: 16) {
-            // API Key
-            FormField(label: "API Key", systemImage: "key.fill") {
-                HStack(spacing: 4) {
-                    if isApiKeyVisible {
-                        TextField("sk-...", text: $apiKey)
-                            .textFieldStyle(.plain)
-                    } else {
-                        SecureField("sk-...", text: $apiKey)
-                            .textFieldStyle(.plain)
-                    }
-
-                    if !apiKey.isEmpty {
-                        Button(action: {
-                            apiKey = ""
-                        }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .modifier(HoverEffectModifier())
-                    }
-
-                    Button(action: {
-                        isApiKeyVisible.toggle()
-                    }) {
-                        Image(systemName: isApiKeyVisible ? "eye.slash" : "eye")
-                            .font(.system(size: 14))
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .modifier(HoverEffectModifier())
-                }
-                .padding(8)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                )
-            }
-
-            // Base URL
-            FormField(label: "Base URL", systemImage: "globe") {
-                HStack {
-                    TextField(placeholderBaseURL, text: $baseURL)
-                        .textFieldStyle(.plain)
-
-                    if !baseURL.isEmpty {
-                        Button(action: {
-                            baseURL = ""
-                        }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .modifier(HoverEffectModifier())
-                    }
-                }
-                .padding(8)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                )
-            }
-
-            // Model
-            FormField(label: "Model", systemImage: "cpu") {
-                HStack {
-                    TextField(placeholderModel, text: $model)
-                        .textFieldStyle(.plain)
-
-                    if !model.isEmpty {
-                        Button(action: {
-                            model = ""
-                        }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .modifier(HoverEffectModifier())
-                    }
-                }
-                .padding(8)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                )
-            }
-        }
-        .padding(.horizontal, contentPadding)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var uiSettingsView: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Input area settings
-            FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
-                VStack(alignment: .leading, spacing: 12) {
-                    Toggle("Hide input buttons (full-width text editor)", isOn: Binding(
-                        get: { hideInputButtons },
-                        set: { newValue in
-                            hideInputButtons = newValue
-                            // Update UserDefaults immediately
-                            UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
-                            // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
-                        }
-                    ))
-                    .padding(.vertical, 8)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                )
-            }
-        }
-        .padding(.horizontal, contentPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var hotkeysSettingsView: some View {
-        VStack(spacing: 20) {
-            FormField(label: "Global Shortcuts", systemImage: "command") {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Configure system-wide keyboard shortcuts to control the app even when it's not in focus")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.bottom, 4)
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 8) {
-                            Text("Toggle App:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .toggleApp)
-                                .frame(maxWidth: .infinity)
-                        }
-
-                        HStack(spacing: 8) {
-                            Text("Capture Text:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .captureSelectedText)
-                                .frame(maxWidth: .infinity)
-                        }
-
-                        HStack(spacing: 8) {
-                            Text("Capture Window:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .captureWindow)
-                                .frame(maxWidth: .infinity)
-                        }
-
-                        HStack(spacing: 8) {
-                            Text("Capture Area:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .captureInteractive)
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .padding(.vertical, 8)
-
-                    Text("Changes to keyboard shortcuts are applied immediately")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 4)
-                }
-                .padding(12)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                )
-            }
-        }
-        .padding(.horizontal, contentPadding)
-        .frame(maxWidth: .infinity)
     }
 
     private func loadSettings() {
