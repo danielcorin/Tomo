@@ -49,30 +49,52 @@ struct ChatInputView: View {
             // Image and text preview area
             if !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        // Create a combined array of elements to display
-                        let combinedElements = viewModel.getCombinedPreviewElements()
+                    ScrollViewReader { scrollProxy in
+                        HStack(spacing: 10) {
+                            // Create a combined array of elements to display
+                            let combinedElements = viewModel.getCombinedPreviewElements()
 
-                        // Display in reverse order to show newest items on the left
-                        ForEach(combinedElements) { element in
-                            switch element.type {
-                            case .image:
-                                if let imageIndex = element.index, imageIndex < viewModel.selectedImages.count {
-                                    ImagePreviewCell(image: viewModel.selectedImages[imageIndex], onRemove: {
-                                        viewModel.removeImage(at: imageIndex)
-                                    })
-                                }
-                            case .text:
-                                if let textIndex = element.index, textIndex < viewModel.selectedTexts.count {
-                                    TextPreviewCell(capturedText: viewModel.selectedTexts[textIndex], onRemove: {
-                                        viewModel.removeCapturedText(at: textIndex)
-                                    })
+                            // Display in reverse order to show newest items on the left
+                            // Add an anchor at the beginning since newest items appear first in the HStack
+                            Color.clear
+                                .frame(width: 1, height: 1)
+                                .id("startAnchor")
+
+                            ForEach(combinedElements) { element in
+                                switch element.type {
+                                case .image:
+                                    if let imageIndex = element.index, imageIndex < viewModel.selectedImages.count {
+                                        ImagePreviewCell(image: viewModel.selectedImages[imageIndex], onRemove: {
+                                            viewModel.removeImage(at: imageIndex)
+                                        })
+                                    }
+                                case .text:
+                                    if let textIndex = element.index, textIndex < viewModel.selectedTexts.count {
+                                        TextPreviewCell(capturedText: viewModel.selectedTexts[textIndex], onRemove: {
+                                            viewModel.removeCapturedText(at: textIndex)
+                                        })
+                                    }
                                 }
                             }
                         }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .onChange(of: viewModel.selectedImages.count) { _, _ in
+                            withAnimation {
+                                scrollProxy.scrollTo("startAnchor", anchor: .leading)
+                            }
+                        }
+                        .onChange(of: viewModel.selectedTexts.count) { _, _ in
+                            withAnimation {
+                                scrollProxy.scrollTo("startAnchor", anchor: .leading)
+                            }
+                        }
+                        .onAppear {
+                            withAnimation {
+                                scrollProxy.scrollTo("startAnchor", anchor: .leading)
+                            }
+                        }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
                 }
                 .frame(height: 100)
                 .background(Color.gray.opacity(0.1))
