@@ -124,18 +124,6 @@ struct ChatInputView: View {
                                 Label("Select Photo", systemImage: "photo")
                             }
                             .keyboardShortcut("p", modifiers: [.command, .shift])
-
-                            Button(action: captureWindow) {
-                                Label("Capture Selected Window", systemImage: "macwindow")
-                            }
-                            .disabled(isCapturingScreenshot)
-                            .keyboardShortcut("w", modifiers: [.command, .shift])
-
-                            Button(action: captureInteractive) {
-                                Label("Interactive Screenshot", systemImage: "rectangle.dashed")
-                            }
-                            .disabled(isCapturingScreenshot)
-                            .keyboardShortcut("s", modifiers: [.command, .shift])
                         } label: {
                             Image(systemName: "photo")
                                 .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
@@ -145,7 +133,7 @@ struct ChatInputView: View {
                                 .cornerRadius(8)
                         }
                         .buttonStyle(.plain)
-                        .help("Add image (⇧⌘P, ⇧⌘W, ⇧⌘S)")
+                        .help("Add image (⇧⌘P)")
 
                         // Send/Stop button
                         if viewModel.isProcessing {

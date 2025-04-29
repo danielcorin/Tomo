@@ -97,9 +97,31 @@ class AppState: ObservableObject {
             KeyboardShortcuts.setShortcut(.init(.c, modifiers: [.control, .option]), for: .captureSelectedText)
         }
 
+        // Set default window capture shortcut if not already set
+        if KeyboardShortcuts.getShortcut(for: .captureWindow) == nil {
+            // Command+Shift+W
+            KeyboardShortcuts.setShortcut(.init(.w, modifiers: [.command, .shift]), for: .captureWindow)
+        }
+
+        // Set default interactive screenshot shortcut if not already set
+        if KeyboardShortcuts.getShortcut(for: .captureInteractive) == nil {
+            // Command+Shift+S
+            KeyboardShortcuts.setShortcut(.init(.s, modifiers: [.command, .shift]), for: .captureInteractive)
+        }
+
         // Register the app toggle action
         KeyboardShortcuts.onKeyUp(for: .toggleApp) { [weak self] in
             self?.toggleVisibility()
+        }
+
+        // Register window capture action
+        KeyboardShortcuts.onKeyUp(for: .captureWindow) {
+            NotificationCenter.default.post(name: NSNotification.Name("CaptureWindow"), object: nil)
+        }
+
+        // Register interactive screenshot action
+        KeyboardShortcuts.onKeyUp(for: .captureInteractive) {
+            NotificationCenter.default.post(name: NSNotification.Name("CaptureInteractive"), object: nil)
         }
     }
 

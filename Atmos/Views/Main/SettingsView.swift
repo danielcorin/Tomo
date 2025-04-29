@@ -11,8 +11,9 @@ fileprivate struct SheetDimensions {
 extension KeyboardShortcuts.Name {
     static let toggleApp = Self("toggleApp", default: nil)
     static let newConversation = Self("newConversation", default: nil)
-    static let submitPrompt = Self("submitPrompt", default: nil)
     static let captureSelectedText = Self("captureSelectedText", default: nil)
+    static let captureWindow = Self("captureWindow", default: .init(.w, modifiers: [.command, .shift]))
+    static let captureInteractive = Self("captureInteractive", default: .init(.s, modifiers: [.command, .shift]))
 }
 
 struct SettingsView: View {
@@ -292,6 +293,20 @@ struct SettingsView: View {
                             Text("Capture Text:")
                                 .frame(width: 120, alignment: .leading)
                             KeyboardShortcuts.Recorder(for: .captureSelectedText)
+                                .frame(maxWidth: .infinity)
+                        }
+
+                        HStack(spacing: 8) {
+                            Text("Capture Window:")
+                                .frame(width: 120, alignment: .leading)
+                            KeyboardShortcuts.Recorder(for: .captureWindow)
+                                .frame(maxWidth: .infinity)
+                        }
+
+                        HStack(spacing: 8) {
+                            Text("Capture Area:")
+                                .frame(width: 120, alignment: .leading)
+                            KeyboardShortcuts.Recorder(for: .captureInteractive)
                                 .frame(maxWidth: .infinity)
                         }
                     }
