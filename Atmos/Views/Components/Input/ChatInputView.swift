@@ -122,11 +122,11 @@ struct ChatInputView: View {
                         // Photo menu button
                         Menu {
                             Button(action: selectImage) {
-                                Label("Select Photo", systemImage: "photo")
+                                Label("Add File", systemImage: "plus")
                             }
                             .keyboardShortcut("p", modifiers: [.command, .shift])
                         } label: {
-                            Image(systemName: "photo")
+                            Image(systemName: "plus")
                                 .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
                                 .font(.system(size: 12))
                                 .frame(width: 24, height: 24)

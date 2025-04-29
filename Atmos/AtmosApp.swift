@@ -36,6 +36,11 @@ struct AtmosApp: App {
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
+                Button("Add File") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SelectPhoto"), object: nil)
+                }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+
                 Button("Stop Streaming") {
                     NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
                 }
@@ -50,13 +55,6 @@ struct AtmosApp: App {
                 .keyboardShortcut(",", modifiers: .command)
             }
 
-            // Add Image menu for screenshot and photo options
-            CommandMenu("Image") {
-                Button("Select Photo") {
-                    NotificationCenter.default.post(name: NSNotification.Name("SelectPhoto"), object: nil)
-                }
-                .keyboardShortcut("p", modifiers: [.command, .shift])
-            }
 
             // Add a keyboard shortcut to focus on the text editor
             CommandGroup(after: .windowSize) {
