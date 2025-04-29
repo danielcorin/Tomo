@@ -18,6 +18,9 @@ class ChatAppState: ObservableObject {
     private let textCaptureService = TextCaptureService()
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatAppState")
 
+    // Reference to the parent AppState for makeVisible access
+    weak var parentAppState: AppState?
+
     init() {
         // Observe the ClearChat notification
         NotificationCenter.default.addObserver(
@@ -26,11 +29,6 @@ class ChatAppState: ObservableObject {
             name: NSNotification.Name("ClearChat"),
             object: nil
         )
-
-        // Register the text capture shortcut
-        KeyboardShortcuts.onKeyUp(for: .captureSelectedText) { [weak self] in
-            self?.captureSelectedText()
-        }
     }
 
     @objc private func handleClearChat() {
@@ -49,14 +47,20 @@ class ChatAppState: ObservableObject {
                 }
 
                 // Make the app visible to show the captured text
-                NSApp.activate(ignoringOtherApps: true)
+                parentAppState?.makeVisible()
+
+                // Focus the chat input
+                NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
             } catch {
                 logger.error("Error capturing text: \(error.localizedDescription)")
 
                 // Only show the app for errors that might need user attention
                 if let captureError = error as? TextCaptureService.TextCaptureError,
                    captureError == .accessibilityPermissionDenied {
-                    NSApp.activate(ignoringOtherApps: true)
+                    parentAppState?.makeVisible()
+
+                    // Focus the chat input
+                    NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
                 }
             }
         }
@@ -77,6 +81,7 @@ class AppState: ObservableObject {
     private var mainWindow: NSWindow?
 
     init() {
+        chatAppState.parentAppState = self
         setupKeyboardShortcuts()
 
         // Set up window notification observers
@@ -114,13 +119,22 @@ class AppState: ObservableObject {
             self?.toggleVisibility()
         }
 
+        // Register text capture action
+        KeyboardShortcuts.onKeyUp(for: .captureSelectedText) { [weak self] in
+            // Only post the notification, showing the window is handled after capture
+            // similar to the other capture methods
+            self?.chatAppState.captureSelectedText()
+        }
+
         // Register window capture action
         KeyboardShortcuts.onKeyUp(for: .captureWindow) {
+            // Post the notification for window capture
             NotificationCenter.default.post(name: NSNotification.Name("CaptureWindow"), object: nil)
         }
 
         // Register interactive screenshot action
         KeyboardShortcuts.onKeyUp(for: .captureInteractive) {
+            // Post the notification for interactive capture
             NotificationCenter.default.post(name: NSNotification.Name("CaptureInteractive"), object: nil)
         }
     }
@@ -165,10 +179,48 @@ class AppState: ObservableObject {
             let window = self.mainWindow ?? NSApp.windows.first
 
             if self.isVisible {
+                // Activate the app and bring it to the foreground
                 NSApp.activate(ignoringOtherApps: true)
                 window?.makeKeyAndOrderFront(nil)
+
+                // Ensure app is frontmost
+                if let window = window {
+                    window.orderFrontRegardless()
+                    NSRunningApplication.current.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+                }
             } else {
                 window?.orderOut(nil)
+            }
+        }
+    }
+
+    func makeVisible() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+
+            // Only proceed if the app is not already visible
+            if !self.isVisible {
+                self.isVisible = true
+
+                let window = self.mainWindow ?? NSApp.windows.first
+
+                // Activate the app and bring it to the foreground
+                NSApp.activate(ignoringOtherApps: true)
+                window?.makeKeyAndOrderFront(nil)
+
+                // Ensure app is frontmost
+                if let window = window {
+                    window.orderFrontRegardless()
+                    NSRunningApplication.current.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+                }
+            } else {
+                // Even if already visible, ensure it's frontmost
+                NSApp.activate(ignoringOtherApps: true)
+                if let window = self.mainWindow ?? NSApp.windows.first {
+                    window.makeKeyAndOrderFront(nil)
+                    window.orderFrontRegardless()
+                    NSRunningApplication.current.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+                }
             }
         }
     }

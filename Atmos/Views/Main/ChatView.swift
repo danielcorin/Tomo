@@ -10,6 +10,7 @@ import SwiftUI
 struct ChatView: View {
     @ObservedObject var viewModel: ChatViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var appState: AppState
     @State private var lastMessageId: UUID?
 
     var body: some View {
@@ -85,6 +86,7 @@ struct ChatView: View {
 
             // Input field
             ChatInputView(viewModel: viewModel)
+                .environmentObject(appState)
         }
         .ignoresSafeArea(.all, edges: .top)
     }

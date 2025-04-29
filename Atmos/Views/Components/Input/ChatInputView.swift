@@ -19,6 +19,7 @@ struct ChatInputView: View {
     @State private var screenshotError: String?
     @State private var showingImageMenu = false
     @State private var hideInputButtons = false
+    @EnvironmentObject private var appState: AppState
     // Define notification observers
     private let selectPhotoObserver = NotificationCenter.default.publisher(for: NSNotification.Name("SelectPhoto"))
     private let captureWindowObserver = NotificationCenter.default.publisher(for: NSNotification.Name("CaptureWindow"))
@@ -188,8 +189,11 @@ struct ChatInputView: View {
             hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
         }
         .onReceive(focusTextInputObserver) { _ in
-            // Focus the text editor when Command+L is pressed
-            isFocused = true
+            // Focus the text editor when the FocusTextInput notification is received
+            // Use a slight delay to ensure the window is active
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isFocused = true
+            }
         }
     }
 
@@ -212,6 +216,14 @@ struct ChatInputView: View {
                 NSPasteboard.general.clearContents()
 
                 isCapturingScreenshot = false
+
+                // Make the app visible after capture is complete
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isFocused = true
+                }
             } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
                 // Only log clipboard empty errors, don't show in UI
                 logger.error("Window capture error: \(error.localizedDescription)")
@@ -220,10 +232,26 @@ struct ChatInputView: View {
                 screenshotError = error.errorDescription
                 isCapturingScreenshot = false
                 logger.error("Window capture error: \(error.localizedDescription)")
+
+                // Make the app visible for error display
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isFocused = true
+                }
             } catch {
                 screenshotError = "Failed to capture window: \(error.localizedDescription)"
                 isCapturingScreenshot = false
                 logger.error("Window capture failed: \(error.localizedDescription)")
+
+                // Make the app visible for error display
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isFocused = true
+                }
             }
         }
     }
@@ -245,6 +273,14 @@ struct ChatInputView: View {
                 NSPasteboard.general.clearContents()
 
                 isCapturingScreenshot = false
+
+                // Make the app visible after capture is complete
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isFocused = true
+                }
             } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
                 // Only log clipboard empty errors, don't show in UI
                 logger.error("Interactive capture error: \(error.localizedDescription)")
@@ -253,10 +289,26 @@ struct ChatInputView: View {
                 screenshotError = error.errorDescription
                 isCapturingScreenshot = false
                 logger.error("Interactive capture error: \(error.localizedDescription)")
+
+                // Make the app visible for error display
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isFocused = true
+                }
             } catch {
                 screenshotError = "Failed to capture screenshot: \(error.localizedDescription)"
                 isCapturingScreenshot = false
                 logger.error("Interactive capture failed: \(error.localizedDescription)")
+
+                // Make the app visible for error display
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isFocused = true
+                }
             }
         }
     }
