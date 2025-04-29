@@ -76,7 +76,7 @@ struct AtmosApp: App {
     private func captureSelectedText() {
         DispatchQueue.main.async {
             Task {
-                await appState.chatAppState.captureSelectedText()
+                appState.chatAppState.captureSelectedText()
             }
         }
     }

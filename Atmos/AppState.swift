@@ -186,7 +186,7 @@ class AppState: ObservableObject {
                 // Ensure app is frontmost
                 if let window = window {
                     window.orderFrontRegardless()
-                    NSRunningApplication.current.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+                    NSRunningApplication.current.activate(options: [.activateAllWindows])
                 }
             } else {
                 window?.orderOut(nil)
@@ -211,7 +211,7 @@ class AppState: ObservableObject {
                 // Ensure app is frontmost
                 if let window = window {
                     window.orderFrontRegardless()
-                    NSRunningApplication.current.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+                    NSRunningApplication.current.activate(options: [.activateAllWindows])
                 }
             } else {
                 // Even if already visible, ensure it's frontmost
@@ -219,7 +219,7 @@ class AppState: ObservableObject {
                 if let window = self.mainWindow ?? NSApp.windows.first {
                     window.makeKeyAndOrderFront(nil)
                     window.orderFrontRegardless()
-                    NSRunningApplication.current.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+                    NSRunningApplication.current.activate(options: [.activateAllWindows])
                 }
             }
         }
