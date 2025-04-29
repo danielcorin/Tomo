@@ -10,10 +10,13 @@ import SwiftUI
 import HotKey
 import AppKit
 import KeyboardShortcuts
+import OSLog
 
 @MainActor
 class ChatAppState: ObservableObject {
     @Published var chatViewModel = ChatViewModel()
+    private let textCaptureService = TextCaptureService()
+    private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatAppState")
 
     init() {
         // Observe the ClearChat notification
@@ -23,17 +26,45 @@ class ChatAppState: ObservableObject {
             name: NSNotification.Name("ClearChat"),
             object: nil
         )
+
+        // Register the text capture shortcut
+        KeyboardShortcuts.onKeyUp(for: .captureSelectedText) { [weak self] in
+            self?.captureSelectedText()
+        }
     }
 
     @objc private func handleClearChat() {
         chatViewModel.clearMessages()
     }
 
+    func captureSelectedText() {
+        Task {
+            do {
+                // Capture the selected text from the current app
+                let capturedText = try await textCaptureService.captureSelectedText()
+
+                // Add the text to the chat view model
+                await MainActor.run {
+                    chatViewModel.addCapturedText(capturedText)
+                }
+
+                // Make the app visible to show the captured text
+                NSApp.activate(ignoringOtherApps: true)
+            } catch {
+                logger.error("Error capturing text: \(error.localizedDescription)")
+
+                // Only show the app for errors that might need user attention
+                if let captureError = error as? TextCaptureService.TextCaptureError,
+                   captureError == .accessibilityPermissionDenied {
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+            }
+        }
+    }
+
     deinit {
         NotificationCenter.default.removeObserver(self)
     }
-
-    // Add any global app state here as needed
 }
 
 // Main AppState class
@@ -41,6 +72,7 @@ class ChatAppState: ObservableObject {
 class AppState: ObservableObject {
     @Published var showSettings = false
     @Published var isVisible = true
+    @Published var chatAppState = ChatAppState()
 
     private var mainWindow: NSWindow?
 
@@ -57,6 +89,12 @@ class AppState: ObservableObject {
         if KeyboardShortcuts.getShortcut(for: .toggleApp) == nil {
             // Control+Option+Space
             KeyboardShortcuts.setShortcut(.init(.space, modifiers: [.control, .option]), for: .toggleApp)
+        }
+
+        // Set default text capture shortcut if not already set
+        if KeyboardShortcuts.getShortcut(for: .captureSelectedText) == nil {
+            // Control+Option+C
+            KeyboardShortcuts.setShortcut(.init(.c, modifiers: [.control, .option]), for: .captureSelectedText)
         }
 
         // Register the app toggle action

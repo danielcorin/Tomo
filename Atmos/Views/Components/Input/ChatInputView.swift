@@ -45,14 +45,29 @@ struct ChatInputView: View {
                     .padding(.horizontal, 10)
             }
 
-            // Image preview area
-            if !viewModel.selectedImages.isEmpty {
+            // Image and text preview area
+            if !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
-                        ForEach(Array(viewModel.selectedImages.enumerated()), id: \.element) { index, image in
-                            ImagePreviewCell(image: image, onRemove: {
-                                viewModel.removeImage(at: index)
-                            })
+                        // Create a combined array of elements to display
+                        let combinedElements = viewModel.getCombinedPreviewElements()
+
+                        // Display in reverse order to show newest items on the left
+                        ForEach(combinedElements) { element in
+                            switch element.type {
+                            case .image:
+                                if let imageIndex = element.index, imageIndex < viewModel.selectedImages.count {
+                                    ImagePreviewCell(image: viewModel.selectedImages[imageIndex], onRemove: {
+                                        viewModel.removeImage(at: imageIndex)
+                                    })
+                                }
+                            case .text:
+                                if let textIndex = element.index, textIndex < viewModel.selectedTexts.count {
+                                    TextPreviewCell(capturedText: viewModel.selectedTexts[textIndex], onRemove: {
+                                        viewModel.removeCapturedText(at: textIndex)
+                                    })
+                                }
+                            }
                         }
                     }
                     .padding(.horizontal, 10)

@@ -85,6 +85,14 @@ struct AtmosApp: App {
         }
     }
 
+    private func captureSelectedText() {
+        DispatchQueue.main.async {
+            Task {
+                await appState.chatAppState.captureSelectedText()
+            }
+        }
+    }
+
     private func clearChat() {
         DispatchQueue.main.async {
             // Post a notification that will be observed to clear the chat

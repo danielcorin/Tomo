@@ -12,6 +12,7 @@ extension KeyboardShortcuts.Name {
     static let toggleApp = Self("toggleApp", default: nil)
     static let newConversation = Self("newConversation", default: nil)
     static let submitPrompt = Self("submitPrompt", default: nil)
+    static let captureSelectedText = Self("captureSelectedText", default: nil)
 }
 
 struct SettingsView: View {
@@ -271,7 +272,7 @@ struct SettingsView: View {
     }
 
     private var hotkeysSettingsView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 20) {
             FormField(label: "Global Shortcuts", systemImage: "command") {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Configure system-wide keyboard shortcuts to control the app even when it's not in focus")
@@ -284,6 +285,13 @@ struct SettingsView: View {
                             Text("Toggle App:")
                                 .frame(width: 120, alignment: .leading)
                             KeyboardShortcuts.Recorder(for: .toggleApp)
+                                .frame(maxWidth: .infinity)
+                        }
+
+                        HStack(spacing: 8) {
+                            Text("Capture Text:")
+                                .frame(width: 120, alignment: .leading)
+                            KeyboardShortcuts.Recorder(for: .captureSelectedText)
                                 .frame(maxWidth: .infinity)
                         }
                     }

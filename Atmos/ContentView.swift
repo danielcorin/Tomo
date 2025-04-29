@@ -10,7 +10,6 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
-    @StateObject private var chatAppState = ChatAppState()
     @State private var isDragging = false
 
     var body: some View {
@@ -20,7 +19,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             // Chat interface
-            ChatView(viewModel: chatAppState.chatViewModel)
+            ChatView(viewModel: appState.chatAppState.chatViewModel)
         }
         .frame(minWidth: 320, minHeight: 500)
         .background(Color.clear)
@@ -48,7 +47,6 @@ struct ContentView: View {
             nsView.blendingMode = blendingMode
         }
     }
-
 }
 
 #Preview {

@@ -9,12 +9,20 @@ import Foundation
 import SwiftUI
 import SwiftOpenAI
 
+// Create a struct to hold both the image and its timestamp
+struct ImageWithTimestamp {
+    let image: NSImage
+    let timestamp: Date
+}
+
 @MainActor
 class ChatViewModel: ObservableObject {
     @Published var messages: [Message] = []
     @Published var newMessageText: String = ""
     @Published var isProcessing = false
     @Published var selectedImages: [NSImage] = []
+    @Published var selectedImageTimestamps: [Date] = []  // To track when each image was added
+    @Published var selectedTexts: [CapturedText] = []
     @Published var errorMessage: String? = nil
 
     // Current model being used - get from service instead of hardcoding
@@ -49,17 +57,36 @@ class ChatViewModel: ObservableObject {
     }
 
     func sendMessage() {
-        guard !newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !selectedImages.isEmpty else {
+        guard !newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !selectedImages.isEmpty || !selectedTexts.isEmpty else {
             return
         }
 
-        let userMessage = Message(role: .user, content: newMessageText, images: selectedImages)
+        // Create a content string that includes the message text and any captured text snippets
+        var fullContent = newMessageText
+
+        // Add captured text snippets to the message if any exist
+        if !selectedTexts.isEmpty {
+            if !fullContent.isEmpty {
+                fullContent += "\n\n"
+            }
+
+            for (index, capturedText) in selectedTexts.enumerated() {
+                fullContent += "Text from \(capturedText.sourceApp):\n```\n\(capturedText.text)\n```"
+
+                if index < selectedTexts.count - 1 {
+                    fullContent += "\n\n"
+                }
+            }
+        }
+
+        let userMessage = Message(role: .user, content: fullContent, images: selectedImages)
         messages.append(userMessage)
 
-        // Clear the input field and images
-        _ = newMessageText
+        // Clear the input field, images, and texts
         newMessageText = ""
         selectedImages.removeAll()
+        selectedImageTimestamps.removeAll()
+        selectedTexts.removeAll()
 
         // Prepare for streaming response
         isProcessing = true
@@ -173,6 +200,8 @@ class ChatViewModel: ObservableObject {
         messages.removeAll()
         newMessageText = ""
         selectedImages.removeAll()
+        selectedImageTimestamps.removeAll()
+        selectedTexts.removeAll()
         isProcessing = false
         streamingTask?.cancel()
         streamingTask = nil
@@ -180,11 +209,26 @@ class ChatViewModel: ObservableObject {
 
     func addImage(_ image: NSImage) {
         selectedImages.append(image)
+        selectedImageTimestamps.append(Date())
     }
 
     func removeImage(at index: Int) {
         guard index < selectedImages.count else { return }
         selectedImages.remove(at: index)
+
+        // Also remove the corresponding timestamp
+        if index < selectedImageTimestamps.count {
+            selectedImageTimestamps.remove(at: index)
+        }
+    }
+
+    func addCapturedText(_ capturedText: CapturedText) {
+        selectedTexts.append(capturedText)
+    }
+
+    func removeCapturedText(at index: Int) {
+        guard index < selectedTexts.count else { return }
+        selectedTexts.remove(at: index)
     }
 
     // MARK: - Regeneration Functions
@@ -309,5 +353,51 @@ extension NSImage {
     func determineMimeType() -> String {
         // Now using JPEG for all images
         return "image/jpeg"
+    }
+}
+
+// MARK: - Preview Elements
+enum PreviewElementType {
+    case image
+    case text
+}
+
+struct PreviewElement: Identifiable {
+    let id = UUID()
+    let type: PreviewElementType
+    let index: Int?
+    let timestamp: Date
+}
+
+extension ChatViewModel {
+    /// Returns a combined array of image and text preview elements, sorted by timestamp (newest first)
+    func getCombinedPreviewElements() -> [PreviewElement] {
+        var elements: [PreviewElement] = []
+
+        // Add image elements with their timestamps
+        for (index, _) in selectedImages.enumerated() {
+            // Get the real timestamp if available, otherwise use a fallback
+            let timestamp = index < selectedImageTimestamps.count ?
+                selectedImageTimestamps[index] :
+                Date().addingTimeInterval(-Double(selectedImages.count - index))
+
+            elements.append(PreviewElement(
+                type: .image,
+                index: index,
+                timestamp: timestamp
+            ))
+        }
+
+        // Add text elements with their timestamps
+        for (index, text) in selectedTexts.enumerated() {
+            elements.append(PreviewElement(
+                type: .text,
+                index: index,
+                timestamp: text.timestamp
+            ))
+        }
+
+        // Sort by timestamp descending (newest first)
+        return elements.sorted { $0.timestamp > $1.timestamp }
     }
 }
