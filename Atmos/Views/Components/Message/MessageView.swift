@@ -235,7 +235,7 @@ struct MessageView: View {
 
 
 // Extend the preview to show markdown formatting examples
-#Preview {
+#Preview("Markdown Modifier Usage") {
     VStack(spacing: 16) {
         MessageView(message: Message(role: .user, content: """
         # User Question
@@ -365,5 +365,4 @@ struct MessageView: View {
         .cornerRadius(8)
     }
     .padding()
-    .previewDisplayName("Markdown Modifier Usage")
 }

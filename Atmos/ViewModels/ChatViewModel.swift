@@ -79,57 +79,64 @@ class ChatViewModel: ObservableObject {
             }
         }
 
-        let userMessage = Message(role: .user, content: fullContent, images: selectedImages)
-        messages.append(userMessage)
+        // Store current values for use in async context
+        let messageText = fullContent
+        let currentImages = selectedImages
 
-        // Clear the input field, images, and texts
-        newMessageText = ""
-        selectedImages.removeAll()
-        selectedImageTimestamps.removeAll()
-        selectedTexts.removeAll()
+        // Use Task to move state updates out of the view update cycle
+        Task { @MainActor in
+            let userMessage = Message(role: .user, content: messageText, images: currentImages)
+            messages.append(userMessage)
 
-        // Prepare for streaming response
-        isProcessing = true
-        let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
-        messages.append(assistantMessage)
-        let assistantMessageIndex = messages.count - 1 // Index of the message we will update
+            // Clear the input field, images, and texts
+            newMessageText = ""
+            selectedImages.removeAll()
+            selectedImageTimestamps.removeAll()
+            selectedTexts.removeAll()
 
-        // First check if OpenAI service is configured
-        guard openAIService.isConfigured else {
-            messages[assistantMessageIndex].content = "OpenAI API is not configured. Please add your API key in Settings."
-            messages[assistantMessageIndex].error = "API not configured"
-            isProcessing = false
-            return
-        }
+            // Prepare for streaming response
+            isProcessing = true
+            let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
+            messages.append(assistantMessage)
+            let assistantMessageIndex = messages.count - 1 // Index of the message we will update
 
-        // Convert our app Message objects to OpenAI message objects
-        let openAIMessages = convertToOpenAIMessages()
+            // First check if OpenAI service is configured
+            guard openAIService.isConfigured else {
+                messages[assistantMessageIndex].content = "OpenAI API is not configured. Please add your API key in Settings."
+                messages[assistantMessageIndex].error = "API not configured"
+                isProcessing = false
+                return
+            }
 
-        // Stream the response from the API
-        streamingTask = Task {
-            do {
-                // Get the streaming response from OpenAI
-                let stream = try await openAIService.streamChat(messages: openAIMessages)
+            // Convert our app Message objects to OpenAI message objects
+            let openAIMessages = convertToOpenAIMessages()
 
-                for try await chunkObject in stream {
-                    // Extract content from the response chunk
-                    if let content = chunkObject.choices?.first?.delta?.content {
-                        await MainActor.run {
-                            messages[assistantMessageIndex].content += content
+            // Stream the response from the API
+            streamingTask = Task {
+                do {
+                    // Get the streaming response from OpenAI
+                    let stream = try await openAIService.streamChat(messages: openAIMessages)
+
+                    for try await chunkObject in stream {
+                        // Extract content from the response chunk
+                        if let content = chunkObject.choices?.first?.delta?.content {
+                            await MainActor.run {
+                                messages[assistantMessageIndex].content += content
+                            }
                         }
                     }
-                }
 
-                // Complete the response
-                await MainActor.run {
-                    isProcessing = false
-                }
-            } catch {
-                await MainActor.run {
-                    messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
-                    messages[assistantMessageIndex].error = error.localizedDescription
-                    isProcessing = false
-                    errorMessage = error.localizedDescription
+                    // Complete the response
+                    await MainActor.run {
+                        isProcessing = false
+                    }
+                } catch {
+                    await MainActor.run {
+                        messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
+                        messages[assistantMessageIndex].error = error.localizedDescription
+                        isProcessing = false
+                        errorMessage = error.localizedDescription
+                    }
                 }
             }
         }
@@ -188,47 +195,65 @@ class ChatViewModel: ObservableObject {
         streamingTask?.cancel()
         streamingTask = nil
 
-        // Explicitly mark the last message as truncated
-        if let lastMessageIndex = messages.indices.last,
-           messages[lastMessageIndex].role == .assistant {
-            messages[lastMessageIndex].wasTruncated = true
-            isProcessing = false
+        // Move state updates to a Task
+        Task { @MainActor in
+            // Explicitly mark the last message as truncated
+            if let lastMessageIndex = messages.indices.last,
+               messages[lastMessageIndex].role == .assistant {
+                messages[lastMessageIndex].wasTruncated = true
+                isProcessing = false
+            }
         }
     }
 
     func clearMessages() {
-        messages.removeAll()
-        newMessageText = ""
-        selectedImages.removeAll()
-        selectedImageTimestamps.removeAll()
-        selectedTexts.removeAll()
-        isProcessing = false
+        // Cancel any ongoing tasks
         streamingTask?.cancel()
         streamingTask = nil
+
+        // Move state updates to a Task
+        Task { @MainActor in
+            messages.removeAll()
+            newMessageText = ""
+            selectedImages.removeAll()
+            selectedImageTimestamps.removeAll()
+            selectedTexts.removeAll()
+            isProcessing = false
+        }
     }
 
     func addImage(_ image: NSImage) {
-        selectedImages.append(image)
-        selectedImageTimestamps.append(Date())
+        Task { @MainActor in
+            selectedImages.append(image)
+            selectedImageTimestamps.append(Date())
+        }
     }
 
     func removeImage(at index: Int) {
         guard index < selectedImages.count else { return }
-        selectedImages.remove(at: index)
 
-        // Also remove the corresponding timestamp
-        if index < selectedImageTimestamps.count {
-            selectedImageTimestamps.remove(at: index)
+        Task { @MainActor in
+            selectedImages.remove(at: index)
+
+            // Also remove the corresponding timestamp
+            if index < selectedImageTimestamps.count {
+                selectedImageTimestamps.remove(at: index)
+            }
         }
     }
 
     func addCapturedText(_ capturedText: CapturedText) {
-        selectedTexts.append(capturedText)
+        Task { @MainActor in
+            selectedTexts.append(capturedText)
+        }
     }
 
     func removeCapturedText(at index: Int) {
         guard index < selectedTexts.count else { return }
-        selectedTexts.remove(at: index)
+
+        Task { @MainActor in
+            selectedTexts.remove(at: index)
+        }
     }
 
     // MARK: - Regeneration Functions
@@ -245,51 +270,54 @@ class ChatViewModel: ObservableObject {
         streamingTask?.cancel()
         streamingTask = nil
 
-        // Remove all messages after and including the assistant message
-        let messagesToKeep = messages[0..<assistantIndex]
-        messages = Array(messagesToKeep)
+        // Use Task to move state updates out of the view update cycle
+        Task { @MainActor in
+            // Remove all messages after and including the assistant message
+            let messagesToKeep = messages[0..<assistantIndex]
+            messages = Array(messagesToKeep)
 
-        // Send the message again to regenerate the response
-        isProcessing = true
-        let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
-        messages.append(assistantMessage)
+            // Send the message again to regenerate the response
+            isProcessing = true
+            let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
+            messages.append(assistantMessage)
 
-        // Check if OpenAI service is configured
-        guard openAIService.isConfigured else {
-            messages[messages.count - 1].content = "OpenAI API is not configured. Please add your API key in Settings."
-            messages[messages.count - 1].error = "API not configured"
-            isProcessing = false
-            return
-        }
+            // Check if OpenAI service is configured
+            guard openAIService.isConfigured else {
+                messages[messages.count - 1].content = "OpenAI API is not configured. Please add your API key in Settings."
+                messages[messages.count - 1].error = "API not configured"
+                isProcessing = false
+                return
+            }
 
-        // Convert our app Message objects to OpenAI message objects
-        let openAIMessages = convertToOpenAIMessages()
+            // Convert our app Message objects to OpenAI message objects
+            let openAIMessages = convertToOpenAIMessages()
 
-        // Stream the response from the API
-        streamingTask = Task {
-            do {
-                // Get the streaming response from OpenAI
-                let stream = try await openAIService.streamChat(messages: openAIMessages)
+            // Stream the response from the API
+            streamingTask = Task {
+                do {
+                    // Get the streaming response from OpenAI
+                    let stream = try await openAIService.streamChat(messages: openAIMessages)
 
-                for try await chunkObject in stream {
-                    // Extract content from the response chunk
-                    if let content = chunkObject.choices?.first?.delta?.content {
-                        await MainActor.run {
-                            messages[messages.count - 1].content += content
+                    for try await chunkObject in stream {
+                        // Extract content from the response chunk
+                        if let content = chunkObject.choices?.first?.delta?.content {
+                            await MainActor.run {
+                                messages[messages.count - 1].content += content
+                            }
                         }
                     }
-                }
 
-                // Complete the response
-                await MainActor.run {
-                    isProcessing = false
-                }
-            } catch {
-                await MainActor.run {
-                    messages[messages.count - 1].content = "Error: \(error.localizedDescription)"
-                    messages[messages.count - 1].error = error.localizedDescription
-                    isProcessing = false
-                    errorMessage = error.localizedDescription
+                    // Complete the response
+                    await MainActor.run {
+                        isProcessing = false
+                    }
+                } catch {
+                    await MainActor.run {
+                        messages[messages.count - 1].content = "Error: \(error.localizedDescription)"
+                        messages[messages.count - 1].error = error.localizedDescription
+                        isProcessing = false
+                        errorMessage = error.localizedDescription
+                    }
                 }
             }
         }
@@ -302,33 +330,36 @@ class ChatViewModel: ObservableObject {
             return
         }
 
-        // Cancel any ongoing streaming if deleting current processing message
-        if isProcessing && messageIndex == messages.count - 1 {
-            streamingTask?.cancel()
-            streamingTask = nil
-            isProcessing = false
-        }
-
-        // Delete based on index parity
-        if messageIndex % 2 == 0 { // Even index
-            // Make sure there's a message after this one to delete
-            if messageIndex + 1 < messages.count {
-                // Delete the next message first, then the current one
-                messages.remove(at: messageIndex + 1)
-                messages.remove(at: messageIndex)
-            } else {
-                // Just delete the current message if there's no next one
-                messages.remove(at: messageIndex)
+        // Move state updates to a Task
+        Task { @MainActor in
+            // Cancel any ongoing streaming if deleting current processing message
+            if isProcessing && messageIndex == messages.count - 1 {
+                streamingTask?.cancel()
+                streamingTask = nil
+                isProcessing = false
             }
-        } else { // Odd index
-            // Make sure there's a message before this one to delete
-            if messageIndex > 0 {
-                // Delete the current message first, then the previous one
-                messages.remove(at: messageIndex)
-                messages.remove(at: messageIndex - 1)
-            } else {
-                // Just delete the current message if there's no previous one
-                messages.remove(at: messageIndex)
+
+            // Delete based on index parity
+            if messageIndex % 2 == 0 { // Even index
+                // Make sure there's a message after this one to delete
+                if messageIndex + 1 < messages.count {
+                    // Delete the next message first, then the current one
+                    messages.remove(at: messageIndex + 1)
+                    messages.remove(at: messageIndex)
+                } else {
+                    // Just delete the current message if there's no next one
+                    messages.remove(at: messageIndex)
+                }
+            } else { // Odd index
+                // Make sure there's a message before this one to delete
+                if messageIndex > 0 {
+                    // Delete the current message first, then the previous one
+                    messages.remove(at: messageIndex)
+                    messages.remove(at: messageIndex - 1)
+                } else {
+                    // Just delete the current message if there's no previous one
+                    messages.remove(at: messageIndex)
+                }
             }
         }
     }
