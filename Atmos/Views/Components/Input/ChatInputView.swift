@@ -15,6 +15,7 @@ struct ChatInputView: View {
     @State private var isDropTargeted = false
     @State private var hideInputButtons = false
     @EnvironmentObject private var appState: AppState
+    private let cornerRadius: CGFloat = 12
 
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatInputView")
 
@@ -48,10 +49,13 @@ struct ChatInputView: View {
                     )
                 }
                 .background(.ultraThinMaterial)
-                .cornerRadius(0)
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 .overlay(
-                    Rectangle()
-                        .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(
+                            isDropTargeted ? Color.blue : Color.gray.opacity(0.2),
+                            lineWidth: isDropTargeted ? 2 : 1
+                        )
                 )
             } else {
                 // Slim layout with buttons
@@ -89,10 +93,13 @@ struct ChatInputView: View {
                     .alignmentGuide(.bottom) { d in d[.bottom] }
                 }
                 .background(.ultraThinMaterial)
-                .cornerRadius(0)
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 0)
-                        .stroke(isDropTargeted ? Color.blue : Color.gray.opacity(0.2), lineWidth: isDropTargeted ? 2 : 1)
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(
+                            isDropTargeted ? Color.blue : Color.gray.opacity(0.2),
+                            lineWidth: isDropTargeted ? 2 : 1
+                        )
                 )
             }
         }

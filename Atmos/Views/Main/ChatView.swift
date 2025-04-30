@@ -14,79 +14,84 @@ struct ChatView: View {
     @State private var lastMessageId: UUID?
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Messages
-            ScrollViewReader { scrollProxy in
-                ScrollView {
-                    // Empty state placeholder
-                    if viewModel.messages.isEmpty {
-                        VStack(spacing: 20) {
-                            Spacer()
+        ZStack {
+            // Background that covers the entire view
+            (colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))
+                .ignoresSafeArea()
 
-                            Image(systemName: "bubble.left.and.bubble.right")
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(width: 80, height: 80)
-                                .foregroundColor(.secondary.opacity(0.7))
+            VStack(spacing: 0) {
+                // Messages
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        // Empty state placeholder
+                        if viewModel.messages.isEmpty {
+                            VStack(spacing: 20) {
+                                Spacer()
 
-                            Text("Start a conversation")
-                                .font(.title2)
-                                .bold()
+                                Image(systemName: "bubble.left.and.bubble.right")
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fit)
+                                    .frame(width: 80, height: 80)
+                                    .foregroundColor(.secondary.opacity(0.7))
 
-                            Text("Type a message to begin chatting")
-                                .font(.body)
-                                .multilineTextAlignment(.center)
-                                .foregroundColor(.secondary)
-                                .padding(.horizontal)
+                                Text("Start a conversation")
+                                    .font(.title2)
+                                    .bold()
 
-                            Spacer()
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding()
-                    } else {
-                        VStack(spacing: 10) {
-                            ForEach(viewModel.messages) { message in
-                                MessageView(message: message)
-                                    .id(message.id)
-                                    .environmentObject(viewModel)
+                                Text("Type a message to begin chatting")
+                                    .font(.body)
+                                    .multilineTextAlignment(.center)
+                                    .foregroundColor(.secondary)
+                                    .padding(.horizontal)
+
+                                Spacer()
                             }
-                            Color.clear
-                                .frame(height: 1)
-                                .id("bottomAnchor")
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.bottom, 10)
-                        .padding(.top, 10)
-                        .onChange(of: viewModel.messages.count) { oldVal, newVal in
-                            if let lastMessage = viewModel.messages.last {
-                                // Only scroll when a new message is added
-                                if lastMessage.id != lastMessageId {
-                                    lastMessageId = lastMessage.id
-                                    withAnimation {
-                                        scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding()
+                        } else {
+                            VStack(spacing: 10) {
+                                ForEach(viewModel.messages) { message in
+                                    MessageView(message: message)
+                                        .id(message.id)
+                                        .environmentObject(viewModel)
+                                }
+                                Color.clear
+                                    .frame(height: 1)
+                                    .id("bottomAnchor")
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.bottom, 10)
+                            .padding(.top, 10)
+                            .onChange(of: viewModel.messages.count) { oldVal, newVal in
+                                if let lastMessage = viewModel.messages.last {
+                                    // Only scroll when a new message is added
+                                    if lastMessage.id != lastMessageId {
+                                        lastMessageId = lastMessage.id
+                                        withAnimation {
+                                            scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
+                                        }
                                     }
                                 }
                             }
-                        }
-                        // This ensures scroll position is correctly set when view appears
-                        .onAppear {
-                            if !viewModel.messages.isEmpty {
-                                DispatchQueue.main.async {
-                                    withAnimation {
-                                        scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
+                            // This ensures scroll position is correctly set when view appears
+                            .onAppear {
+                                if !viewModel.messages.isEmpty {
+                                    DispatchQueue.main.async {
+                                        withAnimation {
+                                            scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                    .scrollContentBackground(.hidden)
                 }
-                .scrollContentBackground(.hidden)
-                .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))
-            }
 
-            // Input field
-            ChatInputView(viewModel: viewModel)
-                .environmentObject(appState)
+                // Input field
+                ChatInputView(viewModel: viewModel)
+                    .environmentObject(appState)
+            }
         }
         .ignoresSafeArea(.all, edges: .top)
     }
@@ -94,4 +99,5 @@ struct ChatView: View {
 
 #Preview {
     ChatView(viewModel: ChatViewModel())
+        .environmentObject(AppState())
 }
