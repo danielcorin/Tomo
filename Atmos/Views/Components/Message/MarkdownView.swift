@@ -40,37 +40,47 @@ struct CodeBlockTopBar: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .padding(.leading, 8)
-                    .padding(.vertical, 4)
             }
 
             Spacer()
 
-            if isHovered {
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(codeText, forType: .string)
+            // Always reserve space for the button
+            ZStack {
+                // Invisible placeholder to maintain layout
+                Image(systemName: "doc.on.doc")
+                    .font(.system(size: 10))
+                    .foregroundColor(.clear)
+                    .padding(.trailing, 8)
 
-                    // Show copied indicator
-                    showCopied = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        showCopied = false
+                // Actual button that appears on hover
+                if isHovered {
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(codeText, forType: .string)
+
+                        // Show copied indicator
+                        showCopied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            showCopied = false
+                        }
+                    } label: {
+                        Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 10))
+                            .foregroundColor(.secondary.opacity(0.7))
+                            .opacity(isCopyButtonHovered ? 1.0 : 0.7)
+                            .padding(.trailing, 8)
                     }
-                } label: {
-                    Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary.opacity(0.7))
-                        .opacity(isCopyButtonHovered ? 1.0 : 0.7)
-                        .padding(.trailing, 8)
-                        .padding(.vertical, 4)
+                    .buttonStyle(PlainButtonStyle())
+                    .help(showCopied ? "Copied to clipboard" : "Copy code")
+                    .onHover { hovering in
+                        isCopyButtonHovered = hovering
+                    }
+                    .transition(.opacity)
                 }
-                .buttonStyle(PlainButtonStyle())
-                .help(showCopied ? "Copied to clipboard" : "Copy code")
-                .onHover { hovering in
-                    isCopyButtonHovered = hovering
-                }
-                .transition(.opacity)
             }
         }
+        .frame(height: 20) // Fixed height for the top bar
+        .padding(.vertical, 2)
         .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.gray.opacity(0.1))
     }
 }
