@@ -79,7 +79,7 @@ struct CodeBlockTopBar: View {
                 }
             }
         }
-        .frame(height: 20) // Fixed height for the top bar
+        .frame(height: 18) // Fixed height for the top bar
         .padding(.vertical, 2)
         .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.gray.opacity(0.1))
     }
@@ -112,6 +112,7 @@ struct MarkdownStyleModifier: ViewModifier {
             .codeBlock { configuration in
                 let codeText = configuration.content
                 let language = configuration.language ?? ""
+                let backgroundColor = colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03)
 
                 VStack(spacing: 0) {
                     CodeBlockTopBarContainer(language: language, codeText: codeText)
@@ -119,13 +120,15 @@ struct MarkdownStyleModifier: ViewModifier {
                     ScrollView(.horizontal) {
                         configuration.label
                             .padding(8)
-                            .background(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .markdownTextStyle {
                                 FontFamilyVariant(.monospaced)
                                 FontSize(.em(0.85))
                             }
                     }
+                    .background(backgroundColor)
                 }
+                .background(backgroundColor)
                 .cornerRadius(6)
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
