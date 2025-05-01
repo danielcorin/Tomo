@@ -91,6 +91,9 @@ struct ChatView: View {
                 // Input field
                 ChatInputView(viewModel: viewModel)
                     .environmentObject(appState)
+                    .padding(.bottom, 1)
+                    .padding(.horizontal, 1)
+                    .animation(.easeInOut(duration: 0.2), value: viewModel.isProcessing)
             }
         }
         .ignoresSafeArea(.all, edges: .top)

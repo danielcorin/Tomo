@@ -17,7 +17,7 @@ struct UiSettingsView: View {
             FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
                 VStack(alignment: .leading, spacing: 12) {
                     Toggle("Hide input buttons (full-width text editor)", isOn: $toggleState)
-                        .onChange(of: toggleState) { newValue in
+                        .onChange(of: toggleState) { oldValue, newValue in
                             hideInputButtons = newValue
                             // Update UserDefaults immediately
                             UserDefaults.standard.set(newValue, forKey: "hideInputButtons")

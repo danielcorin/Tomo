@@ -26,8 +26,8 @@ struct InputTextEditorView: View {
                     .foregroundColor(.gray)
                     .font(.body)
                     .padding(.vertical, 8)
-                    .padding(.horizontal, 8)
-                    .padding(.leading, 6)
+                    .padding(.horizontal, 4)
+                    .padding(.leading, 4)
                     .allowsHitTesting(false)
             }
 
@@ -37,7 +37,7 @@ struct InputTextEditorView: View {
                 .textFieldStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .padding(.vertical, 8)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 4)
                 .padding(.trailing, trailingPadding)
                 .background(Color.gray.opacity(0.15))
                 .cornerRadius(0)

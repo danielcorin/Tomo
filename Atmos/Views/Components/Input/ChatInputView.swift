@@ -15,7 +15,7 @@ struct ChatInputView: View {
     @State private var isDropTargeted = false
     @State private var hideInputButtons = false
     @EnvironmentObject private var appState: AppState
-    private let cornerRadius: CGFloat = 12
+    private let cornerRadius: CGFloat = 6
 
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatInputView")
 
