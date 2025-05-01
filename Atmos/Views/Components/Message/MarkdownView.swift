@@ -25,6 +25,56 @@ extension View {
     }
 }
 
+struct CodeBlockTopBar: View {
+    let language: String
+    @State private var showCopied = false
+    @State private var isCopyButtonHovered = false
+    let codeText: String
+    @Environment(\.colorScheme) private var colorScheme
+    @Binding var isHovered: Bool
+
+    var body: some View {
+        HStack {
+            if !language.isEmpty {
+                Text(language)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.leading, 8)
+                    .padding(.vertical, 4)
+            }
+
+            Spacer()
+
+            if isHovered {
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(codeText, forType: .string)
+
+                    // Show copied indicator
+                    showCopied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        showCopied = false
+                    }
+                } label: {
+                    Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary.opacity(0.7))
+                        .opacity(isCopyButtonHovered ? 1.0 : 0.7)
+                        .padding(.trailing, 8)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help(showCopied ? "Copied to clipboard" : "Copy code")
+                .onHover { hovering in
+                    isCopyButtonHovered = hovering
+                }
+                .transition(.opacity)
+            }
+        }
+        .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.gray.opacity(0.1))
+    }
+}
+
 struct MarkdownStyleModifier: ViewModifier {
     let role: MessageRole
     @Environment(\.colorScheme) private var colorScheme
@@ -50,16 +100,27 @@ struct MarkdownStyleModifier: ViewModifier {
                 BackgroundColor(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03))
             }
             .codeBlock { configuration in
-                ScrollView(.horizontal) {
-                    configuration.label
-                        .padding(8)
-                        .background(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03))
-                        .cornerRadius(6)
-                        .markdownTextStyle {
-                            FontFamilyVariant(.monospaced)
-                            FontSize(.em(0.85))
-                        }
+                let codeText = configuration.content
+                let language = configuration.language ?? ""
+
+                VStack(spacing: 0) {
+                    CodeBlockTopBarContainer(language: language, codeText: codeText)
+
+                    ScrollView(.horizontal) {
+                        configuration.label
+                            .padding(8)
+                            .background(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03))
+                            .markdownTextStyle {
+                                FontFamilyVariant(.monospaced)
+                                FontSize(.em(0.85))
+                            }
+                    }
                 }
+                .cornerRadius(6)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.1), lineWidth: 1)
+                )
                 .markdownMargin(top: .em(0.8), bottom: .em(1))
             }
             .heading1 { configuration in
@@ -152,6 +213,22 @@ struct MarkdownStyleModifier: ViewModifier {
             }
             .emphasis {
                 FontStyle(.italic)
+            }
+    }
+}
+
+// A container to handle the hover state for the code block
+struct CodeBlockTopBarContainer: View {
+    let language: String
+    let codeText: String
+    @State private var isHovered = false
+
+    var body: some View {
+        CodeBlockTopBar(language: language, codeText: codeText, isHovered: $isHovered)
+            .onHover { hovering in
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isHovered = hovering
+                }
             }
     }
 }
