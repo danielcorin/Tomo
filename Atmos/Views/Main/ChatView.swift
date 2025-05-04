@@ -22,7 +22,7 @@ struct ChatView: View {
             VStack(spacing: 0) {
                 // Messages
                 ScrollViewReader { scrollProxy in
-                    ScrollView {
+                    TransparentScrollView {
                         // Empty state placeholder
                         if viewModel.messages.isEmpty {
                             VStack(spacing: DesignSystem.Spacing.large.rawValue) {
@@ -84,7 +84,6 @@ struct ChatView: View {
                             }
                         }
                     }
-                    .scrollContentBackground(.hidden)
                 }
 
                 // Input field
