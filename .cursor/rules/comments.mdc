@@ -3,4 +3,4 @@ description:
 globs:
 alwaysApply: true
 ---
-Comments should only be added when explictly request.
+Comments should only be added when explictly requested.

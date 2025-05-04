@@ -37,9 +37,9 @@ struct CodeBlockTopBar: View {
         HStack {
             if !language.isEmpty {
                 Text(language)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .padding(.leading, 8)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                    .padding(.leading, DesignSystem.Spacing.base.rawValue)
             }
 
             Spacer()
@@ -48,9 +48,9 @@ struct CodeBlockTopBar: View {
             ZStack {
                 // Invisible placeholder to maintain layout
                 Image(systemName: "doc.on.doc")
-                    .font(.system(size: 10))
-                    .foregroundColor(.clear)
-                    .padding(.trailing, 8)
+                    .font(.system(size: DesignSystem.Size.iconSmall))
+                    .foregroundColor(DesignSystem.Colors.clear)
+                    .padding(.trailing, DesignSystem.Spacing.base.rawValue)
 
                 // Actual button that appears on hover
                 if isHovered {
@@ -60,15 +60,15 @@ struct CodeBlockTopBar: View {
 
                         // Show copied indicator
                         showCopied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.rawValue) {
                             showCopied = false
                         }
                     } label: {
                         Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 10))
-                            .foregroundColor(.secondary.opacity(0.7))
-                            .opacity(isCopyButtonHovered ? 1.0 : 0.7)
-                            .padding(.trailing, 8)
+                            .font(.system(size: DesignSystem.Size.iconSmall))
+                            .foregroundColor(DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.high))
+                            .opacity(isCopyButtonHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.high)
+                            .padding(.trailing, DesignSystem.Spacing.base.rawValue)
                     }
                     .buttonStyle(PlainButtonStyle())
                     .help(showCopied ? "Copied to clipboard" : "Copy code")
@@ -79,9 +79,9 @@ struct CodeBlockTopBar: View {
                 }
             }
         }
-        .frame(height: 18) // Fixed height for the top bar
-        .padding(.vertical, 2)
-        .background(colorScheme == .dark ? Color.black.opacity(0.3) : Color.gray.opacity(0.1))
+        .frame(height: DesignSystem.Size.iconXLarge + 2) // Fixed height for the top bar
+        .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
+        .background(colorScheme == .dark ? Color.black.opacity(DesignSystem.Opacity.light + 0.1) : Color.gray.opacity(DesignSystem.Opacity.ultraLight))
     }
 }
 
@@ -106,20 +106,24 @@ struct MarkdownStyleModifier: ViewModifier {
             .code {
                 FontFamilyVariant(.monospaced)
                 FontSize(.em(0.85))
-                ForegroundColor(.primary.opacity(0.8))
-                BackgroundColor(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03))
+                ForegroundColor(DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.high))
+                BackgroundColor(colorScheme == .dark ?
+                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3))
             }
             .codeBlock { configuration in
                 let codeText = configuration.content
                 let language = configuration.language ?? ""
-                let backgroundColor = colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03)
+                let backgroundColor = colorScheme == .dark ?
+                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3)
 
                 VStack(spacing: 0) {
                     CodeBlockTopBarContainer(language: language, codeText: codeText)
 
                     ScrollView(.horizontal) {
                         configuration.label
-                            .padding(8)
+                            .padding(DesignSystem.Spacing.base.rawValue)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .markdownTextStyle {
                                 FontFamilyVariant(.monospaced)
@@ -129,10 +133,13 @@ struct MarkdownStyleModifier: ViewModifier {
                     .background(backgroundColor)
                 }
                 .background(backgroundColor)
-                .cornerRadius(6)
+                .cornerRadius(DesignSystem.Radius.base.rawValue)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.1), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
+                        .stroke(colorScheme == .dark ?
+                          DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                          DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight),
+                          lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
                 .markdownMargin(top: .em(0.8), bottom: .em(1))
             }
@@ -162,39 +169,49 @@ struct MarkdownStyleModifier: ViewModifier {
             }
             .blockquote { configuration in
                 configuration.label
-                    .padding(.vertical, 4)
-                    .padding(.leading, 12)
+                    .padding(.vertical, DesignSystem.Spacing.xs.rawValue)
+                    .padding(.leading, DesignSystem.Spacing.standard.rawValue)
                     .overlay(
                         Rectangle()
-                            .frame(width: 4)
+                            .frame(width: DesignSystem.Spacing.xs.rawValue)
                             .foregroundColor(role == .user ?
-                                            (colorScheme == .dark ? Color.blue.opacity(0.6) : Color.blue.opacity(0.4)) :
-                                            (colorScheme == .dark ? Color.gray.opacity(0.6) : Color.gray.opacity(0.4))),
+                                            (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.medium + 0.1) :
+                                                                   DesignSystem.Colors.info.opacity(DesignSystem.Opacity.medium - 0.1)) :
+                                            (colorScheme == .dark ? DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.medium + 0.1) :
+                                                                   DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.medium - 0.1))),
                         alignment: .leading
                     )
-                    .background(colorScheme == .dark ? Color.white.opacity(0.03) : Color.black.opacity(0.02))
-                    .cornerRadius(4)
+                    .background(colorScheme == .dark ?
+                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3) :
+                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 5))
+                    .cornerRadius(DesignSystem.Radius.small.rawValue)
             }
             .table { configuration in
                 configuration.label
                     .markdownTableBorderStyle(
                         TableBorderStyle(
-                            color: colorScheme == .dark ? Color.white.opacity(0.3) : Color.black.opacity(0.2),
-                            width: 1
+                            color: colorScheme == .dark ?
+                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light + 0.1) :
+                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light),
+                            width: DesignSystem.Layout.defaultStrokeWidth
                         )
                     )
                     .markdownTableBackgroundStyle(
                         .alternatingRows(
-                            colorScheme == .dark ? Color.white.opacity(0.07) : Color.black.opacity(0.03),
-                            colorScheme == .dark ? Color.clear : Color.clear,
-                            header: colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.07)
+                            colorScheme == .dark ?
+                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight - 0.03) :
+                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3),
+                            DesignSystem.Colors.clear,
+                            header: colorScheme == .dark ?
+                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight - 0.03)
                         )
                     )
             }
             .link {
                 let linkColor = role == .user ?
-                                (colorScheme == .dark ? Color.blue.opacity(0.9) : Color.blue) :
-                                (colorScheme == .dark ? Color.cyan.opacity(0.9) : Color.cyan)
+                                (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.info) :
+                                (colorScheme == .dark ? Color.cyan.opacity(DesignSystem.Opacity.high + 0.2) : Color.cyan)
                 ForegroundColor(linkColor)
                 UnderlineStyle(.single)
             }
@@ -206,13 +223,15 @@ struct MarkdownStyleModifier: ViewModifier {
             }
             .thematicBreak {
                 Divider()
-                    .background(colorScheme == .dark ? Color.white.opacity(0.3) : Color.black.opacity(0.2))
+                    .background(colorScheme == .dark ?
+                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light + 0.1) :
+                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light))
                     .markdownMargin(top: .em(1), bottom: .em(1))
             }
             .taskListMarker { configuration in
                 let color = role == .user ?
-                          (colorScheme == .dark ? Color.blue.opacity(0.9) : Color.blue) :
-                          (colorScheme == .dark ? Color.gray.opacity(0.9) : Color.gray)
+                          (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.info) :
+                          (colorScheme == .dark ? DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.textTertiary)
                 Image(systemName: configuration.isCompleted ? "checkmark.square.fill" : "square")
                     .foregroundColor(color)
                     .imageScale(.small)
@@ -221,7 +240,7 @@ struct MarkdownStyleModifier: ViewModifier {
             .strong {
                 FontWeight(.bold)
                 if role == .user && colorScheme == .dark {
-                    ForegroundColor(.white)
+                    ForegroundColor(DesignSystem.Colors.textPrimary)
                 }
             }
             .emphasis {
@@ -239,7 +258,7 @@ struct CodeBlockTopBarContainer: View {
     var body: some View {
         CodeBlockTopBar(language: language, codeText: codeText, isHovered: $isHovered)
             .onHover { hovering in
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue)) {
                     isHovered = hovering
                 }
             }

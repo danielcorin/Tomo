@@ -5,9 +5,9 @@ struct HoverEffectModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .opacity(isHovered ? 1.0 : 0.6)
+            .opacity(isHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.medium)
             .scaleEffect(isHovered ? 1.05 : 1.0)
-            .animation(.easeInOut(duration: 0.1), value: isHovered)
+            .animation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue), value: isHovered)
             .onHover { hovering in
                 isHovered = hovering
             }

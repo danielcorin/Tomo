@@ -13,16 +13,16 @@ struct ErrorMessageView: View {
     var body: some View {
         if let error = errorMessage {
             Text(error)
-                .foregroundColor(.red)
-                .font(.caption)
+                .foregroundColor(DesignSystem.Colors.error)
+                .font(DesignSystem.Typography.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
+                .paddingHorizontal(DesignSystem.Spacing.medium)
         }
     }
 }
 
 #Preview {
-    VStack(spacing: 20) {
+    VStack(spacing: DesignSystem.Spacing.large.rawValue) {
         ErrorMessageView(errorMessage: "Failed to capture screenshot: Operation canceled")
         ErrorMessageView(errorMessage: nil)
     }

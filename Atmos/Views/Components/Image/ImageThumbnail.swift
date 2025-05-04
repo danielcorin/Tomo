@@ -9,7 +9,11 @@ struct ImageThumbnail: View {
             .resizable()
             .aspectRatio(contentMode: .fit)
             .frame(height: 150)
-            .cornerRadius(8)
+            .cornerRadius(DesignSystem.Radius.medium)
+            .overlay(
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                    .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+            )
             .onTapGesture {
                 showPreview = true
             }

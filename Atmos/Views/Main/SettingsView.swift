@@ -67,7 +67,7 @@ struct SettingsView: View {
                     }
                 }
                 .frame(width: SheetDimensions.width - (SheetDimensions.contentPadding * 2))
-                .padding(.vertical, 8)
+                .padding(.vertical, DesignSystem.Spacing.small.rawValue)
             }
             .frame(maxWidth: .infinity)
 
@@ -85,9 +85,11 @@ struct SettingsView: View {
                 .controlSize(.regular)
             }
             .padding(.horizontal, SheetDimensions.contentPadding)
-            .padding(.vertical, 12)
+            .padding(.vertical, DesignSystem.Spacing.standard.rawValue)
         }
         .frame(width: SheetDimensions.width, height: SheetDimensions.height, alignment: .top)
+        .background(DesignSystem.Colors.background.opacity(DesignSystem.Opacity.ultraLight))
+        .cornerRadius(DesignSystem.Radius.medium)
         .onAppear {
             loadSettings()
         }

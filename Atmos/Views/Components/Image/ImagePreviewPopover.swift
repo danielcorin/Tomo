@@ -12,11 +12,11 @@ struct ImagePreviewPopover: View {
 
     var body: some View {
         VStack {
-        Image(nsImage: image)
-            .resizable()
-            .aspectRatio(contentMode: .fit)
+            Image(nsImage: image)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
                 .frame(maxWidth: 600, maxHeight: 600)
-            .padding()
+                .padding(DesignSystem.Spacing.large)
         }
         .frame(minWidth: 300, minHeight: 200)
     }

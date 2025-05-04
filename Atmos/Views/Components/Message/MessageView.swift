@@ -22,163 +22,95 @@ struct MessageView: View {
     @State private var showRawMarkdown = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Text(message.role == .user ? "User" : message.modelName.isEmpty ? "Assistant" : message.modelName)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+        messageContent
+            .background(messageBackground)
+            .overlay(errorOverlay)
+            .cornerRadius(DesignSystem.Radius.medium.rawValue)
+            .withHoverEffect($isHovered)
+    }
 
-                Spacer()
+    // MARK: - Component Views
 
-                // Delete button
-                ZStack {
-                    Color.clear
-                        .frame(width: 16, height: 16)
+    private var messageContent: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs.rawValue) {
+            messageHeader
 
-                    if isHovered && !chatViewModel.isProcessing {
-                        Button {
-                            if !showDeleteConfirmation {
-                                // First click - show confirmation
-                                showDeleteConfirmation = true
-                            } else {
-                                // Second click - delete message pair
-                                chatViewModel.deleteMessagePair(messageId: message.id)
-                                showDeleteConfirmation = false
-                            }
-                        } label: {
-                            Image(systemName: showDeleteConfirmation ? "checkmark" : "trash")
-                                .font(.system(size: 10))
-                                .foregroundColor(showDeleteConfirmation ? .red : .secondary.opacity(0.7))
-                                .opacity(isTrashButtonHovered ? 1.0 : 0.7)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .transition(.opacity)
-                        .help(showDeleteConfirmation ? "Confirm deletion" : "Delete message")
-                        .onHover { hovering in
-                            isTrashButtonHovered = hovering
-                        }
-                    }
-                }
+            messageBody
 
-                // Reload button for assistant messages only
-                if message.role == .assistant {
-                    ZStack {
-                        Color.clear
-                            .frame(width: 16, height: 16)
+            // Display images if present
+            if !message.images.isEmpty {
+                messageImages
+            }
 
-                        if isHovered && !chatViewModel.isProcessing {
-                            Button {
-                                chatViewModel.regenerateResponse(forMessageId: message.id)
-                            } label: {
-                                Image(systemName: "arrow.clockwise")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary.opacity(0.7))
-                                    .opacity(isReloadButtonHovered ? 1.0 : 0.7)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .transition(.opacity)
-                            .help("Regenerate this response with a new completion")
-                            .onHover { hovering in
-                                isReloadButtonHovered = hovering
-                            }
-                        }
-                    }
-                }
+            Spacer(minLength: DesignSystem.Spacing.medium.rawValue)
+        }
+    }
 
-                // Markdown toggle button
-                ZStack {
-                    Color.clear
-                        .frame(width: 16, height: 16)
+    private var messageHeader: some View {
+        HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            Text(message.role == .user ? "User" : message.modelName.isEmpty ? "Assistant" : message.modelName)
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.textSecondary)
 
-                    if isHovered && !message.content.isEmpty {
-                        Button {
-                            showRawMarkdown.toggle()
-                        } label: {
-                            Image(systemName: showRawMarkdown ? "doc.text" : "doc.plaintext")
-                                .font(.system(size: 10))
-                                .foregroundColor(.secondary.opacity(0.7))
-                                .opacity(isMarkdownToggleHovered ? 1.0 : 0.7)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .transition(.opacity)
-                        .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
-                        .onHover { hovering in
-                            isMarkdownToggleHovered = hovering
-                        }
-                    }
-                }
+            Spacer()
 
-                // Fixed-width container for copy button that's always present
-                ZStack {
-                    Color.clear
-                        .frame(width: 16, height: 16)
-
-                    if isHovered && !message.content.isEmpty {
-                        Button {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(message.content, forType: .string)
-
-                            // Show copied indicator
-                            showCopied = true
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                showCopied = false
-                            }
-                        } label: {
-                            Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 10))
-                                .foregroundColor(.secondary.opacity(0.7))
-                                .opacity(isCopyButtonHovered ? 1.0 : 0.7)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .transition(.opacity)
-                        .help(showCopied ? "Copied to clipboard" : "Copy message")
-                        .onHover { hovering in
-                            isCopyButtonHovered = hovering
-                        }
-                    }
-                }
-
-                // Truncated indicator - moved to after action buttons
-                if message.wasTruncated {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                            .font(.caption)
-
-                        Text("Truncated")
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                    }
-                }
-
-                // Error indicator - moved to after action buttons
-                if let errorMessage = message.error {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundColor(.red)
-                            .font(.caption)
-
-                        Text("Error")
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-                    .help(errorMessage)
+            // Delete button
+            buttonContainer {
+                if isHovered && !chatViewModel.isProcessing {
+                    deleteButton
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 10)
 
+            // Reload button for assistant messages only
+            if message.role == .assistant {
+                buttonContainer {
+                    if isHovered && !chatViewModel.isProcessing {
+                        reloadButton
+                    }
+                }
+            }
+
+            // Markdown toggle button
+            buttonContainer {
+                if isHovered && !message.content.isEmpty {
+                    markdownToggleButton
+                }
+            }
+
+            // Fixed-width container for copy button that's always present
+            buttonContainer {
+                if isHovered && !message.content.isEmpty {
+                    copyButton
+                }
+            }
+
+            // Truncated indicator - moved to after action buttons
+            if message.wasTruncated {
+                truncatedIndicator
+            }
+
+            // Error indicator - moved to after action buttons
+            if let errorMessage = message.error {
+                errorIndicator(errorMessage)
+            }
+        }
+        .paddingHorizontal(DesignSystem.Spacing.medium)
+        .padding(.top, DesignSystem.Spacing.medium.rawValue)
+    }
+
+    private var messageBody: some View {
+        Group {
             if message.role == .assistant && message.content.isEmpty && chatViewModel.isProcessing {
                 // Show typing indicator when assistant message is empty and we're processing
                 TypingIndicator()
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, -1)
+                    .paddingHorizontal(DesignSystem.Spacing.medium)
+                    .padding(.vertical, -DesignSystem.Spacing.xs.rawValue)
             } else if showRawMarkdown {
                 // Show raw text when toggled
                 ScrollView {
                     Text(message.content)
                         .font(.system(.body, design: .monospaced))
-                        .padding(.horizontal, 10)
+                        .paddingHorizontal(DesignSystem.Spacing.medium)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                 }
@@ -186,183 +118,249 @@ struct MessageView: View {
             } else {
                 // Render message content as markdown
                 MarkdownView(content: message.content, role: message.role)
-                    .padding(.horizontal, 10)
+                    .paddingHorizontal(DesignSystem.Spacing.medium)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
+    }
 
-            // Display images if present
-            if !message.images.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(message.images.enumerated()), id: \.element) { _, image in
-                            ImageThumbnail(image: image)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
+    private var messageImages: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                ForEach(Array(message.images.enumerated()), id: \.element) { _, image in
+                    ImageThumbnail(image: image)
                 }
             }
-
-            Spacer(minLength: 10)
+            .paddingHorizontal(DesignSystem.Spacing.medium)
+            .paddingVertical(DesignSystem.Spacing.xs)
         }
-        .background(
-            message.error != nil ?
-                Color.red.opacity(colorScheme == .dark ? 0.2 : 0.05) :
-                (message.role == .user ?
-                 Color.blue.opacity(colorScheme == .dark ? 0.15 : 0.1) :
-                 Color.gray.opacity(colorScheme == .dark ? 0.1 : 0.05))
-        )
-        .overlay(
-            message.error != nil ?
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.red.opacity(colorScheme == .dark ? 0.4 : 0.3), lineWidth: 1) :
-                nil
-        )
-        .cornerRadius(12)
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.2)) {
-                isHovered = hovering
+    }
 
-                // Reset delete confirmation if mouse leaves the message
-                if !hovering {
-                    showDeleteConfirmation = false
-                }
+    private var messageBackground: some View {
+        Group {
+            if message.error != nil {
+                DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.15 : 0.1)
+            } else if message.role == .user {
+                DesignSystem.Colors.info.opacity(colorScheme == .dark ? 0.25 : 0.2)
+            } else {
+                DesignSystem.Colors.background.opacity(colorScheme == .dark ? 0.5 : 0.25)
             }
         }
+    }
+
+    private var errorOverlay: some View {
+        Group {
+            if message.error != nil {
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.4 : 0.3), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+            } else {
+                EmptyView()
+            }
+        }
+    }
+
+    // MARK: - Helper Views
+
+    private func buttonContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ZStack {
+            DesignSystem.Colors.clear
+                .asIconButtonFrame()
+
+            content()
+        }
+    }
+
+    private var deleteButton: some View {
+        Button {
+            if !showDeleteConfirmation {
+                // First click - show confirmation
+                showDeleteConfirmation = true
+            } else {
+                // Second click - delete message pair
+                chatViewModel.deleteMessagePair(messageId: message.id)
+                showDeleteConfirmation = false
+            }
+        } label: {
+            SystemImage(
+                showDeleteConfirmation ? "checkmark" : "trash",
+                size: DesignSystem.Size.iconSmall,
+                color: showDeleteConfirmation ? DesignSystem.Colors.error : DesignSystem.Colors.textSecondary,
+                opacity: isTrashButtonHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.high
+            )
+        }
+        .asButtonContainer()
+        .help(showDeleteConfirmation ? "Confirm deletion" : "Delete message")
+        .withHoverEffect($isTrashButtonHovered)
+    }
+
+    private var reloadButton: some View {
+        Button {
+            chatViewModel.regenerateResponse(forMessageId: message.id)
+        } label: {
+            SystemImage(
+                "arrow.clockwise",
+                size: DesignSystem.Size.iconSmall
+            )
+            .asIconButton(isHovered: isReloadButtonHovered)
+        }
+        .asButtonContainer()
+        .help("Regenerate this response with a new completion")
+        .withHoverEffect($isReloadButtonHovered)
+    }
+
+    private var markdownToggleButton: some View {
+        Button {
+            showRawMarkdown.toggle()
+        } label: {
+            SystemImage(
+                showRawMarkdown ? "doc.text" : "doc.plaintext",
+                size: DesignSystem.Size.iconSmall
+            )
+            .asIconButton(isHovered: isMarkdownToggleHovered)
+        }
+        .asButtonContainer()
+        .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
+        .withHoverEffect($isMarkdownToggleHovered)
+    }
+
+    private var copyButton: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(message.content, forType: .string)
+
+            // Show copied indicator
+            showCopied = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.rawValue) {
+                showCopied = false
+            }
+        } label: {
+            SystemImage(
+                showCopied ? "checkmark" : "doc.on.doc",
+                size: DesignSystem.Size.iconSmall
+            )
+            .asIconButton(isHovered: isCopyButtonHovered)
+        }
+        .asButtonContainer()
+        .help(showCopied ? "Copied to clipboard" : "Copy message")
+        .withHoverEffect($isCopyButtonHovered)
+    }
+
+    private var truncatedIndicator: some View {
+        HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            SystemImage(
+                "exclamationmark.triangle.fill",
+                size: DesignSystem.Size.iconSmall,
+                color: DesignSystem.Colors.warning,
+                opacity: DesignSystem.Opacity.full
+            )
+
+            Text("Truncated")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.warning)
+        }
+    }
+
+    private func errorIndicator(_ errorMessage: String) -> some View {
+        HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            SystemImage(
+                "exclamationmark.circle.fill",
+                size: DesignSystem.Size.iconSmall,
+                color: DesignSystem.Colors.error,
+                opacity: DesignSystem.Opacity.full
+            )
+
+            Text("Error")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.error)
+        }
+        .help(errorMessage)
     }
 }
 
-
+// MARK: - Previews
 
 // Extend the preview to show markdown formatting examples
 #Preview("Markdown Modifier Usage") {
-    VStack(spacing: 16) {
+    VStack(spacing: DesignSystem.Spacing.large.rawValue) {
         MessageView(message: Message(role: .user, content: """
         # User Question
 
-        What's the best way to learn programming? I'm a complete beginner and feeling overwhelmed by all the options.
+        This is some *emphasized* text and **bold** text.
 
-        I've heard about:
-        - Python
-        - JavaScript
-        - Ruby
-        - Swift
+        - List item 1
+        - List item 2
 
-        Which one should I start with?
+        ```swift
+        func helloWorld() {
+            print("Hello, world!")
+        }
+        ```
+
+        [Link to Apple](https://apple.com)
         """))
+            .environmentObject(ChatViewModel())
 
         MessageView(message: Message(role: .assistant, content: """
-        # Learning Programming
+        # Assistant Response
 
-        The best way to learn programming is by building projects that interest you. As a beginner, I recommend starting with **Python** due to its readable syntax and wide application.
+        I'll help you with that. Here's some *emphasized* text and **bold** text too.
 
-        ## Tips for beginners:
-        1. Start small and achievable
-        2. Be consistent with daily practice
-        3. Don't be afraid to make mistakes
+        1. Ordered list item 1
+        2. Ordered list item 2
 
-        Reading documentation and tutorials is helpful, but nothing beats hands-on experience.
-
-        ---
-
-        ### Sample Python Code:
+        > This is a blockquote that should look nice
 
         ```python
-        # A simple example
         def hello_world():
             print("Hello, world!")
-
-        # Call the function
-        hello_world()
         ```
 
-        > "The only way to learn a new programming language is by writing programs in it." - Dennis Ritchie
-        """, modelName: "claude-3-7-sonnet-latest"))
-
-        MessageView(message: Message(role: .user, content: "How much time should I spend coding each day?"))
-
-        MessageView(message: Message(role: .assistant, content: """
-        Even 30 minutes of focused coding daily is better than occasional marathon sessions. Consistency is key. As you build the habit, you can gradually increase your time.
-
-        | Time Spent | Benefit Level | Notes |
-        | ---------- | ------------- | ----- |
-        | 30 min     | Good          | Great for beginners |
-        | 1 hour     | Better        | Sweet spot for most |
-        | 2+ hours   | Best          | For deep learning |
-
-        ## Your Programming Learning Plan
-
-        - [x] Choose a first language (Python)
-        - [ ] Complete an online beginner course
-        - [ ] Build a small project (calculator, todo app)
-        - [ ] Join a coding community
-        - [ ] Contribute to an open source project
-
-        Remember that learning to code is a marathon, not a sprint. [Check out freeCodeCamp](https://www.freecodecamp.org/) for free structured learning paths.
-        """, wasTruncated: true, modelName: "claude-3-7-sonnet-latest"))
-
-        // Sample message with error
-        MessageView(message: Message(
-            role: .assistant,
-            content: "Error: Failed to connect to OpenAI API",
-            modelName: "claude-3-7-sonnet-latest",
-            error: "Rate limit exceeded. Please try again later."
-        ))
-
-        // Sample message with images
-        let messageWithImages = Message(
-            role: .user,
-            content: "Check out these images!",
-            images: [NSImage(systemSymbolName: "photo", accessibilityDescription: nil)!]
-        )
-        MessageView(message: messageWithImages)
+        Check out this [helpful link](https://www.example.com)!
+        """))
+            .environmentObject(ChatViewModel())
     }
     .padding()
-    .environmentObject(ChatViewModel())
+}
 
-    // Add a new preview for the modifier usage
-    VStack(alignment: .leading, spacing: 20) {
-        Text("Regular Text")
+// Create a preview for text styling options
+struct TextStylePreview: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.large.rawValue) {
+            Text("Regular Text")
 
-        Text("With Markdown Modifier:")
+            Text("Text with formatting")
+                .bold()
+                .italic()
 
-        Markdown("""
-        # Using the Modifier
+            Text("Code-like text")
+                .font(.system(.body, design: .monospaced))
 
-        This demonstrates the **markdownStyle** modifier being used on a `Markdown` view outside of the MessageView.
+            Text("Link-styled text")
+                .foregroundColor(DesignSystem.Colors.info)
+                .underline()
 
-        1. Easy to use
-        2. Consistent styling
-        3. Role-based theming
+            Markdown("**Bold** and *italic* with `code`")
+                .markdownTheme(.gitHub)
+                .padding()
+                .background(DesignSystem.Colors.background)
+                .cornerRadius(DesignSystem.Radius.small.rawValue)
 
-        ```swift
-        Markdown(content)
-            .markdownStyle(for: .assistant)
-        ```
-        """)
-        .markdownStyle()
+            Markdown("""
+            # Header
+            Regular text with **bold** and *italic*.
+
+            ```
+            let code = "formatted"
+            ```
+            """)
+                .padding()
+                .background(DesignSystem.Colors.info.opacity(0.1))
+                .cornerRadius(DesignSystem.Radius.small.rawValue)
+        }
         .padding()
-        .background(Color.gray.opacity(0.1))
-        .cornerRadius(8)
-
-        Markdown("""
-        # User Style
-
-        The same modifier with **user** role applied:
-
-        - Different colors
-        - Same formatting rules
-        - Consistent experience
-
-        ```swift
-        Markdown(content)
-            .markdownStyle(for: .user)
-        ```
-        """)
-        .markdownStyle(for: .user)
-        .padding()
-        .background(Color.blue.opacity(0.1))
-        .cornerRadius(8)
     }
-    .padding()
+}
+
+#Preview("Text Styling") {
+    TextStylePreview()
 }

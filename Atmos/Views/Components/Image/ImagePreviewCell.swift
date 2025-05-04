@@ -12,11 +12,11 @@ struct ImagePreviewCell: View {
                 .resizable()
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 80, height: 80)
-                .cornerRadius(8)
+                .cornerRadius(DesignSystem.Radius.medium)
                 .clipped()
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                        .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
                 .onTapGesture {
                     showPreview = true
@@ -27,14 +27,12 @@ struct ImagePreviewCell: View {
 
             // Remove button
             Button(action: onRemove) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 10))
-                    .foregroundColor(.white)
-                    .background(Color.black.opacity(0.6))
+                SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
+                    .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
                     .clipShape(Circle())
             }
             .buttonStyle(BorderlessButtonStyle())
-            .padding(4)
+            .padding(DesignSystem.Spacing.xs)
         }
     }
 }

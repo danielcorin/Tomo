@@ -12,30 +12,48 @@ struct UiSettingsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.large.rawValue) {
             // Input area settings
             FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
-                VStack(alignment: .leading, spacing: 12) {
-                    Toggle("Hide input buttons (full-width text editor)", isOn: $toggleState)
-                        .onChange(of: toggleState) { oldValue, newValue in
-                            hideInputButtons = newValue
-                            // Update UserDefaults immediately
-                            UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
-                            // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
-                        }
-                        .padding(.vertical, 8)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                SettingsToggleField(
+                    title: "Hide input buttons (full-width text editor)",
+                    isOn: $toggleState,
+                    onChange: { newValue in
+                        hideInputButtons = newValue
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+                    }
                 )
             }
         }
         .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Supporting Views
+
+struct SettingsToggleField: View {
+    let title: String
+    @Binding var isOn: Bool
+    var onChange: ((Bool) -> Void)? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
+            Toggle(title, isOn: $isOn)
+                .onChange(of: isOn) { oldValue, newValue in
+                    onChange?(newValue)
+                }
+                .padding(.vertical, DesignSystem.Spacing.base.rawValue)
+        }
+        .padding(DesignSystem.Spacing.medium.rawValue)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+        )
     }
 }

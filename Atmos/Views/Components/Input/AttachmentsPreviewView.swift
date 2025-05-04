@@ -14,13 +14,13 @@ struct AttachmentsPreviewView: View {
         if !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 ScrollViewReader { scrollProxy in
-                    HStack(spacing: 10) {
+                    HStack(spacing: DesignSystem.Spacing.medium.rawValue) {
                         // Create a combined array of elements to display
                         let combinedElements = viewModel.getCombinedPreviewElements()
 
                         // Display in reverse order to show newest items on the left
                         // Add an anchor at the beginning since newest items appear first in the HStack
-                        Color.clear
+                        DesignSystem.Colors.clear
                             .frame(width: 1, height: 1)
                             .id("startAnchor")
 
@@ -41,28 +41,30 @@ struct AttachmentsPreviewView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
+                    .paddingHorizontal(DesignSystem.Spacing.medium)
+                    .paddingVertical(DesignSystem.Spacing.small)
                     .onChange(of: viewModel.selectedImages.count) { _, _ in
-                        withAnimation {
-                            scrollProxy.scrollTo("startAnchor", anchor: .leading)
-                        }
+                        scrollToStart(scrollProxy)
                     }
                     .onChange(of: viewModel.selectedTexts.count) { _, _ in
-                        withAnimation {
-                            scrollProxy.scrollTo("startAnchor", anchor: .leading)
-                        }
+                        scrollToStart(scrollProxy)
                     }
                     .onAppear {
-                        withAnimation {
-                            scrollProxy.scrollTo("startAnchor", anchor: .leading)
-                        }
+                        scrollToStart(scrollProxy)
                     }
                 }
             }
             .frame(height: 100)
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(0)
+            .background(DesignSystem.Colors.background)
+            .cornerRadius(DesignSystem.Radius.base)
+            .animate(DesignSystem.Duration.standard, value: viewModel.selectedImages.count)
+            .animate(DesignSystem.Duration.standard, value: viewModel.selectedTexts.count)
+        }
+    }
+
+    private func scrollToStart(_ scrollProxy: ScrollViewProxy) {
+        withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
+            scrollProxy.scrollTo("startAnchor", anchor: .leading)
         }
     }
 }

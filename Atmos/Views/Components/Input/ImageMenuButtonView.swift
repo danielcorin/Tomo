@@ -11,6 +11,7 @@ import UniformTypeIdentifiers
 struct ImageMenuButtonView: View {
     var onSelectImage: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isHovering = false
 
     var body: some View {
         Menu {
@@ -20,13 +21,14 @@ struct ImageMenuButtonView: View {
             .keyboardShortcut("p", modifiers: [.command, .shift])
         } label: {
             Image(systemName: "plus")
-                .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
-                .font(.system(size: 12))
-                .frame(width: 24, height: 24)
-                .background(Color.gray.opacity(0.2))
-                .cornerRadius(8)
+                .foregroundColor(colorScheme == .dark ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textPrimary)
+                .font(.system(size: DesignSystem.Size.iconMedium))
+                .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
+                .background(DesignSystem.Colors.background)
+                .cornerRadius(DesignSystem.Radius.medium.value)
         }
         .buttonStyle(.plain)
+        .withHoverEffect($isHovering)
         .help("Add image (⇧⌘P)")
     }
 }

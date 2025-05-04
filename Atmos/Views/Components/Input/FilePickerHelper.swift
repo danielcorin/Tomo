@@ -30,7 +30,12 @@ struct FilePickerHelper: View {
             if response == .OK {
                 for url in panel.urls {
                     if let image = NSImage(contentsOf: url) {
-                        viewModel.addImage(image)
+                        // Use Task to move work to a background thread if needed
+                        Task { @MainActor in
+                            withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
+                                viewModel.addImage(image)
+                            }
+                        }
                     }
                 }
             }
@@ -45,8 +50,10 @@ struct FilePickerHelper: View {
         if let provider = found {
             _ = provider.loadObject(ofClass: NSImage.self) { image, error in
                 if let image = image as? NSImage {
-                    DispatchQueue.main.async {
-                        viewModel.addImage(image)
+                    Task { @MainActor in
+                        withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
+                            viewModel.addImage(image)
+                        }
                     }
                 }
             }

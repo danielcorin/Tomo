@@ -8,11 +8,11 @@ struct TextPreviewCell: View {
     var body: some View {
         ZStack(alignment: .top) {
             // Background and border
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color(.textBackgroundColor).opacity(0.2))
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                .fill(DesignSystem.Colors.background)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                        .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
                 .frame(width: 80, height: 80)
 
@@ -21,55 +21,53 @@ struct TextPreviewCell: View {
                 // Fixed header area with app name and close button
                 HStack {
                     // App info
-                    HStack(spacing: 2) {
-                        Image(systemName: "doc.text")
-                            .font(.system(size: 8))
+                    HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
+                        SystemImage("doc.text", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textSecondary)
 
                         Text(capturedText.sourceApp)
                             .font(.system(size: 8))
                             .fontWeight(.medium)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(DesignSystem.Colors.textSecondary)
                     }
 
                     Spacer()
 
                     // Remove button
                     Button(action: onRemove) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 10))
-                            .foregroundColor(.white)
-                            .background(Color.black.opacity(0.6))
+                        SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
+                            .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
                             .clipShape(Circle())
                     }
                     .buttonStyle(BorderlessButtonStyle())
                 }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 0)
+                .paddingHorizontal(DesignSystem.Spacing.xs)
                 .frame(height: 16)
-                .background(Color(.textBackgroundColor).opacity(0.4))
+                .background(DesignSystem.Colors.background.opacity(DesignSystem.Opacity.medium))
                 .zIndex(1) // Ensure header stays on top
 
                 // Divider
                 Divider()
-                    .padding(.horizontal, 2)
+                    .paddingHorizontal(DesignSystem.Spacing.tiny)
 
                 // Scrollable text area
                 ScrollView(.vertical, showsIndicators: false) {
                     Text(capturedText.text)
                         .font(.system(size: 9))
                         .lineLimit(nil) // Allow unlimited lines within the scroll view
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 4)
+                        .paddingHorizontal(DesignSystem.Spacing.xs)
+                        .paddingVertical(DesignSystem.Spacing.xs)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxHeight: 60) // Increase scroll area height
             }
             .frame(width: 80, height: 80)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue))
             .onTapGesture {
-                showPreview = true
+                withAnimation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue)) {
+                    showPreview = true
+                }
             }
             .popover(isPresented: $showPreview, arrowEdge: .bottom) {
                 TextPreviewPopover(capturedText: capturedText)

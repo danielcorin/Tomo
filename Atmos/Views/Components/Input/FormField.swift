@@ -12,16 +12,20 @@ struct FormField<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
+            HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                SystemImage(
+                    systemImage,
+                    size: DesignSystem.Size.iconSmall,
+                    color: DesignSystem.Colors.textSecondary
+                )
 
                 Text(label)
-                    .font(.subheadline)
+                    .font(DesignSystem.Typography.subheadline)
                     .fontWeight(.medium)
+                    .foregroundColor(DesignSystem.Colors.textSecondary)
             }
+            .paddingVertical(DesignSystem.Spacing.tiny)
 
             content
         }

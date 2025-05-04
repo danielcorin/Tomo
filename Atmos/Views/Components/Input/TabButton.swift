@@ -11,37 +11,35 @@ struct TabButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: DesignSystem.Spacing.base.rawValue) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 16))
+                    .font(.system(size: DesignSystem.Size.iconSmall))
                 Text(title)
-                    .font(.system(size: 15))
+                    .font(DesignSystem.Typography.body)
                     .fontWeight(.regular)
             }
             .frame(width: 100)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 16)
+            .padding(.vertical, DesignSystem.Spacing.medium.rawValue)
+            .padding(.horizontal, DesignSystem.Spacing.large.rawValue)
             .background(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
                     .fill(
-                        isSelected ? Color.blue.opacity(0.3) :
-                            isHovering ? Color.white.opacity(0.2) : Color.clear
+                        isSelected ? DesignSystem.Colors.accent.opacity(0.3) :
+                            isHovering ? Color.white.opacity(DesignSystem.Opacity.light) : DesignSystem.Colors.clear
                     )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
                     .stroke(
-                        isSelected ? Color.blue.opacity(0.7) :
-                            isHovering ? Color.white.opacity(0.5) : Color.clear,
-                        lineWidth: 1.5
+                        isSelected ? DesignSystem.Colors.accent.opacity(DesignSystem.Opacity.high) :
+                            isHovering ? Color.white.opacity(DesignSystem.Opacity.medium) : DesignSystem.Colors.clear,
+                        lineWidth: isSelected ? DesignSystem.Layout.highlightedStrokeWidth : DesignSystem.Layout.defaultStrokeWidth
                     )
             )
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
-        .onHover { hovering in
-            isHovering = hovering
-        }
-        .foregroundColor(isSelected ? Color.white : Color.white.opacity(0.9))
+        .withHoverEffect($isHovering)
+        .foregroundColor(isSelected ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.high))
     }
 }

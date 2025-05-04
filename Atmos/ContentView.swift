@@ -21,8 +21,8 @@ struct ContentView: View {
             // Chat interface
             ChatView(viewModel: appState.chatAppState.chatViewModel)
         }
-        .frame(minWidth: 320, minHeight: 500)
-        .background(Color.clear)
+        .frame(minWidth: DesignSystem.Size.minWindowWidth, minHeight: DesignSystem.Size.minWindowHeight)
+        .background(DesignSystem.Colors.clear)
         .sheet(isPresented: $appState.showSettings, onDismiss: nil) {
             SettingsView()
                 .background(VisualEffectView(material: .windowBackground, blendingMode: .behindWindow))

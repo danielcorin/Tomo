@@ -13,29 +13,33 @@ struct SendButtonView: View {
     var onSend: () -> Void
     var onStop: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isHovering = false
 
     var body: some View {
         if isProcessing {
             Button(action: onStop) {
                 Image(systemName: "stop.circle")
-                    .foregroundColor(Color.red)
-                    .font(.system(size: 12))
-                    .frame(width: 24, height: 24)
-                    .background(Color.gray.opacity(0.2))
-                    .cornerRadius(8)
+                    .foregroundColor(DesignSystem.Colors.error)
+                    .font(.system(size: DesignSystem.Size.iconMedium))
+                    .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
+                    .background(DesignSystem.Colors.background)
+                    .cornerRadius(DesignSystem.Radius.medium.value)
             }
             .buttonStyle(.plain)
+            .withHoverEffect($isHovering)
             .help("Stop generating")
         } else {
             Button(action: onSend) {
                 Image(systemName: "arrow.up.circle.fill")
-                    .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
-                    .font(.system(size: 12))
-                    .frame(width: 24, height: 24)
-                    .background(Color.gray.opacity(0.2))
-                    .cornerRadius(8)
+                    .foregroundColor(colorScheme == .dark ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textPrimary)
+                    .font(.system(size: DesignSystem.Size.iconMedium))
+                    .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
+                    .background(DesignSystem.Colors.background)
+                    .cornerRadius(DesignSystem.Radius.medium.value)
+                    .opacity(isInputEmpty ? DesignSystem.Opacity.medium : DesignSystem.Opacity.full)
             }
             .buttonStyle(.plain)
+            .withHoverEffect($isHovering)
             .disabled(isInputEmpty)
             .help("Send message")
         }

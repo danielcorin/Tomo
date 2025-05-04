@@ -5,24 +5,26 @@ struct SheetHeaderView: View {
     let contentPadding: CGFloat
     let onClose: () -> Void
 
+    @State private var isHovered = false
+
     var body: some View {
         HStack {
             Text(title)
-                .font(.headline)
+                .font(DesignSystem.Typography.headline)
                 .fontWeight(.bold)
 
             Spacer()
 
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
-                    .font(.system(size: 16))
+                    .foregroundStyle(DesignSystem.Colors.textSecondary)
+                    .font(.system(size: DesignSystem.Size.iconMedium))
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.escape, modifiers: [])
-            .modifier(HoverEffectModifier())
+            .withHoverEffect($isHovered)
         }
         .padding(.horizontal, contentPadding)
-        .padding(.vertical, 12)
+        .paddingVertical(DesignSystem.Spacing.standard)
     }
 }

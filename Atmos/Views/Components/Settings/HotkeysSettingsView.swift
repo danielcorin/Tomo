@@ -5,60 +5,54 @@ struct HotkeysSettingsView: View {
     let contentPadding: CGFloat
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: DesignSystem.Spacing.xl.rawValue) {
             FormField(label: "Global Shortcuts", systemImage: "command") {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
                     Text("Configure system-wide keyboard shortcuts to control the app even when it's not in focus")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.bottom, 4)
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundStyle(DesignSystem.Colors.textSecondary)
+                        .padding(.bottom, DesignSystem.Spacing.xs.rawValue)
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 8) {
-                            Text("Toggle App:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .toggleApp)
-                                .frame(maxWidth: .infinity)
-                        }
-
-                        HStack(spacing: 8) {
-                            Text("Capture Text:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .captureSelectedText)
-                                .frame(maxWidth: .infinity)
-                        }
-
-                        HStack(spacing: 8) {
-                            Text("Capture Window:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .captureWindow)
-                                .frame(maxWidth: .infinity)
-                        }
-
-                        HStack(spacing: 8) {
-                            Text("Capture Area:")
-                                .frame(width: 120, alignment: .leading)
-                            KeyboardShortcuts.Recorder(for: .captureInteractive)
-                                .frame(maxWidth: .infinity)
-                        }
+                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
+                        ShortcutRow(label: "Toggle App:", shortcutName: .toggleApp)
+                        ShortcutRow(label: "Capture Text:", shortcutName: .captureSelectedText)
+                        ShortcutRow(label: "Capture Window:", shortcutName: .captureWindow)
+                        ShortcutRow(label: "Capture Area:", shortcutName: .captureInteractive)
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, DesignSystem.Spacing.base.rawValue)
 
                     Text("Changes to keyboard shortcuts are applied immediately")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundStyle(DesignSystem.Colors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 4)
+                        .padding(.top, DesignSystem.Spacing.xs.rawValue)
                 }
-                .padding(12)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding(DesignSystem.Spacing.medium.rawValue)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                        .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
             }
         }
         .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Supporting Views
+
+struct ShortcutRow: View {
+    let label: String
+    let shortcutName: KeyboardShortcuts.Name
+
+    var body: some View {
+        HStack(spacing: DesignSystem.Spacing.base.rawValue) {
+            Text(label)
+                .frame(width: 120, alignment: .leading)
+                .font(DesignSystem.Typography.body)
+            KeyboardShortcuts.Recorder(for: shortcutName)
+                .frame(maxWidth: .infinity)
+        }
     }
 }

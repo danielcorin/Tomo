@@ -26,6 +26,7 @@ struct ScreenshotHelperView: View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CaptureInteractive"))) { _ in
                 captureInteractive()
             }
+            .animate(DesignSystem.Duration.standard, value: screenshotError)
     }
 
     private func captureWindow() {
@@ -50,7 +51,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
                     isFocused = true
                 }
             } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
@@ -66,7 +67,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
                     isFocused = true
                 }
             } catch {
@@ -78,7 +79,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
                     isFocused = true
                 }
             }
@@ -107,7 +108,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
                     isFocused = true
                 }
             } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
@@ -123,7 +124,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
                     isFocused = true
                 }
             } catch {
@@ -135,7 +136,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
                     isFocused = true
                 }
             }

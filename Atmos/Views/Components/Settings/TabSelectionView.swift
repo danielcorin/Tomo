@@ -16,7 +16,7 @@ struct TabSelectionView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     Spacer()
-                    HStack(spacing: 16) {
+                    HStack(spacing: DesignSystem.Spacing.large.rawValue) {
                         ForEach(tabs, id: \.id) { tab in
                             TabButton(
                                 title: tab.title,
@@ -24,7 +24,7 @@ struct TabSelectionView: View {
                                 isSelected: selectedTab == tab.id
                             ) {
                                 selectedTab = tab.id
-                                withAnimation {
+                                withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
                                     scrollProxy.scrollTo(tab.id, anchor: .center)
                                 }
                             }
@@ -34,7 +34,7 @@ struct TabSelectionView: View {
                     Spacer()
                 }
                 .padding(.horizontal, contentPadding)
-                .padding(.vertical, 10)
+                .paddingVertical(DesignSystem.Spacing.base)
             }
         }
     }

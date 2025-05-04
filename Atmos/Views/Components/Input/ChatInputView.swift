@@ -15,9 +15,10 @@ struct ChatInputView: View {
     @State private var isDropTargeted = false
     @State private var hideInputButtons = false
     @EnvironmentObject private var appState: AppState
-    private let cornerRadius: CGFloat = 6
-
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "ChatInputView")
+
+    // Constants
+    private let buttonsContainerWidth: CGFloat = 56
 
     init(viewModel: ChatViewModel) {
         self.viewModel = viewModel
@@ -44,17 +45,17 @@ struct ChatInputView: View {
                         isProcessing: viewModel.isProcessing,
                         onSend: sendMessage,
                         onDrop: handleDrop,
-                        trailingPadding: 8,
+                        trailingPadding: DesignSystem.Spacing.base.rawValue,
                         hasImages: !viewModel.selectedImages.isEmpty
                     )
                 }
                 .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .cornerRadius(DesignSystem.Radius.base)
                 .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue, style: .continuous)
                         .stroke(
-                            isDropTargeted ? Color.blue : Color.gray.opacity(0.2),
-                            lineWidth: isDropTargeted ? 2 : 1
+                            isDropTargeted ? DesignSystem.Colors.info : DesignSystem.Colors.border,
+                            lineWidth: isDropTargeted ? DesignSystem.Layout.highlightedStrokeWidth : DesignSystem.Layout.defaultStrokeWidth
                         )
                 )
             } else {
@@ -68,12 +69,12 @@ struct ChatInputView: View {
                         isProcessing: viewModel.isProcessing,
                         onSend: sendMessage,
                         onDrop: handleDrop,
-                        trailingPadding: 56,
+                        trailingPadding: buttonsContainerWidth,
                         hasImages: !viewModel.selectedImages.isEmpty
                     )
 
                     // Buttons container - align bottom
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignSystem.Spacing.small.rawValue) {
                         Spacer()
 
                         // Photo menu button
@@ -87,18 +88,18 @@ struct ChatInputView: View {
                             onStop: stopResponse
                         )
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
+                    .paddingHorizontal(DesignSystem.Spacing.base)
+                    .paddingVertical(DesignSystem.Spacing.xs)
                     // This positions the buttons at the bottom
                     .alignmentGuide(.bottom) { d in d[.bottom] }
                 }
                 .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .cornerRadius(DesignSystem.Radius.base)
                 .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue, style: .continuous)
                         .stroke(
-                            isDropTargeted ? Color.blue : Color.gray.opacity(0.2),
-                            lineWidth: isDropTargeted ? 2 : 1
+                            isDropTargeted ? DesignSystem.Colors.info : DesignSystem.Colors.border,
+                            lineWidth: isDropTargeted ? DesignSystem.Layout.highlightedStrokeWidth : DesignSystem.Layout.defaultStrokeWidth
                         )
                 )
             }
@@ -114,7 +115,7 @@ struct ChatInputView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FocusTextInput"))) { _ in
             // Focus the text editor when the FocusTextInput notification is received
             // Use a slight delay to ensure the window is active
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
                 isFocused = true
             }
         }
@@ -140,5 +141,5 @@ struct ChatInputView: View {
 #Preview {
     ChatInputView(viewModel: ChatViewModel())
         .environmentObject(AppState())
-        .padding()
+        .padding(DesignSystem.Spacing.medium)
 }

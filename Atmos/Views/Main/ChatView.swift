@@ -25,31 +25,31 @@ struct ChatView: View {
                     ScrollView {
                         // Empty state placeholder
                         if viewModel.messages.isEmpty {
-                            VStack(spacing: 20) {
+                            VStack(spacing: DesignSystem.Spacing.large.rawValue) {
                                 Spacer()
 
                                 Image(systemName: "bubble.left.and.bubble.right")
                                     .resizable()
                                     .aspectRatio(contentMode: .fit)
                                     .frame(width: 80, height: 80)
-                                    .foregroundColor(.secondary.opacity(0.7))
+                                    .foregroundColor(DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.medium))
 
                                 Text("Start a conversation")
-                                    .font(.title2)
+                                    .font(DesignSystem.Typography.title2)
                                     .bold()
 
                                 Text("Type a message to begin chatting")
-                                    .font(.body)
+                                    .font(DesignSystem.Typography.body)
                                     .multilineTextAlignment(.center)
-                                    .foregroundColor(.secondary)
-                                    .padding(.horizontal)
+                                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                                    .padding(.horizontal, DesignSystem.Spacing.standard.rawValue)
 
                                 Spacer()
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding()
+                            .padding(DesignSystem.Spacing.standard.rawValue)
                         } else {
-                            VStack(spacing: 10) {
+                            VStack(spacing: DesignSystem.Spacing.base.rawValue) {
                                 ForEach(viewModel.messages) { message in
                                     MessageView(message: message)
                                         .id(message.id)
@@ -59,15 +59,14 @@ struct ChatView: View {
                                     .frame(height: 1)
                                     .id("bottomAnchor")
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.bottom, 10)
-                            .padding(.top, 10)
+                            .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
+                            .padding(.vertical, DesignSystem.Spacing.base.rawValue)
                             .onChange(of: viewModel.messages.count) { oldVal, newVal in
                                 if let lastMessage = viewModel.messages.last {
                                     // Only scroll when a new message is added
                                     if lastMessage.id != lastMessageId {
                                         lastMessageId = lastMessage.id
-                                        withAnimation {
+                                        withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
                                             scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
                                         }
                                     }
@@ -77,7 +76,7 @@ struct ChatView: View {
                             .onAppear {
                                 if !viewModel.messages.isEmpty {
                                     DispatchQueue.main.async {
-                                        withAnimation {
+                                        withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
                                             scrollProxy.scrollTo("bottomAnchor", anchor: .bottom)
                                         }
                                     }
@@ -91,9 +90,9 @@ struct ChatView: View {
                 // Input field
                 ChatInputView(viewModel: viewModel)
                     .environmentObject(appState)
-                    .padding(.bottom, 1)
-                    .padding(.horizontal, 1)
-                    .animation(.easeInOut(duration: 0.2), value: viewModel.isProcessing)
+                    .padding(.bottom, DesignSystem.Spacing.small.rawValue)
+                    .padding(.horizontal, DesignSystem.Spacing.small.rawValue)
+                    .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
         }
         .ignoresSafeArea(.all, edges: .top)
