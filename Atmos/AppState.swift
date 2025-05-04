@@ -87,6 +87,10 @@ class AppState: ObservableObject {
         // Set up window notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: nil)
+
+        // Track when application becomes active/inactive to help sync window visibility state
+        NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive(_:)), name: NSApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(applicationDidResignActive(_:)), name: NSApplication.didResignActiveNotification, object: nil)
     }
 
     private func setupKeyboardShortcuts() {
@@ -170,13 +174,37 @@ class AppState: ObservableObject {
         }
     }
 
+    @objc private func applicationDidBecomeActive(_ notification: Notification) {
+        // If the app becomes active, check if our window is visible
+        let window = self.mainWindow ?? NSApp.windows.first
+        if window?.isVisible ?? false {
+            self.isVisible = true
+        }
+    }
+    
+    @objc private func applicationDidResignActive(_ notification: Notification) {
+        // We don't automatically set isVisible = false here
+        // as the app can resign active but the window might still be visible
+        // The visibility toggle logic handles this better
+    }
+
     func toggleVisibility() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
 
-            self.isVisible.toggle()
-
             let window = self.mainWindow ?? NSApp.windows.first
+
+            // Check actual window visibility rather than relying solely on isVisible property
+            let windowIsActuallyVisible = window?.isVisible ?? false
+
+            // If this is the first toggle and the window is actually visible
+            // but we think it's not, or vice versa, sync the state
+            if self.isVisible != windowIsActuallyVisible {
+                self.isVisible = windowIsActuallyVisible
+            }
+
+            // Now toggle the visibility state
+            self.isVisible.toggle()
 
             if self.isVisible {
                 // Activate the app and bring it to the foreground
