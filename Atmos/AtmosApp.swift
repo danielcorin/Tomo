@@ -83,8 +83,14 @@ struct AtmosApp: App {
 
     private func clearChat() {
         DispatchQueue.main.async {
-            // Post a notification that will be observed to clear the chat
-            NotificationCenter.default.post(name: NSNotification.Name("ClearChat"), object: nil)
+            // First stop any streaming response
+            NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
+
+            // Then post a notification that will be observed to clear the chat
+            // We use a small delay to ensure stop streaming is processed first
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                NotificationCenter.default.post(name: NSNotification.Name("ClearChat"), object: nil)
+            }
         }
     }
 }

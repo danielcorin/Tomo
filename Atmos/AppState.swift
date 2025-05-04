@@ -32,6 +32,14 @@ class ChatAppState: ObservableObject {
     }
 
     @objc private func handleClearChat() {
+        // Make sure we handle the clear chat properly even if we are currently streaming
+        if chatViewModel.isProcessing {
+            // The streaming should already be stopped by the StopStreaming notification
+            // but we'll make sure here too
+            chatViewModel.truncateResponse()
+        }
+
+        // Now safe to clear all messages
         chatViewModel.clearMessages()
     }
 
@@ -181,7 +189,7 @@ class AppState: ObservableObject {
             self.isVisible = true
         }
     }
-    
+
     @objc private func applicationDidResignActive(_ notification: Notification) {
         // We don't automatically set isVisible = false here
         // as the app can resign active but the window might still be visible
