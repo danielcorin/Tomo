@@ -43,4 +43,4 @@ When creating new MDC rules:
   │   └── mdc-rules-location.mdc
   └── other-rules/
       └── another-rule.mdc
-``` 
+```
