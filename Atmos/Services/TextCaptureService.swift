@@ -18,14 +18,80 @@ struct CapturedText {
 class TextCaptureService {
     private let logger = Logger(subsystem: "com.wvlen.Atmos", category: "TextCaptureService")
 
+    // Static method to check if accessibility permissions are granted
+    static func isAccessibilityPermissionGranted() -> Bool {
+        return AXIsProcessTrusted()
+    }
+
+    // Convenience method to check and request permissions if needed
+    static func validateAccessibilityPermission() async -> Bool {
+        if isAccessibilityPermissionGranted() {
+            return true
+        }
+
+        // Request permission via dialog
+        let service = TextCaptureService()
+        await MainActor.run {
+            service.requestAccessibilityPermission()
+        }
+
+        // Give user time to approve permission
+        do {
+            try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+        } catch {
+            return false
+        }
+
+        // Check again if permission was granted
+        return isAccessibilityPermissionGranted()
+    }
+
+    func requestAccessibilityPermission() {
+        logger.debug("Explicitly requesting accessibility permission")
+
+        // Create an alert that will guide the user to System Preferences
+        let alert = NSAlert()
+        alert.messageText = "Accessibility Permission Required"
+        alert.informativeText = """
+        Atmos needs to access the Accessibility features to capture text from other applications.
+
+        After clicking "Open System Settings":
+        1. System Settings will open to the Privacy & Security > Accessibility panel
+        2. Click the lock icon at the bottom left and authenticate if needed
+        3. Find "Atmos" in the list or click "+" to add it
+        4. Make sure the checkbox next to "Atmos" is checked
+        5. Return to Atmos and try again
+        """
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Cancel")
+
+        let response = alert.runModal()
+
+        if response == .alertFirstButtonReturn {
+            // First attempt to directly use accessibility API to trigger system dialog
+            _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as NSString: true] as CFDictionary)
+
+            // Then open System Preferences at the Privacy & Security > Accessibility pane
+            let prefURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+            NSWorkspace.shared.open(prefURL)
+        }
+    }
+
     func captureSelectedText() async throws -> CapturedText {
         // Check if accessibility is enabled
-        let checkOptionsPrompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as NSString
-        let options = [checkOptionsPrompt: true] as CFDictionary
-        let accessibilityEnabled = AXIsProcessTrustedWithOptions(options)
+        if !TextCaptureService.isAccessibilityPermissionGranted() {
+            // First try to request accessibility permission
+            await MainActor.run {
+                requestAccessibilityPermission()
+            }
 
-        if !accessibilityEnabled {
-            throw TextCaptureError.accessibilityPermissionDenied
+            // Give user time to approve permission
+            try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+
+            // Check again if permission was granted
+            if !TextCaptureService.isAccessibilityPermissionGranted() {
+                throw TextCaptureError.accessibilityPermissionDenied
+            }
         }
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -72,16 +138,6 @@ class TextCaptureService {
     }
 
     private func getTextFromAccessibilityAPI() -> String? {
-        // Check if we have accessibility permissions
-        let checkOptionsPrompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as NSString
-        let options = [checkOptionsPrompt: true] as CFDictionary
-        let accessibilityEnabled = AXIsProcessTrustedWithOptions(options)
-
-        if !accessibilityEnabled {
-            logger.error("Accessibility permissions not granted")
-            return nil
-        }
-
         // Get the system-wide focused element
         let systemWideElement = AXUIElementCreateSystemWide()
 

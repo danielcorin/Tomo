@@ -36,7 +36,8 @@ struct SettingsView: View {
                 tabs: [
                     .init(id: "API", title: "API", systemImage: "network"),
                     .init(id: "UI", title: "UI", systemImage: "slider.horizontal.3"),
-                    .init(id: "Hotkeys", title: "Hotkeys", systemImage: "keyboard")
+                    .init(id: "Hotkeys", title: "Hotkeys", systemImage: "keyboard"),
+                    .init(id: "Accessibility", title: "Accessibility", systemImage: "hand.raised.fill")
                 ]
             )
 
@@ -63,6 +64,11 @@ struct SettingsView: View {
                     } else if selectedTab == "Hotkeys" {
                         HotkeysSettingsView(
                             contentPadding: SheetDimensions.contentPadding
+                        )
+                    } else if selectedTab == "Accessibility" {
+                        AccessibilitySettingsView(
+                            contentPadding: SheetDimensions.contentPadding,
+                            isTabSelected: .init(get: { selectedTab == "Accessibility" }, set: { _ in })
                         )
                     }
                 }
