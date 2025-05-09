@@ -48,12 +48,16 @@ struct ShortcutRow: View {
     let shortcutName: KeyboardShortcuts.Name
 
     var body: some View {
-        HStack(spacing: DesignSystem.Spacing.base.rawValue) {
+        HStack {
             Text(label)
-                .frame(width: 120, alignment: .leading)
                 .font(DesignSystem.Typography.body)
+                .lineLimit(1)
+
+            Spacer()
+
             KeyboardShortcuts.Recorder(for: shortcutName)
-                .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
+        .frame(maxWidth: .infinity)
     }
 }
