@@ -66,6 +66,31 @@ class ScreenshotService: ObservableObject {
         return image
     }
 
+    // Capture the full screen using the system screencapture tool
+    func captureFullScreen() async throws -> NSImage {
+        // Run the screencapture command in a separate process
+        let success = await withCheckedContinuation { continuation in
+            Task.detached(priority: .userInitiated) {
+                let success = await self.screenshotFullScreenAndSuccess()
+                continuation.resume(returning: success)
+            }
+        }
+
+        guard success else {
+            throw ScreenshotError.fullScreenCaptureFailed
+        }
+
+        // Get the image from the clipboard
+        let image = getImageFromPasteboard()
+
+        // Ensure we got a valid image
+        guard image.isValid else {
+            throw ScreenshotError.clipboardEmpty
+        }
+
+        return image
+    }
+
     // Takes a screenshot of a user-selected window and puts it on the clipboard
     private func screenshotWindowAndSuccess() async -> Bool {
         let task = Process()
@@ -82,6 +107,17 @@ class ScreenshotService: ObservableObject {
         let task = Process()
         task.launchPath = "/usr/sbin/screencapture"
         task.arguments = ["-ci"] // -c = to clipboard, -i = interactive mode
+        task.launch()
+        task.waitUntilExit()
+        let status = task.terminationStatus
+        return status == 0
+    }
+
+    // Takes a full screen screenshot and puts it on the clipboard
+    private func screenshotFullScreenAndSuccess() async -> Bool {
+        let task = Process()
+        task.launchPath = "/usr/sbin/screencapture"
+        task.arguments = ["-c"] // -c = to clipboard (captures full screen by default)
         task.launch()
         task.waitUntilExit()
         let status = task.terminationStatus
@@ -107,6 +143,7 @@ class ScreenshotService: ObservableObject {
         case windowCaptureFailed
         case clipboardEmpty
         case interactiveCaptureFailled
+        case fullScreenCaptureFailed
 
         var errorDescription: String? {
             switch self {
@@ -116,6 +153,8 @@ class ScreenshotService: ObservableObject {
                 return "No image found in clipboard"
             case .interactiveCaptureFailled:
                 return "Failed to capture interactive screenshot"
+            case .fullScreenCaptureFailed:
+                return "Failed to capture full screen"
             }
         }
     }

@@ -126,6 +126,12 @@ class AppState: ObservableObject {
             KeyboardShortcuts.setShortcut(.init(.s, modifiers: [.command, .shift]), for: .captureInteractive)
         }
 
+        // Set default full screen capture shortcut if not already set
+        if KeyboardShortcuts.getShortcut(for: .captureFullScreen) == nil {
+            // Control+Option+F
+            KeyboardShortcuts.setShortcut(.init(.f, modifiers: [.control, .option]), for: .captureFullScreen)
+        }
+
         // Register the app toggle action
         KeyboardShortcuts.onKeyUp(for: .toggleApp) { [weak self] in
             self?.toggleVisibility()
@@ -148,6 +154,12 @@ class AppState: ObservableObject {
         KeyboardShortcuts.onKeyUp(for: .captureInteractive) {
             // Post the notification for interactive capture
             NotificationCenter.default.post(name: NSNotification.Name("CaptureInteractive"), object: nil)
+        }
+
+        // Register full screen capture action
+        KeyboardShortcuts.onKeyUp(for: .captureFullScreen) {
+            // Post the notification for full screen capture
+            NotificationCenter.default.post(name: NSNotification.Name("CaptureFullScreen"), object: nil)
         }
     }
 

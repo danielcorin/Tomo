@@ -18,6 +18,7 @@ struct HotkeysSettingsView: View {
                         ShortcutRow(label: "Capture Text:", shortcutName: .captureSelectedText)
                         ShortcutRow(label: "Capture Window:", shortcutName: .captureWindow)
                         ShortcutRow(label: "Capture Area:", shortcutName: .captureInteractive)
+                        ShortcutRow(label: "Capture Full Screen:", shortcutName: .captureFullScreen)
                     }
                     .padding(.vertical, DesignSystem.Spacing.base.rawValue)
 

@@ -26,6 +26,9 @@ struct ScreenshotHelperView: View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CaptureInteractive"))) { _ in
                 captureInteractive()
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CaptureFullScreen"))) { _ in
+                captureFullScreen()
+            }
             .animate(DesignSystem.Duration.standard, value: screenshotError)
     }
 
@@ -131,6 +134,63 @@ struct ScreenshotHelperView: View {
                 screenshotError = "Failed to capture screenshot: \(error.localizedDescription)"
                 isCapturingScreenshot = false
                 logger.error("Interactive capture failed: \(error.localizedDescription)")
+
+                // Make the app visible for error display
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
+                    isFocused = true
+                }
+            }
+        }
+    }
+
+    private func captureFullScreen() {
+        // Clear any previous errors
+        screenshotError = nil
+        isCapturingScreenshot = true
+
+        Task {
+            do {
+                // Capture the full screen
+                let screenshot = try await screenshotService.captureFullScreen()
+
+                // Update the UI on the main thread (we're already on MainActor)
+                viewModel.addImage(screenshot)
+
+                // Clear the pasteboard after capturing the image
+                NSPasteboard.general.clearContents()
+
+                isCapturingScreenshot = false
+
+                // Make the app visible after capture is complete
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
+                    isFocused = true
+                }
+            } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
+                // Only log clipboard empty errors, don't show in UI
+                logger.error("Full screen capture error: \(error.localizedDescription)")
+                isCapturingScreenshot = false
+            } catch let error as ScreenshotService.ScreenshotError {
+                screenshotError = error.errorDescription
+                isCapturingScreenshot = false
+                logger.error("Full screen capture error: \(error.localizedDescription)")
+
+                // Make the app visible for error display
+                appState.makeVisible()
+
+                // Focus the chat input with a slight delay to ensure the window is fully visible
+                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
+                    isFocused = true
+                }
+            } catch {
+                screenshotError = "Failed to capture full screen: \(error.localizedDescription)"
+                isCapturingScreenshot = false
+                logger.error("Full screen capture failed: \(error.localizedDescription)")
 
                 // Make the app visible for error display
                 appState.makeVisible()

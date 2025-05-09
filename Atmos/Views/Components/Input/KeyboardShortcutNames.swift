@@ -14,4 +14,7 @@ extension KeyboardShortcuts.Name {
 
     /// Shortcut to capture a selected portion of the screen
     static let captureInteractive = Self("captureInteractive", default: .init(.s, modifiers: [.command, .shift]))
+
+    /// Shortcut to capture the full screen
+    static let captureFullScreen = Self("captureFullScreen", default: .init(.f, modifiers: [.control, .option]))
 }
