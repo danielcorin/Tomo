@@ -79,7 +79,7 @@ struct CodeBlockTopBar: View {
                 }
             }
         }
-        .frame(height: DesignSystem.Size.iconXLarge + 2) // Fixed height for the top bar
+        .frame(height: DesignSystem.Size.iconLarge)
         .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
         .background(colorScheme == .dark ? Color.black.opacity(DesignSystem.Opacity.light + 0.1) : Color.gray.opacity(DesignSystem.Opacity.ultraLight))
     }
