@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var apiKey: String = ""
     @State private var baseURL: String = ""
     @State private var model: String = ""
+    @State private var systemPrompt: String = ""
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var isApiKeyVisible = false
@@ -35,6 +36,7 @@ struct SettingsView: View {
                 contentPadding: SheetDimensions.contentPadding,
                 tabs: [
                     .init(id: "API", title: "API", systemImage: "network"),
+                    .init(id: "System", title: "System", systemImage: "text.bubble"),
                     .init(id: "UI", title: "UI", systemImage: "slider.horizontal.3"),
                     .init(id: "Hotkeys", title: "Hotkeys", systemImage: "keyboard"),
                     .init(id: "Accessibility", title: "Accessibility", systemImage: "hand.raised.fill")
@@ -55,6 +57,11 @@ struct SettingsView: View {
                             contentPadding: SheetDimensions.contentPadding,
                             placeholderBaseURL: placeholderBaseURL,
                             placeholderModel: placeholderModel
+                        )
+                    } else if selectedTab == "System" {
+                        SystemPromptSettingsView(
+                            systemPrompt: $systemPrompt,
+                            contentPadding: SheetDimensions.contentPadding
                         )
                     } else if selectedTab == "UI" {
                         UiSettingsView(
@@ -120,6 +127,9 @@ struct SettingsView: View {
         // Load model from UserDefaults
         model = UserDefaults.standard.string(forKey: APIConfig.modelKey) ?? ""
 
+        // Load system prompt from UserDefaults
+        systemPrompt = UserDefaults.standard.string(forKey: APIConfig.systemPromptKey) ?? ""
+
         // Load UI settings from UserDefaults
         hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
     }
@@ -128,6 +138,7 @@ struct SettingsView: View {
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedBaseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSystemPrompt = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         var settingsChanged = false
 
         // Save API key if provided
@@ -179,6 +190,14 @@ struct SettingsView: View {
                 UserDefaults.standard.removeObject(forKey: APIConfig.modelKey)
                 settingsChanged = true
             }
+        }
+
+        // Save system prompt
+        // For system prompt, we want to save even if empty (to clear previous prompt)
+        let currentSystemPrompt = UserDefaults.standard.string(forKey: APIConfig.systemPromptKey) ?? ""
+        if currentSystemPrompt != trimmedSystemPrompt {
+            UserDefaults.standard.set(trimmedSystemPrompt, forKey: APIConfig.systemPromptKey)
+            settingsChanged = true
         }
 
         // Save UI settings

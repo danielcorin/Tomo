@@ -144,7 +144,19 @@ class ChatViewModel: ObservableObject {
 
     // Convert our app's Message objects to OpenAI's Message format
     private func convertToOpenAIMessages() -> [ChatCompletionParameters.Message] {
-        return messages.compactMap { message in
+        var openAIMessages: [ChatCompletionParameters.Message] = []
+
+        // Add system prompt if available
+        let systemPrompt = UserDefaults.standard.string(forKey: APIConfig.systemPromptKey) ?? ""
+        if !systemPrompt.isEmpty {
+            openAIMessages.append(ChatCompletionParameters.Message(
+                role: .system,
+                content: .text(systemPrompt)
+            ))
+        }
+
+        // Add regular messages
+        let convertedMessages = messages.compactMap { message -> ChatCompletionParameters.Message? in
             let role: ChatCompletionParameters.Message.Role
 
             switch message.role {
@@ -189,6 +201,9 @@ class ChatViewModel: ObservableObject {
                 )
             }
         }
+
+        openAIMessages.append(contentsOf: convertedMessages)
+        return openAIMessages
     }
 
     func truncateResponse() {

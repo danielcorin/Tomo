@@ -8,4 +8,6 @@ struct APIConfig {
     // Model config
     static let modelKey = "openai.model"  // UserDefaults key
     static let defaultModel = "gpt-4o"
+    // System prompt config
+    static let systemPromptKey = "openai.systemprompt"  // UserDefaults key
 }
