@@ -1,0 +1,366 @@
+//
+//  MessageView.swift
+//  Tomo
+//
+//  Created by AI on 4/15/25.
+//
+
+import SwiftUI
+import MarkdownUI
+
+struct MessageView: View {
+    let message: Message
+    @EnvironmentObject private var chatViewModel: ChatViewModel
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var isHovered = false
+    @State private var showCopied = false
+    @State private var isCopyButtonHovered = false
+    @State private var isReloadButtonHovered = false
+    @State private var isTrashButtonHovered = false
+    @State private var showDeleteConfirmation = false
+    @State private var isMarkdownToggleHovered = false
+    @State private var showRawMarkdown = false
+
+    var body: some View {
+        messageContent
+            .background(messageBackground)
+            .overlay(errorOverlay)
+            .cornerRadius(DesignSystem.Radius.medium.rawValue)
+            .withHoverEffect($isHovered)
+    }
+
+    // MARK: - Component Views
+
+    private var messageContent: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs.rawValue) {
+            messageHeader
+
+            messageBody
+
+            // Display images if present
+            if !message.images.isEmpty {
+                messageImages
+            }
+
+            Spacer(minLength: DesignSystem.Spacing.medium.rawValue)
+        }
+    }
+
+    private var messageHeader: some View {
+        HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            Text(message.role == .user ? "User" : message.modelName.isEmpty ? "Assistant" : message.modelName)
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.textSecondary)
+
+            Spacer()
+
+            // Delete button
+            buttonContainer {
+                if isHovered && !chatViewModel.isProcessing {
+                    deleteButton
+                }
+            }
+
+            // Reload button for assistant messages only
+            if message.role == .assistant {
+                buttonContainer {
+                    if isHovered && !chatViewModel.isProcessing {
+                        reloadButton
+                    }
+                }
+            }
+
+            // Markdown toggle button
+            buttonContainer {
+                if isHovered && !message.content.isEmpty {
+                    markdownToggleButton
+                }
+            }
+
+            // Fixed-width container for copy button that's always present
+            buttonContainer {
+                if isHovered && !message.content.isEmpty {
+                    copyButton
+                }
+            }
+
+            // Truncated indicator - moved to after action buttons
+            if message.wasTruncated {
+                truncatedIndicator
+            }
+
+            // Error indicator - moved to after action buttons
+            if let errorMessage = message.error {
+                errorIndicator(errorMessage)
+            }
+        }
+        .paddingHorizontal(DesignSystem.Spacing.medium)
+        .padding(.top, DesignSystem.Spacing.medium.rawValue)
+    }
+
+    private var messageBody: some View {
+        Group {
+            if message.role == .assistant && message.content.isEmpty && chatViewModel.isProcessing {
+                // Show typing indicator when assistant message is empty and we're processing
+                TypingIndicator()
+                    .paddingHorizontal(DesignSystem.Spacing.medium)
+                    .padding(.vertical, -DesignSystem.Spacing.xs.rawValue)
+            } else if showRawMarkdown {
+                // Show raw text when toggled
+                ScrollView {
+                    Text(message.content)
+                        .font(.system(.body, design: .monospaced))
+                        .paddingHorizontal(DesignSystem.Spacing.medium)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 400)
+            } else {
+                // Render message content as markdown
+                MarkdownView(content: message.content, role: message.role)
+                    .paddingHorizontal(DesignSystem.Spacing.medium)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var messageImages: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                ForEach(Array(message.images.enumerated()), id: \.element) { _, image in
+                    ImageThumbnail(image: image)
+                }
+            }
+            .paddingHorizontal(DesignSystem.Spacing.medium)
+            .paddingVertical(DesignSystem.Spacing.xs)
+        }
+    }
+
+    private var messageBackground: some View {
+        Group {
+            if message.error != nil {
+                DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.15 : 0.1)
+            } else if message.role == .user {
+                DesignSystem.Colors.info.opacity(colorScheme == .dark ? 0.25 : 0.2)
+            } else {
+                DesignSystem.Colors.background.opacity(colorScheme == .dark ? 0.5 : 0.25)
+            }
+        }
+    }
+
+    private var errorOverlay: some View {
+        Group {
+            if message.error != nil {
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.4 : 0.3), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+            } else {
+                EmptyView()
+            }
+        }
+    }
+
+    // MARK: - Helper Views
+
+    private func buttonContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ZStack {
+            DesignSystem.Colors.clear
+                .asIconButtonFrame()
+
+            content()
+        }
+    }
+
+    private var deleteButton: some View {
+        Button {
+            if !showDeleteConfirmation {
+                // First click - show confirmation
+                showDeleteConfirmation = true
+            } else {
+                // Second click - delete message pair
+                chatViewModel.deleteMessagePair(messageId: message.id)
+                showDeleteConfirmation = false
+            }
+        } label: {
+            SystemImage(
+                showDeleteConfirmation ? "checkmark" : "trash",
+                size: DesignSystem.Size.iconSmall,
+                color: showDeleteConfirmation ? DesignSystem.Colors.error : DesignSystem.Colors.textSecondary,
+                opacity: isTrashButtonHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.high
+            )
+        }
+        .asButtonContainer()
+        .help(showDeleteConfirmation ? "Confirm deletion" : "Delete message")
+        .withHoverEffect($isTrashButtonHovered)
+    }
+
+    private var reloadButton: some View {
+        Button {
+            chatViewModel.regenerateResponse(forMessageId: message.id)
+        } label: {
+            SystemImage(
+                "arrow.clockwise",
+                size: DesignSystem.Size.iconSmall
+            )
+            .asIconButton(isHovered: isReloadButtonHovered)
+        }
+        .asButtonContainer()
+        .help("Regenerate this response with a new completion")
+        .withHoverEffect($isReloadButtonHovered)
+    }
+
+    private var markdownToggleButton: some View {
+        Button {
+            showRawMarkdown.toggle()
+        } label: {
+            SystemImage(
+                showRawMarkdown ? "doc.text" : "doc.plaintext",
+                size: DesignSystem.Size.iconSmall
+            )
+            .asIconButton(isHovered: isMarkdownToggleHovered)
+        }
+        .asButtonContainer()
+        .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
+        .withHoverEffect($isMarkdownToggleHovered)
+    }
+
+    private var copyButton: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(message.content, forType: .string)
+
+            // Show copied indicator
+            showCopied = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.rawValue) {
+                showCopied = false
+            }
+        } label: {
+            SystemImage(
+                showCopied ? "checkmark" : "doc.on.doc",
+                size: DesignSystem.Size.iconSmall
+            )
+            .asIconButton(isHovered: isCopyButtonHovered)
+        }
+        .asButtonContainer()
+        .help(showCopied ? "Copied to clipboard" : "Copy message")
+        .withHoverEffect($isCopyButtonHovered)
+    }
+
+    private var truncatedIndicator: some View {
+        HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            SystemImage(
+                "exclamationmark.triangle.fill",
+                size: DesignSystem.Size.iconSmall,
+                color: DesignSystem.Colors.warning,
+                opacity: DesignSystem.Opacity.full
+            )
+
+            Text("Truncated")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.warning)
+        }
+    }
+
+    private func errorIndicator(_ errorMessage: String) -> some View {
+        HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            SystemImage(
+                "exclamationmark.circle.fill",
+                size: DesignSystem.Size.iconSmall,
+                color: DesignSystem.Colors.error,
+                opacity: DesignSystem.Opacity.full
+            )
+
+            Text("Error")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.error)
+        }
+        .help(errorMessage)
+    }
+}
+
+// MARK: - Previews
+
+// Extend the preview to show markdown formatting examples
+#Preview("Markdown Modifier Usage") {
+    VStack(spacing: DesignSystem.Spacing.large.rawValue) {
+        MessageView(message: Message(role: .user, content: """
+        # User Question
+
+        This is some *emphasized* text and **bold** text.
+
+        - List item 1
+        - List item 2
+
+        ```swift
+        func helloWorld() {
+            print("Hello, world!")
+        }
+        ```
+
+        [Link to Apple](https://apple.com)
+        """))
+            .environmentObject(ChatViewModel())
+
+        MessageView(message: Message(role: .assistant, content: """
+        # Assistant Response
+
+        I'll help you with that. Here's some *emphasized* text and **bold** text too.
+
+        1. Ordered list item 1
+        2. Ordered list item 2
+
+        > This is a blockquote that should look nice
+
+        ```python
+        def hello_world():
+            print("Hello, world!")
+        ```
+
+        Check out this [helpful link](https://www.example.com)!
+        """))
+            .environmentObject(ChatViewModel())
+    }
+    .padding()
+}
+
+// Create a preview for text styling options
+struct TextStylePreview: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.large.rawValue) {
+            Text("Regular Text")
+
+            Text("Text with formatting")
+                .bold()
+                .italic()
+
+            Text("Code-like text")
+                .font(.system(.body, design: .monospaced))
+
+            Text("Link-styled text")
+                .foregroundColor(DesignSystem.Colors.info)
+                .underline()
+
+            Markdown("**Bold** and *italic* with `code`")
+                .markdownTheme(.gitHub)
+                .padding()
+                .background(DesignSystem.Colors.background)
+                .cornerRadius(DesignSystem.Radius.small.rawValue)
+
+            Markdown("""
+            # Header
+            Regular text with **bold** and *italic*.
+
+            ```
+            let code = "formatted"
+            ```
+            """)
+                .padding()
+                .background(DesignSystem.Colors.info.opacity(0.1))
+                .cornerRadius(DesignSystem.Radius.small.rawValue)
+        }
+        .padding()
+    }
+}
+
+#Preview("Text Styling") {
+    TextStylePreview()
+}
