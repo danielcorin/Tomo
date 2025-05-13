@@ -5,6 +5,20 @@ struct ApiSettingsView: View {
     @Binding var baseURL: String
     @Binding var model: String
     @Binding var isApiKeyVisible: Bool
+    @State private var isCustomBaseURL: Bool = false
+    @State private var showApiKeyTooltip: Bool = false
+
+    let predefinedBaseURLs = [
+        "OpenAI": "https://api.openai.com/v1",
+        "Anthropic": "https://api.anthropic.com/v1",
+        "OpenRouter": "https://openrouter.ai/api/v1/"
+    ]
+
+    let apiKeyUrls = [
+        "https://api.openai.com/v1": "https://platform.openai.com/api-keys",
+        "https://api.anthropic.com/v1": "https://console.anthropic.com/settings/keys",
+        "https://openrouter.ai/api/v1/": "https://openrouter.ai/settings/keys"
+    ]
 
     let contentPadding: CGFloat
     let placeholderBaseURL: String
@@ -12,8 +26,90 @@ struct ApiSettingsView: View {
 
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.large.rawValue) {
+
+            // Base URL
+            FormField(label: "Base URL", systemImage: "globe") {
+                HStack(spacing: DesignSystem.Spacing.small.rawValue) {
+                    Picker("", selection: Binding(
+                        get: {
+                            if isCustomBaseURL {
+                                return ""
+                            }
+                            return baseURL
+                        },
+                        set: { newValue in
+                            if newValue.isEmpty {
+                                isCustomBaseURL = true
+                            } else {
+                                isCustomBaseURL = false
+                                baseURL = newValue
+                            }
+                        }
+                    )) {
+                        ForEach(predefinedBaseURLs.sorted(by: { $0.key < $1.key }), id: \.key) { name, url in
+                            Text(name).tag(url)
+                        }
+                        Text("Custom").tag("")
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 120)
+
+                    if isCustomBaseURL {
+                        TextField(placeholderBaseURL, text: $baseURL)
+                            .textFieldStyle(.plain)
+                    } else {
+                        Text(baseURL)
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    if !baseURL.isEmpty && isCustomBaseURL {
+                        ClearButton(action: { baseURL = "" })
+                    }
+                }
+                .padding(DesignSystem.Spacing.base)
+                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+                .overlay(
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                        .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                )
+            }
+
             // API Key
-            FormField(label: "API Key", systemImage: "key.fill") {
+            FormField(label: {
+                HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                    Text("API Key")
+
+                    Button(action: {
+                        showApiKeyTooltip.toggle()
+                    }) {
+                        Image(systemName: "questionmark.circle")
+                            .font(.caption)
+                            .foregroundColor(DesignSystem.Colors.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .modifier(HoverEffectModifier())
+                    .popover(isPresented: $showApiKeyTooltip, arrowEdge: .top) {
+                        VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
+                            Text("Get API Key")
+                                .font(.headline)
+                                .padding(.bottom, 4)
+
+                            if let keyUrl = apiKeyUrls[baseURL] {
+                                Link(keyUrl, destination: URL(string: keyUrl)!)
+                                    .foregroundColor(.blue)
+                            } else {
+                                Text("Select a provider to see where to get an API key")
+                                    .foregroundColor(.secondary)
+                                    .font(.callout)
+                            }
+                        }
+                        .padding()
+                        .frame(width: 300)
+                    }
+                }
+            }, systemImage: "key.fill") {
                 TextInputField(
                     text: $apiKey,
                     placeholder: "sk-...",
@@ -25,19 +121,6 @@ struct ApiSettingsView: View {
                             }
 
                             ToggleVisibilityButton(isVisible: $isApiKeyVisible)
-                        }
-                    }
-                )
-            }
-
-            // Base URL
-            FormField(label: "Base URL", systemImage: "globe") {
-                TextInputField(
-                    text: $baseURL,
-                    placeholder: placeholderBaseURL,
-                    trailingContent: {
-                        if !baseURL.isEmpty {
-                            ClearButton(action: { baseURL = "" })
                         }
                     }
                 )
@@ -58,6 +141,22 @@ struct ApiSettingsView: View {
         }
         .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity)
+        .onAppear {
+            checkIfCustomBaseURL()
+        }
+    }
+
+    private func getCurrentBaseURLName() -> String {
+        for (name, url) in predefinedBaseURLs {
+            if baseURL == url {
+                return name
+            }
+        }
+        return baseURL.isEmpty ? "Select API Provider" : "Custom"
+    }
+
+    private func checkIfCustomBaseURL() {
+        isCustomBaseURL = !predefinedBaseURLs.values.contains(baseURL) && !baseURL.isEmpty
     }
 }
 
