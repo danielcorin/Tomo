@@ -7,7 +7,7 @@ struct APIConfig {
     static let defaultBaseURL = "https://api.openai.com/v1"
     // Model config
     static let modelKey = "tomo.model"  // UserDefaults key
-    static let defaultModel = "gpt-4o"
+    static let defaultModel = "gpt-4o-mini"
     // System prompt config
     static let systemPromptKey = "tomo.systemprompt"  // UserDefaults key
 }
