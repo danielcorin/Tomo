@@ -28,9 +28,14 @@ struct AttachmentsPreviewView: View {
                             switch element.type {
                             case .image:
                                 if let imageIndex = element.index, imageIndex < viewModel.selectedImages.count {
-                                    ImagePreviewCell(image: viewModel.selectedImages[imageIndex], onRemove: {
-                                        viewModel.removeImage(at: imageIndex)
-                                    })
+                                    ImagePreviewCell(
+                                        image: viewModel.selectedImages[imageIndex],
+                                        onRemove: {
+                                            viewModel.removeImage(at: imageIndex)
+                                        },
+                                        sourceApp: imageIndex < viewModel.selectedSourceApps.count ? viewModel.selectedSourceApps[imageIndex] : nil,
+                                        timestamp: imageIndex < viewModel.selectedImageTimestamps.count ? viewModel.selectedImageTimestamps[imageIndex] : nil
+                                    )
                                 }
                             case .text:
                                 if let textIndex = element.index, textIndex < viewModel.selectedTexts.count {

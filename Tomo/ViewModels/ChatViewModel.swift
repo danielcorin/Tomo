@@ -22,6 +22,7 @@ class ChatViewModel: ObservableObject {
     @Published var isProcessing = false
     @Published var selectedImages: [NSImage] = []
     @Published var selectedImageTimestamps: [Date] = []  // To track when each image was added
+    @Published var selectedSourceApps: [String] = []  // To track which app each image came from
     @Published var selectedTexts: [CapturedText] = []
     @Published var errorMessage: String? = nil
 
@@ -62,41 +63,53 @@ class ChatViewModel: ObservableObject {
         }
 
         // Create a content string that includes the message text and any captured text snippets
-        var fullContent = newMessageText
-
-        // Add captured text snippets to the message if any exist
-        if !selectedTexts.isEmpty {
-            if !fullContent.isEmpty {
-                fullContent += "\n\n"
-            }
-
-            for (index, capturedText) in selectedTexts.enumerated() {
-                fullContent += "Text from \(capturedText.sourceApp):\n```\n\(capturedText.text)\n```"
-
-                if index < selectedTexts.count - 1 {
-                    fullContent += "\n\n"
-                }
-            }
-        }
+        let fullContent = newMessageText
 
         // Store current values for use in async context
         let messageText = fullContent
         let currentImages = selectedImages
+        let currentTimestamps = selectedImageTimestamps
+        let currentSourceApps = selectedSourceApps
+        let currentTexts = selectedTexts
 
         // Use Task to move state updates out of the view update cycle
         Task { @MainActor in
-            let userMessage = Message(role: .user, content: messageText, images: currentImages)
+            // Convert the current images to MessageImage objects
+            let messageImages: [MessageImage] = zip(zip(currentImages, currentTimestamps), currentSourceApps).map { data, sourceApp in
+                let (image, timestamp) = data
+                return MessageImage(image: image, sourceApp: sourceApp, timestamp: timestamp)
+            }
+
+            // Convert the current texts to MessageText objects
+            let messageTexts: [MessageText] = currentTexts.map { capturedText in
+                return MessageText(
+                    text: capturedText.text,
+                    sourceApp: capturedText.sourceApp,
+                    timestamp: capturedText.timestamp
+                )
+            }
+
+            let userMessage = Message(
+                role: .user,
+                content: messageText,
+                timestamp: Date(),
+                wasTruncated: false,
+                messageImages: messageImages,
+                texts: messageTexts
+            )
+
             messages.append(userMessage)
 
             // Clear the input field, images, and texts
             newMessageText = ""
             selectedImages.removeAll()
             selectedImageTimestamps.removeAll()
+            selectedSourceApps.removeAll()
             selectedTexts.removeAll()
 
             // Prepare for streaming response
             isProcessing = true
-            let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
+            let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
             messages.append(assistantMessage)
             let assistantMessageIndex = messages.count - 1 // Index of the message we will update
 
@@ -168,27 +181,46 @@ class ChatViewModel: ObservableObject {
                 role = .system
             }
 
+            // Prepare the message content
+            var messageContent = message.content
+
+            // If this is a user message with texts, append them to the content
+            if role == .user && !message.texts.isEmpty {
+                // Add a separator if there's already content
+                if !messageContent.isEmpty {
+                    messageContent += "\n\n"
+                }
+
+                // Append each text with its source
+                for textItem in message.texts {
+                    messageContent += "<captured_text><source_app>\(textItem.sourceApp)</source_app><content>\(textItem.text)</content></captured_text>\n\n"
+                }
+
+                // Remove trailing newlines
+                messageContent = messageContent.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+
             if message.images.isEmpty {
                 // Text-only message
                 return ChatCompletionParameters.Message(
                     role: role,
-                    content: .text(message.content)
+                    content: .text(messageContent)
                 )
             } else {
                 // Message with images - create a content array with text and images
                 var contentArray: [ChatCompletionParameters.Message.ContentType.MessageContent] = []
 
                 // Add text content if not empty
-                if !message.content.isEmpty {
-                    contentArray.append(.text(message.content))
+                if !messageContent.isEmpty {
+                    contentArray.append(.text(messageContent))
                 }
 
                 // Add images
-                for image in message.images {
+                for messageImage in message.images {
                     // Convert NSImage to base64 string and create a data URL with appropriate MIME type
-                    if let base64String = image.base64EncodedString() {
+                    if let base64String = messageImage.image.base64EncodedString() {
                         // Determine image format and set appropriate MIME type
-                        let mimeType = image.determineMimeType()
+                        let mimeType = messageImage.image.determineMimeType()
                         if let imageUrl = URL(string: "data:\(mimeType);base64,\(base64String)") {
                             contentArray.append(.imageUrl(.init(url: imageUrl, detail: "low")))
                         }
@@ -206,41 +238,33 @@ class ChatViewModel: ObservableObject {
         return openAIMessages
     }
 
+    // Truncate current assistant response when user stops streaming
     func truncateResponse() {
+        // Cancel the streaming task
         streamingTask?.cancel()
         streamingTask = nil
 
-        // Move state updates to a Task
-        Task { @MainActor in
-            // Explicitly mark the last message as truncated
-            if let lastMessageIndex = messages.indices.last,
-               messages[lastMessageIndex].role == .assistant {
-                messages[lastMessageIndex].wasTruncated = true
-                isProcessing = false
-            }
+        // Set the wasTruncated flag if this is the last message and it's from the assistant
+        guard !messages.isEmpty, messages.last?.role == .assistant else {
+            return
         }
+
+        // Mark as truncated and no longer processing
+        messages[messages.count - 1].wasTruncated = true
+        isProcessing = false
     }
 
+    // Allows clearing all messages
     func clearMessages() {
-        // Cancel any ongoing tasks
-        streamingTask?.cancel()
-        streamingTask = nil
-
-        // Move state updates to a Task
-        Task { @MainActor in
-            messages.removeAll()
-            newMessageText = ""
-            selectedImages.removeAll()
-            selectedImageTimestamps.removeAll()
-            selectedTexts.removeAll()
-            isProcessing = false
-        }
+        messages = []
     }
 
-    func addImage(_ image: NSImage) {
+    // MARK: - Image Handling
+    func addImage(_ image: NSImage, sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App") {
         Task { @MainActor in
             selectedImages.append(image)
             selectedImageTimestamps.append(Date())
+            selectedSourceApps.append(sourceApp)
         }
     }
 
@@ -250,9 +274,13 @@ class ChatViewModel: ObservableObject {
         Task { @MainActor in
             selectedImages.remove(at: index)
 
-            // Also remove the corresponding timestamp
+            // Also remove the corresponding timestamp and source app
             if index < selectedImageTimestamps.count {
                 selectedImageTimestamps.remove(at: index)
+            }
+
+            if index < selectedSourceApps.count {
+                selectedSourceApps.remove(at: index)
             }
         }
     }
@@ -293,7 +321,7 @@ class ChatViewModel: ObservableObject {
 
             // Send the message again to regenerate the response
             isProcessing = true
-            let assistantMessage = Message(role: .assistant, content: "", modelName: currentModel)
+            let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
             messages.append(assistantMessage)
 
             // Check if OpenAI service is configured

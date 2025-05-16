@@ -20,13 +20,28 @@ struct MessageView: View {
     @State private var showDeleteConfirmation = false
     @State private var isMarkdownToggleHovered = false
     @State private var showRawMarkdown = false
+    // Memoization for attachment elements to prevent recalculation
+    @State private var cachedAttachments: [AttachmentElement]? = nil
 
     var body: some View {
         messageContent
             .background(messageBackground)
             .overlay(errorOverlay)
             .cornerRadius(DesignSystem.Radius.medium.rawValue)
-            .withHoverEffect($isHovered)
+            // Using a modifier to detect hover that doesn't trigger a full redraw of the content
+            .onHover { hovering in
+                if hovering != isHovered {
+                    withAnimation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue)) {
+                        isHovered = hovering
+                    }
+                }
+            }
+            .onAppear {
+                // Initialize cached attachments once
+                if cachedAttachments == nil {
+                    cachedAttachments = calculateSortedAttachments()
+                }
+            }
     }
 
     // MARK: - Component Views
@@ -37,9 +52,9 @@ struct MessageView: View {
 
             messageBody
 
-            // Display images if present
-            if !message.images.isEmpty {
-                messageImages
+            // Display attachments (images and text snippets) if present
+            if !message.images.isEmpty || !message.texts.isEmpty {
+                messageAttachments
             }
 
             Spacer(minLength: DesignSystem.Spacing.medium.rawValue)
@@ -124,16 +139,75 @@ struct MessageView: View {
         }
     }
 
-    private var messageImages: some View {
+    private var messageAttachments: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
-                ForEach(Array(message.images.enumerated()), id: \.element) { _, image in
-                    ImageThumbnail(image: image)
+                // Use cached attachments if available
+                let attachmentsToUse = cachedAttachments ?? sortedAttachments
+
+                ForEach(attachmentsToUse, id: \.id) { attachment in
+                    switch attachment.type {
+                    case .image:
+                        if attachment.index < message.images.count {
+                            let messageImage = message.images[attachment.index]
+                            ImagePreviewCell(
+                                image: messageImage.image,
+                                sourceApp: messageImage.sourceApp,
+                                timestamp: messageImage.timestamp
+                            )
+                        }
+                    case .text:
+                        if attachment.index < message.texts.count {
+                            let messageText = message.texts[attachment.index]
+                            let capturedText = CapturedText(
+                                text: messageText.text,
+                                sourceApp: messageText.sourceApp,
+                                timestamp: messageText.timestamp
+                            )
+                            TextPreviewCell(capturedText: capturedText)
+                        }
+                    }
                 }
             }
             .paddingHorizontal(DesignSystem.Spacing.medium)
             .paddingVertical(DesignSystem.Spacing.xs)
         }
+    }
+
+    // Helper to sort attachments by timestamp - now a function to cache results
+    private var sortedAttachments: [AttachmentElement] {
+        cachedAttachments ?? calculateSortedAttachments()
+    }
+
+    private func calculateSortedAttachments() -> [AttachmentElement] {
+        var elements: [AttachmentElement] = []
+
+        // Add image elements
+        for (index, image) in message.images.enumerated() {
+            // Create a stable ID based on content instead of random UUID
+            let idString = "img_\(image.id.uuidString)"
+            elements.append(AttachmentElement(
+                id: idString,
+                type: .image,
+                index: index,
+                timestamp: image.timestamp
+            ))
+        }
+
+        // Add text elements
+        for (index, text) in message.texts.enumerated() {
+            // Create a stable ID based on content instead of random UUID
+            let idString = "txt_\(text.id.uuidString)"
+            elements.append(AttachmentElement(
+                id: idString,
+                type: .text,
+                index: index,
+                timestamp: text.timestamp
+            ))
+        }
+
+        // Sort by timestamp, newest first
+        return elements.sorted { $0.timestamp > $1.timestamp }
     }
 
     private var messageBackground: some View {
@@ -297,7 +371,7 @@ struct MessageView: View {
         ```
 
         [Link to Apple](https://apple.com)
-        """))
+        """, images: []))
             .environmentObject(ChatViewModel())
 
         MessageView(message: Message(role: .assistant, content: """
@@ -316,51 +390,26 @@ struct MessageView: View {
         ```
 
         Check out this [helpful link](https://www.example.com)!
-        """))
+        """, images: []))
             .environmentObject(ChatViewModel())
     }
     .padding()
 }
 
-// Create a preview for text styling options
-struct TextStylePreview: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.large.rawValue) {
-            Text("Regular Text")
-
-            Text("Text with formatting")
-                .bold()
-                .italic()
-
-            Text("Code-like text")
-                .font(.system(.body, design: .monospaced))
-
-            Text("Link-styled text")
-                .foregroundColor(DesignSystem.Colors.info)
-                .underline()
-
-            Markdown("**Bold** and *italic* with `code`")
-                .markdownTheme(.gitHub)
-                .padding()
-                .background(DesignSystem.Colors.background)
-                .cornerRadius(DesignSystem.Radius.small.rawValue)
-
-            Markdown("""
-            # Header
-            Regular text with **bold** and *italic*.
-
-            ```
-            let code = "formatted"
-            ```
-            """)
-                .padding()
-                .background(DesignSystem.Colors.info.opacity(0.1))
-                .cornerRadius(DesignSystem.Radius.small.rawValue)
-        }
-        .padding()
-    }
-}
 
 #Preview("Text Styling") {
     TextStylePreview()
+}
+
+// MARK: - Attachment Element Types
+private enum AttachmentType {
+    case image
+    case text
+}
+
+private struct AttachmentElement {
+    let id: String // Changed to String for stable IDs
+    let type: AttachmentType
+    let index: Int
+    let timestamp: Date
 }

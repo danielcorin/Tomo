@@ -2,8 +2,20 @@ import SwiftUI
 
 struct TextPreviewCell: View {
     let capturedText: CapturedText
-    let onRemove: () -> Void
+    let onRemove: (() -> Void)?
     @State private var showPreview = false
+
+    // Default initializer with onRemove function
+    init(capturedText: CapturedText, onRemove: @escaping () -> Void) {
+        self.capturedText = capturedText
+        self.onRemove = onRemove
+    }
+
+    // Overloaded initializer without onRemove function (for message view)
+    init(capturedText: CapturedText) {
+        self.capturedText = capturedText
+        self.onRemove = nil
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -34,13 +46,15 @@ struct TextPreviewCell: View {
 
                     Spacer()
 
-                    // Remove button
+                    // Remove button (only shown if onRemove is provided)
+                    if let onRemove = onRemove {
                     Button(action: onRemove) {
                         SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
                             .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
                             .clipShape(Circle())
                     }
                     .buttonStyle(BorderlessButtonStyle())
+                    }
                 }
                 .paddingHorizontal(DesignSystem.Spacing.xs)
                 .frame(height: 16)

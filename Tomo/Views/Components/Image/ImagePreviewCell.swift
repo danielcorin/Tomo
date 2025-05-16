@@ -2,37 +2,105 @@ import SwiftUI
 
 struct ImagePreviewCell: View {
     let image: NSImage
-    let onRemove: () -> Void
+    let onRemove: (() -> Void)?
+    let sourceApp: String?
+    let timestamp: Date?
     @State private var showPreview = false
 
+    // Default initializer with onRemove function
+    init(image: NSImage, onRemove: @escaping () -> Void, sourceApp: String? = nil, timestamp: Date? = nil) {
+        self.image = image
+        self.onRemove = onRemove
+        self.sourceApp = sourceApp
+        self.timestamp = timestamp
+    }
+
+    // Overloaded initializer without onRemove function (for message view)
+    init(image: NSImage, sourceApp: String? = nil, timestamp: Date? = nil) {
+        self.image = image
+        self.onRemove = nil
+        self.sourceApp = sourceApp
+        self.timestamp = timestamp
+    }
+
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            // Image preview
-            Image(nsImage: image)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .frame(width: 80, height: 80)
-                .cornerRadius(DesignSystem.Radius.medium)
-                .clipped()
+        ZStack(alignment: .top) {
+            // Background and border for entire cell
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                .fill(DesignSystem.Colors.background)
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
                         .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
-                .onTapGesture {
-                    showPreview = true
+                .frame(width: 80, height: 80)
+
+            VStack(alignment: .leading, spacing: 0) {
+                // Fixed header area with app name and close button
+                HStack {
+                    // App info
+                    if let sourceApp = sourceApp {
+                        HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
+                            SystemImage("photo", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textSecondary)
+
+                            Text(sourceApp)
+                                .font(.system(size: 8))
+                                .fontWeight(.medium)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .foregroundColor(DesignSystem.Colors.textSecondary)
+                        }
+                    } else {
+                        Spacer()
+                    }
+
+                    Spacer()
+
+                    // Remove button (only shown if onRemove is provided)
+                    if let onRemove = onRemove {
+                    Button(action: onRemove) {
+                        SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
+                            .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(BorderlessButtonStyle())
+                    }
                 }
-                .popover(isPresented: $showPreview, arrowEdge: .bottom) {
-                    ImagePreviewPopover(image: image)
+                .paddingHorizontal(DesignSystem.Spacing.xs)
+                .frame(height: 16)
+                .background(DesignSystem.Colors.background.opacity(DesignSystem.Opacity.medium))
+                .zIndex(1) // Ensure header stays on top
+
+                if sourceApp != nil {
+                    // Divider
+                    Divider()
+                        .paddingHorizontal(DesignSystem.Spacing.tiny)
                 }
 
-            // Remove button
-            Button(action: onRemove) {
-                SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
-                    .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
-                    .clipShape(Circle())
+                // Image preview
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(maxWidth: 80, maxHeight: 60)
+                    .clipped()
             }
-            .buttonStyle(BorderlessButtonStyle())
-            .padding(DesignSystem.Spacing.xs)
+            .frame(width: 80, height: 80)
+            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue))
+            .onTapGesture {
+                showPreview = true
+            }
+            .popover(isPresented: $showPreview, arrowEdge: .bottom) {
+                ImagePreviewPopover(image: image, sourceApp: sourceApp, timestamp: timestamp)
+            }
         }
+        .frame(width: 80, height: 80)
     }
+}
+
+#Preview {
+    ImagePreviewCell(
+        image: NSImage(systemSymbolName: "photo", accessibilityDescription: "Test Image") ?? NSImage(),
+        onRemove: {},
+        sourceApp: "Photos",
+        timestamp: Date()
+    )
 }

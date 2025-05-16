@@ -20,17 +20,34 @@ struct Message: Identifiable, Equatable {
     var content: String
     let timestamp: Date
     var wasTruncated: Bool = false
-    var images: [NSImage] = []
+    var images: [MessageImage] = []
+    var texts: [MessageText] = []
     var modelName: String = ""
     var error: String? = nil
 
-    init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false, images: [NSImage] = [], modelName: String = "", error: String? = nil) {
+    init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false, images: [NSImage] = [], texts: [MessageText] = [], modelName: String = "", error: String? = nil) {
         self.id = id
         self.role = role
         self.content = content
         self.timestamp = timestamp
         self.wasTruncated = wasTruncated
-        self.images = images
+        self.modelName = modelName
+        self.error = error
+
+        // Convert NSImage array to MessageImage array
+        self.images = images.map { MessageImage(image: $0, timestamp: timestamp) }
+        self.texts = texts
+    }
+
+    // Convenience initializer for backward compatibility
+    init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false, messageImages: [MessageImage] = [], texts: [MessageText] = [], modelName: String = "", error: String? = nil) {
+        self.id = id
+        self.role = role
+        self.content = content
+        self.timestamp = timestamp
+        self.wasTruncated = wasTruncated
+        self.images = messageImages
+        self.texts = texts
         self.modelName = modelName
         self.error = error
     }
