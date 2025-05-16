@@ -112,7 +112,23 @@ class OpenAIService {
             model: modelToUse
         )
 
-        return try await service.startChat(parameters: parameters)
+        do {
+            return try await service.startChat(parameters: parameters)
+        } catch let error as APIError {
+            // Convert APIError to NSError with more detailed information in the userInfo
+            throw NSError(
+                domain: "OpenAIService",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: error.displayDescription]
+            )
+        } catch {
+            // For other errors, just wrap them with a better description
+            throw NSError(
+                domain: "OpenAIService",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Failed to communicate with OpenAI API: \(error.localizedDescription)"]
+            )
+        }
     }
 
     /// Convenience method to start a streamed chat with the OpenAI service
@@ -141,6 +157,22 @@ class OpenAIService {
             model: modelToUse
         )
 
-        return try await service.startStreamedChat(parameters: parameters)
+        do {
+            return try await service.startStreamedChat(parameters: parameters)
+        } catch let error as APIError {
+            // Convert APIError to NSError with more detailed information in the userInfo
+            throw NSError(
+                domain: "OpenAIService",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: error.displayDescription]
+            )
+        } catch {
+            // For other errors, just wrap them with a better description
+            throw NSError(
+                domain: "OpenAIService",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Failed to stream from OpenAI Compatible API: \(error.localizedDescription)"]
+            )
+        }
     }
 }
