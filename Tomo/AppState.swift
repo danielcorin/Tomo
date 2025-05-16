@@ -117,13 +117,13 @@ class AppState: ObservableObject {
         // Set default window capture shortcut if not already set
         if KeyboardShortcuts.getShortcut(for: .captureWindow) == nil {
             // Command+Shift+W
-            KeyboardShortcuts.setShortcut(.init(.w, modifiers: [.command, .option]), for: .captureWindow)
+            KeyboardShortcuts.setShortcut(.init(.w, modifiers: [.control, .option]), for: .captureWindow)
         }
 
         // Set default interactive screenshot shortcut if not already set
         if KeyboardShortcuts.getShortcut(for: .captureInteractive) == nil {
             // Command+Shift+S
-            KeyboardShortcuts.setShortcut(.init(.s, modifiers: [.command, .option]), for: .captureInteractive)
+            KeyboardShortcuts.setShortcut(.init(.s, modifiers: [.control, .option]), for: .captureInteractive)
         }
 
         // Set default full screen capture shortcut if not already set
