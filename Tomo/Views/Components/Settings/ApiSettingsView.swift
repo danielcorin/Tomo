@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftOpenAI
 
 // Base URL constants
 private let openAIBaseURL = "https://api.openai.com/v1"
@@ -55,7 +56,7 @@ struct ApiSettingsView: View {
                             }
                             return baseURL
                         },
-                        set: { newValue in
+                        set: { (newValue: String) in
                             if newValue.isEmpty {
                                 isCustomBaseURL = true
                             } else {
@@ -192,6 +193,13 @@ struct ApiSettingsView: View {
                     }
                 )
             }
+
+            // API Connection Tester
+            ApiConnectionTester(
+                apiKey: $apiKey,
+                baseURL: $baseURL,
+                model: $model
+            )
         }
         .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity)

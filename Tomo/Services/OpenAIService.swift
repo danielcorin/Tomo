@@ -126,7 +126,7 @@ class OpenAIService {
             throw NSError(
                 domain: "OpenAIService",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Failed to communicate with OpenAI API: \(error.localizedDescription)"]
+                userInfo: [NSLocalizedDescriptionKey: "Failed to communicate with OpenAI CompatibleAPI: \(error.localizedDescription)"]
             )
         }
     }
