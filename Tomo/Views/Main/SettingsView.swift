@@ -36,9 +36,9 @@ struct SettingsView: View {
                 contentPadding: SheetDimensions.contentPadding,
                 tabs: [
                     .init(id: "API", title: "API", systemImage: "network"),
+                    .init(id: "Hotkeys", title: "Hotkeys", systemImage: "keyboard"),
                     .init(id: "System", title: "System", systemImage: "text.bubble"),
                     .init(id: "UI", title: "UI", systemImage: "slider.horizontal.3"),
-                    .init(id: "Hotkeys", title: "Hotkeys", systemImage: "keyboard"),
                     .init(id: "Accessibility", title: "Accessibility", systemImage: "hand.raised.fill")
                 ]
             )

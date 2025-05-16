@@ -1,5 +1,10 @@
 import SwiftUI
 
+// Base URL constants
+private let openAIBaseURL = "https://api.openai.com/v1"
+private let anthropicBaseURL = "https://api.anthropic.com/v1"
+private let openRouterBaseURL = "https://openrouter.ai/api/v1/"
+
 struct ApiSettingsView: View {
     @Binding var apiKey: String
     @Binding var baseURL: String
@@ -7,17 +12,30 @@ struct ApiSettingsView: View {
     @Binding var isApiKeyVisible: Bool
     @State private var isCustomBaseURL: Bool = false
     @State private var showApiKeyTooltip: Bool = false
+    @State private var showModelListTooltip: Bool = false
 
     let predefinedBaseURLs = [
-        "OpenAI": "https://api.openai.com/v1",
-        "Anthropic": "https://api.anthropic.com/v1",
-        "OpenRouter": "https://openrouter.ai/api/v1/"
+        "OpenAI": openAIBaseURL,
+        "Anthropic": anthropicBaseURL,
+        "OpenRouter": openRouterBaseURL
+    ]
+
+    let defaultModels = [
+        openAIBaseURL: "gpt-4o-mini",
+        anthropicBaseURL: "claude-3-5-haiku-latest",
+        openRouterBaseURL: "google/gemma-3-27b-it:free"
+    ]
+
+    let modelListUrls = [
+        openAIBaseURL: "https://platform.openai.com/docs/models",
+        anthropicBaseURL: "https://docs.anthropic.com/en/docs/about-claude/models/all-models",
+        openRouterBaseURL: "https://openrouter.ai/models"
     ]
 
     let apiKeyUrls = [
-        "https://api.openai.com/v1": "https://platform.openai.com/api-keys",
-        "https://api.anthropic.com/v1": "https://console.anthropic.com/settings/keys",
-        "https://openrouter.ai/api/v1/": "https://openrouter.ai/settings/keys"
+        openAIBaseURL: "https://platform.openai.com/api-keys",
+        anthropicBaseURL: "https://console.anthropic.com/settings/keys",
+        openRouterBaseURL: "https://openrouter.ai/settings/keys"
     ]
 
     let contentPadding: CGFloat
@@ -43,6 +61,10 @@ struct ApiSettingsView: View {
                             } else {
                                 isCustomBaseURL = false
                                 baseURL = newValue
+                                // Always set default model for selected provider
+                                if let defaultModel = defaultModels[newValue] {
+                                    model = defaultModel
+                                }
                             }
                         }
                     )) {
@@ -127,7 +149,39 @@ struct ApiSettingsView: View {
             }
 
             // Model
-            FormField(label: "Model", systemImage: "cpu") {
+            FormField(label: {
+                HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                    Text("Model")
+
+                    Button(action: {
+                        showModelListTooltip.toggle()
+                    }) {
+                        Image(systemName: "questionmark.circle")
+                            .font(.caption)
+                            .foregroundColor(DesignSystem.Colors.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .modifier(HoverEffectModifier())
+                    .popover(isPresented: $showModelListTooltip, arrowEdge: .top) {
+                        VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
+                            Text("Available Models")
+                                .font(.headline)
+                                .padding(.bottom, 4)
+
+                            if let modelListUrl = modelListUrls[baseURL] {
+                                Link(modelListUrl, destination: URL(string: modelListUrl)!)
+                                    .foregroundColor(.blue)
+                            } else {
+                                Text("Select a provider to see available models")
+                                    .foregroundColor(.secondary)
+                                    .font(.callout)
+                            }
+                        }
+                        .padding()
+                        .frame(width: 300)
+                    }
+                }
+            }, systemImage: "cpu") {
                 TextInputField(
                     text: $model,
                     placeholder: placeholderModel,
