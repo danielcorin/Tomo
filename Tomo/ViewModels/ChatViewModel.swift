@@ -256,7 +256,17 @@ class ChatViewModel: ObservableObject {
 
     // Allows clearing all messages
     func clearMessages() {
-        messages = []
+        if messages.isEmpty {
+            // If there are no messages, also clear the input text and any selected attachments.
+            newMessageText = ""
+            selectedImages.removeAll()
+            selectedImageTimestamps.removeAll()
+            selectedSourceApps.removeAll()
+            selectedTexts.removeAll()
+        } else {
+            // Otherwise, just clear the messages.
+            messages = []
+        }
     }
 
     // MARK: - Image Handling
