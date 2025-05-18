@@ -100,5 +100,5 @@ struct ChatView: View {
 
 #Preview {
     ChatView(viewModel: ChatViewModel())
-        .environmentObject(AppState())
+        .environmentObject(AppState.shared)
 }

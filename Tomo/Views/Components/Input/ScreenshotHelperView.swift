@@ -211,7 +211,7 @@ struct ScreenshotHelperView: View {
 
         var body: some View {
             ScreenshotHelperView(viewModel: viewModel, isFocused: $isFocused)
-                .environmentObject(AppState())
+                .environmentObject(AppState.shared)
         }
     }
 

@@ -140,6 +140,6 @@ struct ChatInputView: View {
 
 #Preview {
     ChatInputView(viewModel: ChatViewModel())
-        .environmentObject(AppState())
+        .environmentObject(AppState.shared)
         .padding(DesignSystem.Spacing.medium)
 }

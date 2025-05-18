@@ -13,8 +13,13 @@ import SwiftOpenAI
 // Main app structure
 @main
 struct TomoApp: App {
-    @StateObject private var appState = AppState()
+    @StateObject private var appState = AppState.shared // Use the singleton instance
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    init() {
+        // Pass the shared appState to the appDelegate
+        appDelegate.appState = AppState.shared // Explicitly pass the singleton
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -97,11 +102,22 @@ struct TomoApp: App {
 
 // App delegate to handle window setup
 class AppDelegate: NSObject, NSApplicationDelegate {
+    // Add a property to hold the AppState
+    weak var appState: AppState?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Initialize OpenAI service
         _ = OpenAIService.shared()
 
         // Set the app to not show in dock (optional)
         // NSApp.setActivationPolicy(.accessory)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            // Use the stored appState to make the window visible
+            appState?.makeVisible()
+        }
+        return true
     }
 }

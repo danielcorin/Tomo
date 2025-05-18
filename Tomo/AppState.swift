@@ -82,12 +82,14 @@ class ChatAppState: ObservableObject {
 // Main AppState class
 @MainActor
 class AppState: ObservableObject {
+    static let shared = AppState()
+
     @Published var showSettings = false
     @Published var chatAppState = ChatAppState()
 
     private var mainWindow: NSWindow?
 
-    init() {
+    private init() {
         chatAppState.parentAppState = self
         setupKeyboardShortcuts()
 
