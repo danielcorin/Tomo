@@ -11,6 +11,7 @@ import AppKit
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
     @State private var isDragging = false
+    @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
 
     var body: some View {
         ZStack {
@@ -20,12 +21,21 @@ struct ContentView: View {
 
             // Chat interface
             ChatView(viewModel: appState.chatAppState.chatViewModel)
+                .padding(.top, hideTrafficLights ? 0 : 1)
         }
         .frame(minWidth: DesignSystem.Size.minWindowWidth, minHeight: DesignSystem.Size.minWindowHeight)
         .background(DesignSystem.Colors.clear)
         .sheet(isPresented: $appState.showSettings, onDismiss: nil) {
             SettingsView()
                 .background(VisualEffectView(material: .windowBackground, blendingMode: .behindWindow))
+        }
+        .onAppear {
+            // Initial check
+            self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+            // Observe setting changes
+            NotificationCenter.default.addObserver(forName: NSNotification.Name("WindowSettingsChanged"), object: nil, queue: .main) { _ in
+                self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+            }
         }
     }
 

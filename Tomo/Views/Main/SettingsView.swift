@@ -13,10 +13,11 @@ struct SettingsView: View {
     @State private var isApiKeyVisible = false
     @State private var selectedTab = "API"
     @State private var hideInputButtons = false
+    @State private var hideTrafficLightButtons = true
     @Environment(\.colorScheme) private var colorScheme
 
-    private let placeholderBaseURL = APIConfig.defaultBaseURL
-    private let placeholderModel = APIConfig.defaultModel
+    private let placeholderBaseURL = AppConfig.defaultBaseURL
+    private let placeholderModel = AppConfig.defaultModel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -66,6 +67,7 @@ struct SettingsView: View {
                     } else if selectedTab == "UI" {
                         UiSettingsView(
                             hideInputButtons: $hideInputButtons,
+                            hideTrafficLightButtons: $hideTrafficLightButtons,
                             contentPadding: SheetDimensions.contentPadding
                         )
                     } else if selectedTab == "Hotkeys" {
@@ -114,7 +116,7 @@ struct SettingsView: View {
     private func loadSettings() {
         // Load API key
         do {
-            apiKey = try KeychainService.retrieve(key: APIConfig.apiKeyIdentifier)
+            apiKey = try KeychainService.retrieve(key: AppConfig.apiKeyIdentifier)
         } catch KeychainError.itemNotFound {
             // API key not found, which is fine for first-time setup
         } catch {
@@ -122,16 +124,17 @@ struct SettingsView: View {
         }
 
         // Load base URL from UserDefaults
-        baseURL = UserDefaults.standard.string(forKey: APIConfig.baseURLKey) ?? ""
+        baseURL = UserDefaults.standard.string(forKey: AppConfig.baseURLKey) ?? ""
 
         // Load model from UserDefaults
-        model = UserDefaults.standard.string(forKey: APIConfig.modelKey) ?? ""
+        model = UserDefaults.standard.string(forKey: AppConfig.modelKey) ?? ""
 
         // Load system prompt from UserDefaults
-        systemPrompt = UserDefaults.standard.string(forKey: APIConfig.systemPromptKey) ?? ""
+        systemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
 
         // Load UI settings from UserDefaults
         hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
+        hideTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
     }
 
     private func saveSettings() {
@@ -144,7 +147,7 @@ struct SettingsView: View {
         // Save API key if provided
         if !trimmedAPIKey.isEmpty {
             do {
-                try KeychainService.save(key: APIConfig.apiKeyIdentifier, value: trimmedAPIKey)
+                try KeychainService.save(key: AppConfig.apiKeyIdentifier, value: trimmedAPIKey)
                 settingsChanged = true
             } catch {
                 alertMessage = "Failed to save API key: \(error.localizedDescription)"
@@ -158,9 +161,9 @@ struct SettingsView: View {
             // Validate URL format
             if URL(string: trimmedBaseURL) != nil {
                 // Check if it actually changed
-                let currentBaseURL = UserDefaults.standard.string(forKey: APIConfig.baseURLKey) ?? ""
+                let currentBaseURL = UserDefaults.standard.string(forKey: AppConfig.baseURLKey) ?? ""
                 if currentBaseURL != trimmedBaseURL {
-                    UserDefaults.standard.set(trimmedBaseURL, forKey: APIConfig.baseURLKey)
+                    UserDefaults.standard.set(trimmedBaseURL, forKey: AppConfig.baseURLKey)
                     settingsChanged = true
                 }
             } else {
@@ -170,8 +173,8 @@ struct SettingsView: View {
             }
         } else {
             // Remove base URL from UserDefaults if empty string is provided
-            if UserDefaults.standard.string(forKey: APIConfig.baseURLKey) != nil {
-                UserDefaults.standard.removeObject(forKey: APIConfig.baseURLKey)
+            if UserDefaults.standard.string(forKey: AppConfig.baseURLKey) != nil {
+                UserDefaults.standard.removeObject(forKey: AppConfig.baseURLKey)
                 settingsChanged = true
             }
         }
@@ -179,24 +182,24 @@ struct SettingsView: View {
         // Save model if provided
         if !trimmedModel.isEmpty {
             // Check if it actually changed
-            let currentModel = UserDefaults.standard.string(forKey: APIConfig.modelKey) ?? ""
+            let currentModel = UserDefaults.standard.string(forKey: AppConfig.modelKey) ?? ""
             if currentModel != trimmedModel {
-                UserDefaults.standard.set(trimmedModel, forKey: APIConfig.modelKey)
+                UserDefaults.standard.set(trimmedModel, forKey: AppConfig.modelKey)
                 settingsChanged = true
             }
         } else {
             // Remove model from UserDefaults if empty string is provided
-            if UserDefaults.standard.string(forKey: APIConfig.modelKey) != nil {
-                UserDefaults.standard.removeObject(forKey: APIConfig.modelKey)
+            if UserDefaults.standard.string(forKey: AppConfig.modelKey) != nil {
+                UserDefaults.standard.removeObject(forKey: AppConfig.modelKey)
                 settingsChanged = true
             }
         }
 
         // Save system prompt
         // For system prompt, we want to save even if empty (to clear previous prompt)
-        let currentSystemPrompt = UserDefaults.standard.string(forKey: APIConfig.systemPromptKey) ?? ""
+        let currentSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
         if currentSystemPrompt != trimmedSystemPrompt {
-            UserDefaults.standard.set(trimmedSystemPrompt, forKey: APIConfig.systemPromptKey)
+            UserDefaults.standard.set(trimmedSystemPrompt, forKey: AppConfig.systemPromptKey)
             settingsChanged = true
         }
 
@@ -208,6 +211,14 @@ struct SettingsView: View {
 
             // Post a notification for the chat input view to update
             NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+        }
+
+        let currentShowTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+        if currentShowTrafficLightButtons != hideTrafficLightButtons {
+            UserDefaults.standard.set(hideTrafficLightButtons, forKey: AppConfig.hideTrafficLightButtonsKey)
+            settingsChanged = true
+            // Post a notification for the window to update
+            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
         }
 
         // Reload the OpenAI service with the new settings if changed

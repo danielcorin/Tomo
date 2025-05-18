@@ -95,6 +95,7 @@ class AppState: ObservableObject {
         // Set up window notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleWindowSettingsChanged(_:)), name: NSNotification.Name("WindowSettingsChanged"), object: nil)
 
         // Track when application becomes active/inactive to help sync window visibility state
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive(_:)), name: NSApplication.didBecomeActiveNotification, object: nil)
@@ -177,9 +178,9 @@ class AppState: ObservableObject {
             window.level = NSWindow.Level.floating
             window.isMovableByWindowBackground = true
             window.styleMask.insert(.resizable)
-            window.standardWindowButton(.closeButton)?.isHidden = true
-            window.standardWindowButton(.miniaturizeButton)?.isHidden = true
-            window.standardWindowButton(.zoomButton)?.isHidden = true
+
+            // Apply traffic light settings
+            applyTrafficLightButtonSetting(to: window)
 
             // Set min size
             window.minSize = NSSize(width: 280, height: 420)
@@ -192,6 +193,19 @@ class AppState: ObservableObject {
             window.orderOut(nil)
             self.isVisible = false
         }
+    }
+
+    @objc private func handleWindowSettingsChanged(_ notification: Notification) {
+        if let window = mainWindow ?? NSApp.windows.first {
+            applyTrafficLightButtonSetting(to: window)
+        }
+    }
+
+    private func applyTrafficLightButtonSetting(to window: NSWindow) {
+        let hideButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+        window.standardWindowButton(.closeButton)?.isHidden = hideButtons
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = hideButtons
+        window.standardWindowButton(.zoomButton)?.isHidden = hideButtons
     }
 
     @objc private func applicationDidBecomeActive(_ notification: Notification) {

@@ -1,6 +1,6 @@
 import Foundation
 
-struct APIConfig {
+struct AppConfig {
     static let apiKeyIdentifier = "tomo.apikey"
     // Base URL config
     static let baseURLKey = "tomo.baseurl"  // UserDefaults key
@@ -10,4 +10,6 @@ struct APIConfig {
     static let defaultModel = "gpt-4o-mini"
     // System prompt config
     static let systemPromptKey = "tomo.systemprompt"  // UserDefaults key
+    // UI settings
+    static let hideTrafficLightButtonsKey = "tomo.showTrafficLightButtons" // UserDefaults key
 }

@@ -14,7 +14,7 @@ class OpenAIService {
     }
 
     private var openAIService: (any SwiftOpenAI.OpenAIService)?
-    private var currentModel: String = APIConfig.defaultModel
+    private var currentModel: String = AppConfig.defaultModel
 
     private init() {
         loadOpenAIService()
@@ -25,24 +25,24 @@ class OpenAIService {
         let baseURL: String
 
         do {
-            apiKey = try KeychainService.retrieve(key: APIConfig.apiKeyIdentifier)
+            apiKey = try KeychainService.retrieve(key: AppConfig.apiKeyIdentifier)
 
             // Get base URL from UserDefaults, if not found use default
-            if let storedBaseURL = UserDefaults.standard.string(forKey: APIConfig.baseURLKey) {
+            if let storedBaseURL = UserDefaults.standard.string(forKey: AppConfig.baseURLKey) {
                 baseURL = storedBaseURL
             } else {
-                baseURL = APIConfig.defaultBaseURL
+                baseURL = AppConfig.defaultBaseURL
             }
 
             // Get model from UserDefaults, if not found use default
-            if let storedModel = UserDefaults.standard.string(forKey: APIConfig.modelKey) {
+            if let storedModel = UserDefaults.standard.string(forKey: AppConfig.modelKey) {
                 currentModel = storedModel
             } else {
-                currentModel = APIConfig.defaultModel
+                currentModel = AppConfig.defaultModel
             }
 
             // Initialize the service with the retrieved settings
-            if !baseURL.isEmpty && baseURL != APIConfig.defaultBaseURL {
+            if !baseURL.isEmpty && baseURL != AppConfig.defaultBaseURL {
                 // Parse the URL to determine the correct parameters
                 let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
 

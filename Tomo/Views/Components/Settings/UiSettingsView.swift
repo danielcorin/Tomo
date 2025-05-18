@@ -2,6 +2,7 @@ import SwiftUI
 
 struct UiSettingsView: View {
     @Binding var hideInputButtons: Bool
+    @Binding var hideTrafficLightButtons: Bool
     let contentPadding: CGFloat
 
     var body: some View {
@@ -16,6 +17,20 @@ struct UiSettingsView: View {
                         UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
                         // Post notification for immediate UI update
                         NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+                    }
+                )
+            }
+
+            // Window settings
+            FormField(label: "Window", systemImage: "macwindow") {
+                SettingsToggleField(
+                    title: "Hide traffic light buttons",
+                    isOn: $hideTrafficLightButtons,
+                    onChange: { newValue in
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: AppConfig.hideTrafficLightButtonsKey)
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
                     }
                 )
             }
@@ -43,14 +58,22 @@ struct UiSettingsView: View {
         }
 
         var body: some View {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
+            HStack {
                 Toggle(title, isOn: $localIsOn)
-                    .onChange(of: localIsOn) { _, newValue in
-                        // Update the binding and trigger the onChange callback
-                        isOn = newValue
-                        onChange?(newValue)
+                    .onChange(of: localIsOn) { oldVal, newVal in
+                        isOn = newVal // Update the binding
+                        onChange?(newVal) // Call the onChange handler if provided
                     }
-                    .padding(.vertical, DesignSystem.Spacing.base.rawValue)
+                    .labelsHidden()
+                    .toggleStyle(SwitchToggleStyle(tint: DesignSystem.Colors.accent))
+                    .controlSize(.small)
+
+                Text(title)
+                    .font(DesignSystem.Typography.body)
+                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                    .padding(.leading, DesignSystem.Spacing.tiny.rawValue)
+
+                Spacer()
             }
             .padding(DesignSystem.Spacing.medium.rawValue)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,10 +82,9 @@ struct UiSettingsView: View {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
                     .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
             )
-            // Ensure our local state stays in sync if isOn changes from outside
-            .onChange(of: isOn) { _, newValue in
-                if localIsOn != newValue {
-                    localIsOn = newValue
+            .onChange(of: isOn) { oldVal, newVal in
+                if localIsOn != newVal {
+                    localIsOn = newVal
                 }
             }
         }

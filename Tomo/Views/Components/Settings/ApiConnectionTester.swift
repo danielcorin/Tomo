@@ -125,11 +125,11 @@ struct ApiConnectionTester: View {
         apiTestError = ""
 
         // Save the configuration before testing
-        UserDefaults.standard.set(baseURL, forKey: APIConfig.baseURLKey)
-        UserDefaults.standard.set(model, forKey: APIConfig.modelKey)
+        UserDefaults.standard.set(baseURL, forKey: AppConfig.baseURLKey)
+        UserDefaults.standard.set(model, forKey: AppConfig.modelKey)
 
         do {
-            try KeychainService.save(key: APIConfig.apiKeyIdentifier, value: apiKey)
+            try KeychainService.save(key: AppConfig.apiKeyIdentifier, value: apiKey)
 
             // Reset the OpenAIService to use the new configuration
             OpenAIService.shared().reload()
