@@ -83,7 +83,6 @@ class ChatAppState: ObservableObject {
 @MainActor
 class AppState: ObservableObject {
     @Published var showSettings = false
-    @Published var isVisible = true
     @Published var chatAppState = ChatAppState()
 
     private var mainWindow: NSWindow?
@@ -191,7 +190,6 @@ class AppState: ObservableObject {
         if let window = notification.object as? NSWindow {
             // Hide window instead of closing it
             window.orderOut(nil)
-            self.isVisible = false
         }
     }
 
@@ -209,11 +207,6 @@ class AppState: ObservableObject {
     }
 
     @objc private func applicationDidBecomeActive(_ notification: Notification) {
-        // If the app becomes active, check if our window is visible
-        let window = self.mainWindow ?? NSApp.windows.first
-        if window?.isVisible ?? false {
-            self.isVisible = true
-        }
     }
 
     @objc private func applicationDidResignActive(_ notification: Notification) {
@@ -227,20 +220,11 @@ class AppState: ObservableObject {
             guard let self = self else { return }
 
             let window = self.mainWindow ?? NSApp.windows.first
-
-            // Check actual window visibility rather than relying solely on isVisible property
             let windowIsActuallyVisible = window?.isVisible ?? false
 
-            // If this is the first toggle and the window is actually visible
-            // but we think it's not, or vice versa, sync the state
-            if self.isVisible != windowIsActuallyVisible {
-                self.isVisible = windowIsActuallyVisible
-            }
-
-            // Now toggle the visibility state
-            self.isVisible.toggle()
-
-            if self.isVisible {
+            if windowIsActuallyVisible {
+                window?.orderOut(nil)
+            } else {
                 // Activate the app and bring it to the foreground
                 NSApp.activate(ignoringOtherApps: true)
                 window?.makeKeyAndOrderFront(nil)
@@ -250,8 +234,6 @@ class AppState: ObservableObject {
                     window.orderFrontRegardless()
                     NSRunningApplication.current.activate(options: [.activateAllWindows])
                 }
-            } else {
-                window?.orderOut(nil)
             }
         }
     }
@@ -259,13 +241,11 @@ class AppState: ObservableObject {
     func makeVisible() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            let window = self.mainWindow ?? NSApp.windows.first
+            let windowIsActuallyVisible = window?.isVisible ?? false
 
             // Only proceed if the app is not already visible
-            if !self.isVisible {
-                self.isVisible = true
-
-                let window = self.mainWindow ?? NSApp.windows.first
-
+            if !windowIsActuallyVisible {
                 // Activate the app and bring it to the foreground
                 NSApp.activate(ignoringOtherApps: true)
                 window?.makeKeyAndOrderFront(nil)
