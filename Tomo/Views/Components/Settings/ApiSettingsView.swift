@@ -5,6 +5,7 @@ import SwiftOpenAI
 private let openAIBaseURL = "https://api.openai.com/v1"
 private let anthropicBaseURL = "https://api.anthropic.com/v1"
 private let openRouterBaseURL = "https://openrouter.ai/api/v1/"
+private let ollamaBaseURL = "http://localhost:11434/v1"
 
 struct ApiSettingsView: View {
     @Binding var apiKey: String
@@ -18,13 +19,15 @@ struct ApiSettingsView: View {
     let predefinedBaseURLs = [
         "OpenAI": openAIBaseURL,
         "Anthropic": anthropicBaseURL,
-        "OpenRouter": openRouterBaseURL
+        "OpenRouter": openRouterBaseURL,
+        "Ollama": ollamaBaseURL
     ]
 
     let defaultModels = [
         openAIBaseURL: "gpt-4o-mini",
         anthropicBaseURL: "claude-3-5-haiku-latest",
-        openRouterBaseURL: "google/gemma-3-27b-it:free"
+        openRouterBaseURL: "google/gemma-3-27b-it:free",
+        ollamaBaseURL: "gemma3"
     ]
 
     let modelListUrls = [
