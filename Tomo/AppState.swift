@@ -225,7 +225,8 @@ class AppState: ObservableObject {
             let windowIsActuallyVisible = window?.isVisible ?? false
 
             if windowIsActuallyVisible {
-                window?.orderOut(nil)
+                // Hide the application, similar to Command+H
+                NSApp.hide(nil)
             } else {
                 // Activate the app and bring it to the foreground
                 NSApp.activate(ignoringOtherApps: true)
