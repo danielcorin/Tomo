@@ -39,6 +39,7 @@ struct SettingsView: View {
     @State private var isApiKeyVisible = false
     @State private var hideInputButtons = false
     @State private var hideTrafficLightButtons = true
+    @State private var enableWindowHover = false
     @State private var selectedTab: String = "API"
     @Environment(\.colorScheme) private var colorScheme
 
@@ -62,6 +63,17 @@ struct SettingsView: View {
                 }
                 .tag("API")
 
+                UiSettingsView(
+                    hideInputButtons: $hideInputButtons,
+                    hideTrafficLightButtons: $hideTrafficLightButtons,
+                    enableWindowHover: $enableWindowHover,
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("UI", systemImage: "slider.horizontal.3")
+                }
+                .tag("UI")
+
                 SystemPromptSettingsView(
                     systemPrompt: $systemPrompt,
                     contentPadding: SheetDimensions.contentPadding
@@ -70,16 +82,6 @@ struct SettingsView: View {
                     Label("System", systemImage: "text.bubble")
                 }
                 .tag("System")
-
-                UiSettingsView(
-                    hideInputButtons: $hideInputButtons,
-                    hideTrafficLightButtons: $hideTrafficLightButtons,
-                    contentPadding: SheetDimensions.contentPadding
-                )
-                .tabItem {
-                    Label("UI", systemImage: "slider.horizontal.3")
-                }
-                .tag("UI")
 
                 HotkeysSettingsView(
                     contentPadding: SheetDimensions.contentPadding
@@ -138,6 +140,7 @@ struct SettingsView: View {
         // Load UI settings from UserDefaults
         hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
         hideTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+        enableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
     }
 
     private func saveSettings() {
@@ -219,6 +222,14 @@ struct SettingsView: View {
         let currentShowTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
         if currentShowTrafficLightButtons != hideTrafficLightButtons {
             UserDefaults.standard.set(hideTrafficLightButtons, forKey: AppConfig.hideTrafficLightButtonsKey)
+            settingsChanged = true
+            // Post a notification for the window to update
+            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+        }
+
+        let currentEnableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
+        if currentEnableWindowHover != enableWindowHover {
+            UserDefaults.standard.set(enableWindowHover, forKey: AppConfig.enableWindowHoverKey)
             settingsChanged = true
             // Post a notification for the window to update
             NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)

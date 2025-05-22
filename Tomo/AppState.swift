@@ -169,7 +169,7 @@ class AppState: ObservableObject {
             // Store reference to the main window
             mainWindow = window
 
-        if window.title == "Tomo" {
+            if window.title == "Tomo" {
                 // Configure window appearance
                 window.titlebarAppearsTransparent = true
                 window.titleVisibility = .hidden
@@ -181,6 +181,7 @@ class AppState: ObservableObject {
                 window.styleMask.insert(.resizable)
                 // Apply traffic light settings only for Tomo window
                 applyTrafficLightButtonSetting(to: window)
+                applyWindowHoverSetting(to: window)
             }
 
             // Set min size
@@ -198,6 +199,7 @@ class AppState: ObservableObject {
     @objc private func handleWindowSettingsChanged(_ notification: Notification) {
         for window in NSApp.windows where window.title == "Tomo" {
             applyTrafficLightButtonSetting(to: window)
+            applyWindowHoverSetting(to: window)
         }
     }
 
@@ -206,6 +208,15 @@ class AppState: ObservableObject {
         window.standardWindowButton(.closeButton)?.isHidden = hideButtons
         window.standardWindowButton(.miniaturizeButton)?.isHidden = hideButtons
         window.standardWindowButton(.zoomButton)?.isHidden = hideButtons
+    }
+
+    internal func applyWindowHoverSetting(to window: NSWindow) {
+        let enableHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
+        if enableHover {
+            window.level = NSWindow.Level.floating
+        } else {
+            window.level = NSWindow.Level.normal
+        }
     }
 
     @objc private func applicationDidBecomeActive(_ notification: Notification) {
@@ -217,26 +228,54 @@ class AppState: ObservableObject {
         // The visibility toggle logic handles this better
     }
 
+    @MainActor
+    private func getTomoWindow() -> NSWindow? {
+        if let mainWindow = self.mainWindow, mainWindow.title == "Tomo" {
+            return mainWindow
+        }
+        return NSApp.windows.first { $0.title == "Tomo" }
+    }
+
+    @MainActor
+    private func showAndFocusTomoWindow() {
+        // Always activate the application
+        NSApp.activate(ignoringOtherApps: true)
+        // It's good practice to ensure the current application is activated at the OS level
+        NSRunningApplication.current.activate(options: [.activateAllWindows])
+
+        if let specificWindow = getTomoWindow() {
+            specificWindow.makeKeyAndOrderFront(nil) // Makes the window the main window for the app and orders it front
+            specificWindow.orderFrontRegardless()    // Ensures it's front even if other app windows are in front
+
+            if specificWindow.isMiniaturized {
+                specificWindow.deminiaturize(nil)
+            }
+        }
+        // If windowToShow is nil, the app is activated, but no specific window actions occur beyond activation.
+
+        NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+    }
+
     func toggleVisibility() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
 
-            let window = self.mainWindow ?? NSApp.windows.first
-            let windowIsActuallyVisible = window?.isVisible ?? false
+            if NSApp.isActive {
+                // App is active
+                let tomoWindow = self.getTomoWindow()
 
-            if windowIsActuallyVisible {
-                // Hide the application, similar to Command+H
-                NSApp.hide(nil)
-            } else {
-                // Activate the app and bring it to the foreground
-                NSApp.activate(ignoringOtherApps: true)
-                window?.makeKeyAndOrderFront(nil)
-
-                // Ensure app is frontmost
-                if let window = window {
-                    window.orderFrontRegardless()
-                    NSRunningApplication.current.activate(options: [.activateAllWindows])
+                // If Tomo window exists and is visible on screen
+                if let currentTomoWindow = tomoWindow, currentTomoWindow.isVisible {
+                    // App is active and its main window is visible, so hide the app
+                    NSApp.hide(nil)
+                } else {
+                    // App is active, but Tomo window is not visible (minimized, hidden, or doesn't exist yet)
+                    // So, show and focus it (or just activate app if no Tomo window).
+                    self.showAndFocusTomoWindow()
                 }
+            } else {
+                // App is not active, so activate it and show/focus the Tomo window
+                self.showAndFocusTomoWindow()
             }
         }
     }

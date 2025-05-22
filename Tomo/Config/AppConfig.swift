@@ -12,4 +12,5 @@ struct AppConfig {
     static let systemPromptKey = "tomo.systemprompt"  // UserDefaults key
     // UI settings
     static let hideTrafficLightButtonsKey = "tomo.showTrafficLightButtons" // UserDefaults key
+    static let enableWindowHoverKey = "tomo.enableWindowHover" // UserDefaults key
 }

@@ -3,6 +3,7 @@ import SwiftUI
 struct UiSettingsView: View {
     @Binding var hideInputButtons: Bool
     @Binding var hideTrafficLightButtons: Bool
+    @Binding var enableWindowHover: Bool
     let contentPadding: CGFloat
 
     var body: some View {
@@ -29,6 +30,16 @@ struct UiSettingsView: View {
                     onChange: { newValue in
                         // Update UserDefaults immediately
                         UserDefaults.standard.set(newValue, forKey: AppConfig.hideTrafficLightButtonsKey)
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+                    }
+                )
+                SettingsToggleField(
+                    title: "Enable window hover",
+                    isOn: $enableWindowHover,
+                    onChange: { newValue in
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: AppConfig.enableWindowHoverKey)
                         // Post notification for immediate UI update
                         NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
                     }
