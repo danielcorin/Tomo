@@ -10,7 +10,6 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var isDragging = false
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
 
     var body: some View {
@@ -25,10 +24,6 @@ struct ContentView: View {
         }
         .frame(minWidth: DesignSystem.Size.minWindowWidth, minHeight: DesignSystem.Size.minWindowHeight)
         .background(DesignSystem.Colors.clear)
-        .sheet(isPresented: $appState.showSettings, onDismiss: nil) {
-            SettingsView()
-                .background(VisualEffectView(material: .windowBackground, blendingMode: .behindWindow))
-        }
         .onAppear {
             // Initial check
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true

@@ -1,6 +1,32 @@
 import SwiftUI
 import KeyboardShortcuts
 
+// Allow dragging the window from anywhere
+struct DraggableView: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        return DraggingNSView()
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private class DraggingNSView: NSView {
+        var mouseDownLocation: NSPoint?
+
+        override func mouseDown(with event: NSEvent) {
+            mouseDownLocation = event.locationInWindow
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let mouseDownLocation = mouseDownLocation, let window = window else { return }
+
+            let newOrigin = NSPoint(
+                x: window.frame.origin.x + (event.locationInWindow.x - mouseDownLocation.x),
+                y: window.frame.origin.y + (event.locationInWindow.y - mouseDownLocation.y)
+            )
+            window.setFrameOrigin(newOrigin)
+        }
+    }
+}
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
@@ -11,102 +37,79 @@ struct SettingsView: View {
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var isApiKeyVisible = false
-    @State private var selectedTab = "API"
     @State private var hideInputButtons = false
     @State private var hideTrafficLightButtons = true
+    @State private var selectedTab: String = "API"
     @Environment(\.colorScheme) private var colorScheme
 
     private let placeholderBaseURL = AppConfig.defaultBaseURL
     private let placeholderModel = AppConfig.defaultModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            SheetHeaderView(
-                title: "Settings",
-                contentPadding: SheetDimensions.contentPadding,
-                onClose: { appState.showSettings = false }
-            )
-
-            // Divider
-            Divider()
-
-            // Tab Selection
-            TabSelectionView(
-                selectedTab: $selectedTab,
-                contentPadding: SheetDimensions.contentPadding,
-                tabs: [
-                    .init(id: "API", title: "API", systemImage: "network"),
-                    .init(id: "Hotkeys", title: "Hotkeys", systemImage: "keyboard"),
-                    .init(id: "System", title: "System", systemImage: "text.bubble"),
-                    .init(id: "UI", title: "UI", systemImage: "slider.horizontal.3"),
-                    .init(id: "Accessibility", title: "Accessibility", systemImage: "hand.raised.fill")
-                ]
-            )
-
-            Divider()
-
-            // Form content
-            ScrollView {
-                VStack {
-                    if selectedTab == "API" {
-                        ApiSettingsView(
-                            apiKey: $apiKey,
-                            baseURL: $baseURL,
-                            model: $model,
-                            isApiKeyVisible: $isApiKeyVisible,
-                            contentPadding: SheetDimensions.contentPadding,
-                            placeholderBaseURL: placeholderBaseURL,
-                            placeholderModel: placeholderModel
-                        )
-                    } else if selectedTab == "System" {
-                        SystemPromptSettingsView(
-                            systemPrompt: $systemPrompt,
-                            contentPadding: SheetDimensions.contentPadding
-                        )
-                    } else if selectedTab == "UI" {
-                        UiSettingsView(
-                            hideInputButtons: $hideInputButtons,
-                            hideTrafficLightButtons: $hideTrafficLightButtons,
-                            contentPadding: SheetDimensions.contentPadding
-                        )
-                    } else if selectedTab == "Hotkeys" {
-                        HotkeysSettingsView(
-                            contentPadding: SheetDimensions.contentPadding
-                        )
-                    } else if selectedTab == "Accessibility" {
-                        AccessibilitySettingsView(
-                            contentPadding: SheetDimensions.contentPadding,
-                            isTabSelected: .init(get: { selectedTab == "Accessibility" }, set: { _ in })
-                        )
-                    }
+        VStack {
+            TabView(selection: $selectedTab) {
+                ApiSettingsView(
+                    apiKey: $apiKey,
+                    baseURL: $baseURL,
+                    model: $model,
+                    isApiKeyVisible: $isApiKeyVisible,
+                    contentPadding: SheetDimensions.contentPadding,
+                    placeholderBaseURL: placeholderBaseURL,
+                    placeholderModel: placeholderModel
+                )
+                .tabItem {
+                    Label("API", systemImage: "network")
                 }
-                .frame(width: SheetDimensions.width - (SheetDimensions.contentPadding * 2))
-                .padding(.vertical, DesignSystem.Spacing.small.rawValue)
-            }
-            .frame(maxWidth: .infinity)
+                .tag("API")
 
-            Divider()
-
-            // Footer with save button
-            HStack {
-                Spacer()
-
-                Button("Save") {
-                    saveSettings()
+                SystemPromptSettingsView(
+                    systemPrompt: $systemPrompt,
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("System", systemImage: "text.bubble")
                 }
-                .keyboardShortcut(.return, modifiers: [])
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
+                .tag("System")
+
+                UiSettingsView(
+                    hideInputButtons: $hideInputButtons,
+                    hideTrafficLightButtons: $hideTrafficLightButtons,
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("UI", systemImage: "slider.horizontal.3")
+                }
+                .tag("UI")
+
+                HotkeysSettingsView(
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("Hotkeys", systemImage: "keyboard")
+                }
+                .tag("Hotkeys")
+
+                AccessibilitySettingsView(
+                    contentPadding: SheetDimensions.contentPadding,
+                    isTabSelected: .constant(true)
+                )
+                .tabItem {
+                    Label("Accessibility", systemImage: "hand.raised.fill")
+                }
+                .tag("Accessibility")
             }
-            .padding(.horizontal, SheetDimensions.contentPadding)
-            .padding(.vertical, DesignSystem.Spacing.standard.rawValue)
+
+            Spacer()
         }
-        .frame(width: SheetDimensions.width, height: SheetDimensions.height, alignment: .top)
-        .background(DesignSystem.Colors.background.opacity(DesignSystem.Opacity.ultraLight))
-        .cornerRadius(DesignSystem.Radius.medium)
+        .padding()
+        .frame(minWidth: 380, idealWidth: 400, maxWidth: 450, minHeight: 450, idealHeight: 500, maxHeight: 500)
+        .background(DraggableView().allowsHitTesting(true))
+        .background(Color(.windowBackgroundColor))
         .onAppear {
             loadSettings()
+        }
+        .onDisappear {
+            saveSettings()
         }
         .alert(alertMessage, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
@@ -225,8 +228,5 @@ struct SettingsView: View {
         if settingsChanged {
             OpenAIService.shared().reload()
         }
-
-        // Close settings after saving
-        appState.showSettings = false
     }
 }

@@ -84,7 +84,6 @@ class ChatAppState: ObservableObject {
 class AppState: ObservableObject {
     static let shared = AppState()
 
-    @Published var showSettings = false
     @Published var chatAppState = ChatAppState()
 
     private var mainWindow: NSWindow?
@@ -170,18 +169,19 @@ class AppState: ObservableObject {
             // Store reference to the main window
             mainWindow = window
 
-            // Configure window appearance
-            window.titlebarAppearsTransparent = true
-            window.titleVisibility = .hidden
-            window.backgroundColor = .clear
-            window.isOpaque = false
-            window.hasShadow = true
-            window.level = NSWindow.Level.floating
-            window.isMovableByWindowBackground = true
-            window.styleMask.insert(.resizable)
-
-            // Apply traffic light settings
-            applyTrafficLightButtonSetting(to: window)
+        if window.title == "Tomo" {
+                // Configure window appearance
+                window.titlebarAppearsTransparent = true
+                window.titleVisibility = .hidden
+                window.backgroundColor = .clear
+                window.isOpaque = false
+                window.hasShadow = true
+                window.level = NSWindow.Level.floating
+                window.isMovableByWindowBackground = true
+                window.styleMask.insert(.resizable)
+                // Apply traffic light settings only for Tomo window
+                applyTrafficLightButtonSetting(to: window)
+            }
 
             // Set min size
             window.minSize = NSSize(width: 280, height: 420)
@@ -196,12 +196,12 @@ class AppState: ObservableObject {
     }
 
     @objc private func handleWindowSettingsChanged(_ notification: Notification) {
-        if let window = mainWindow ?? NSApp.windows.first {
+        for window in NSApp.windows where window.title == "Tomo" {
             applyTrafficLightButtonSetting(to: window)
         }
     }
 
-    private func applyTrafficLightButtonSetting(to window: NSWindow) {
+    internal func applyTrafficLightButtonSetting(to window: NSWindow) {
         let hideButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
         window.standardWindowButton(.closeButton)?.isHidden = hideButtons
         window.standardWindowButton(.miniaturizeButton)?.isHidden = hideButtons

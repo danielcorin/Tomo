@@ -52,15 +52,6 @@ struct TomoApp: App {
                 .keyboardShortcut(".", modifiers: .command)
             }
 
-            // Add File menu commands
-            CommandGroup(replacing: .appInfo) {
-                Button("Settings") {
-                    toggleSettings()
-                }
-                .keyboardShortcut(",", modifiers: .command)
-            }
-
-
             // Add a keyboard shortcut to focus on the text editor
             CommandGroup(after: .windowSize) {
                 Button("Focus Text Input") {
@@ -69,12 +60,9 @@ struct TomoApp: App {
                 .keyboardShortcut("l", modifiers: .command)
             }
         }
-    }
-
-    // Helper functions for commands
-    private func toggleSettings() {
-        DispatchQueue.main.async {
-            appState.showSettings.toggle()
+        Settings {
+            SettingsView()
+                .environmentObject(appState)
         }
     }
 
