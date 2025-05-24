@@ -85,6 +85,7 @@ class AppState: ObservableObject {
     static let shared = AppState()
 
     @Published var chatAppState = ChatAppState()
+    @Published var desiredSettingsTab: String = UserDefaults.standard.string(forKey: AppConfig.lastSelectedSettingsTabKey) ?? "Providers"
 
     private var mainWindow: NSWindow?
 
@@ -311,5 +312,9 @@ class AppState: ObservableObject {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    func openSettingsTab(_ tab: String) {
+        desiredSettingsTab = tab
     }
 }

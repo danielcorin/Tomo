@@ -13,6 +13,7 @@ struct InputTextEditorView: View {
     @FocusState.Binding var isFocused: Bool
     @Binding var isDropTargeted: Bool
     var isProcessing: Bool
+    var isDisabled: Bool = false
     var onSend: () -> Void
     var onDrop: ([NSItemProvider]) -> Bool
     var trailingPadding: CGFloat
@@ -22,7 +23,7 @@ struct InputTextEditorView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
-                Text(placeholder)
+                Text(isDisabled ? "Configure a provider to start chatting" : placeholder)
                     .foregroundColor(DesignSystem.Colors.textTertiary)
                     .font(DesignSystem.Typography.body)
                     .paddingVertical(DesignSystem.Spacing.base)
@@ -44,19 +45,22 @@ struct InputTextEditorView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .scrollIndicators(.hidden)
                 .focused($isFocused)
+                .disabled(isDisabled)
                 .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
-                    return onDrop(providers)
+                    return isDisabled ? false : onDrop(providers)
                 }
                 .onKeyPress(keys: [.return], action: { press in
+                    if isDisabled {
+                        return .handled
+                    }
+
                     if press.modifiers.contains(.shift) {
-                        // Allow default behavior (new line) for Shift+Enter
                         return .ignored
                     } else {
-                        // Handle Enter press (send message)
                         if (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasImages) && !isProcessing {
                             onSend()
                         }
-                        return .handled // Prevent adding a new line
+                        return .handled
                     }
                 })
         }

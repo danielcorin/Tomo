@@ -15,10 +15,17 @@ struct ChatInputView: View {
     @State private var isDropTargeted = false
     @State private var hideInputButtons = false
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var providerManager: ProviderConfigurationManager
     private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "ChatInputView")
 
     // Constants
     private let buttonsContainerWidth: CGFloat = 56
+
+    // Computed placeholder text that includes the model name
+    private var placeholderText: String {
+        let modelName = viewModel.selectedModelName
+        return modelName.isEmpty ? "Type a message..." : "Type a message to \(modelName)..."
+    }
 
     init(viewModel: ChatViewModel) {
         self.viewModel = viewModel
@@ -43,10 +50,12 @@ struct ChatInputView: View {
                         isFocused: $isFocused,
                         isDropTargeted: $isDropTargeted,
                         isProcessing: viewModel.isProcessing,
+                        isDisabled: providerManager.providers.isEmpty,
                         onSend: sendMessage,
                         onDrop: handleDrop,
                         trailingPadding: DesignSystem.Spacing.base.rawValue,
-                        hasImages: !viewModel.selectedImages.isEmpty
+                        hasImages: !viewModel.selectedImages.isEmpty,
+                        placeholder: placeholderText
                     )
                 }
                 .background(.ultraThinMaterial)
@@ -67,10 +76,12 @@ struct ChatInputView: View {
                         isFocused: $isFocused,
                         isDropTargeted: $isDropTargeted,
                         isProcessing: viewModel.isProcessing,
+                        isDisabled: providerManager.providers.isEmpty,
                         onSend: sendMessage,
                         onDrop: handleDrop,
                         trailingPadding: buttonsContainerWidth,
-                        hasImages: !viewModel.selectedImages.isEmpty
+                        hasImages: !viewModel.selectedImages.isEmpty,
+                        placeholder: placeholderText
                     )
 
                     // Buttons container - align bottom
@@ -84,6 +95,7 @@ struct ChatInputView: View {
                         SendButtonView(
                             isProcessing: viewModel.isProcessing,
                             isInputEmpty: viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewModel.selectedImages.isEmpty,
+                            isDisabled: providerManager.providers.isEmpty,
                             onSend: sendMessage,
                             onStop: stopResponse
                         )
@@ -130,6 +142,9 @@ struct ChatInputView: View {
     }
 
     private func sendMessage() {
+        guard !providerManager.providers.isEmpty else {
+            return
+        }
         viewModel.sendMessage()
     }
 
@@ -141,5 +156,6 @@ struct ChatInputView: View {
 #Preview {
     ChatInputView(viewModel: ChatViewModel())
         .environmentObject(AppState.shared)
+        .environmentObject(ProviderConfigurationManager.shared)
         .padding(DesignSystem.Spacing.medium)
 }

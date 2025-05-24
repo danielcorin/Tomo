@@ -13,4 +13,6 @@ struct AppConfig {
     // UI settings
     static let hideTrafficLightButtonsKey = "tomo.showTrafficLightButtons" // UserDefaults key
     static let enableWindowHoverKey = "tomo.enableWindowHover" // UserDefaults key
+    // Settings tab persistence
+    static let lastSelectedSettingsTabKey = "tomo.lastSelectedSettingsTab" // UserDefaults key
 }

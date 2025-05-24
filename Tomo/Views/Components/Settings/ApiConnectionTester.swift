@@ -17,16 +17,17 @@ struct ApiConnectionTester: View {
     }
 
     var body: some View {
-        VStack(spacing: DesignSystem.Spacing.medium.rawValue) {
-            // Test API Connection Button
+        VStack(spacing: DesignSystem.Spacing.small.value) {
+            // Compact Test API Connection Button
             Button(action: {
                 Task {
                     await testApiConnection()
                 }
             }) {
-                HStack {
+                HStack(spacing: DesignSystem.Spacing.small.value) {
                     Text("Test Connection")
-                        .fontWeight(.regular)
+                        .font(.caption)
+                        .fontWeight(.medium)
 
                     Spacer()
 
@@ -34,85 +35,85 @@ struct ApiConnectionTester: View {
                     ZStack {
                         if isTestingApi {
                             ProgressView()
-                                .controlSize(.small)
+                                .controlSize(.mini)
                         } else {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 14))
+                            SystemImage(
+                                "arrow.clockwise",
+                                size: DesignSystem.Size.iconSmall,
+                                color: DesignSystem.Colors.textSecondary
+                            )
                         }
                     }
-                    .frame(width: 20, height: 20)
+                    .frame(width: 12, height: 12)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, DesignSystem.Spacing.medium.rawValue)
-                .padding(.vertical, DesignSystem.Spacing.base.rawValue)
+                .padding(.horizontal, DesignSystem.Spacing.small.value)
+                .padding(.vertical, DesignSystem.Spacing.xs.value)
                 .background(
-                    RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                        .fill(Color.gray.opacity(0.15))
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
+                        .fill(Color.gray.opacity(0.1))
                         .overlay(
-                            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
+                                .stroke(Color.gray.opacity(0.15), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                         )
                 )
-                .foregroundColor(DesignSystem.Colors.textPrimary)
+                .foregroundColor(DesignSystem.Colors.textSecondary)
             }
             .buttonStyle(PlainButtonStyle())
             .disabled(isTestingApi || apiKey.isEmpty || model.isEmpty || baseURL.isEmpty)
 
-            // Display test result if available
+            // Compact status display
             if apiTestStatus != .none {
-                HStack(alignment: .center, spacing: DesignSystem.Spacing.small.rawValue) {
-                    // Status icon with consistent size
-                    ZStack {
-                        Circle()
-                            .fill(apiTestStatus == .success ? Color.green.opacity(0.2) : Color.red.opacity(0.2))
-                            .frame(width: 28, height: 28)
+                HStack(spacing: DesignSystem.Spacing.xs.value) {
+                    SystemImage(
+                        apiTestStatus == .success ? "checkmark.circle.fill" : "xmark.circle.fill",
+                        size: DesignSystem.Size.iconSmall,
+                        color: apiTestStatus == .success ? DesignSystem.Colors.success : DesignSystem.Colors.error
+                    )
 
-                        Image(systemName: apiTestStatus == .success ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(apiTestStatus == .success ? .green : .red)
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(apiTestStatus == .success ? "Connection successful" : "Connection failed")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(apiTestStatus == .success ? "Connected" : "Failed")
+                            .font(.caption2)
                             .fontWeight(.medium)
+                            .foregroundColor(apiTestStatus == .success ? DesignSystem.Colors.success : DesignSystem.Colors.error)
 
                         if apiTestStatus == .failure && !apiTestError.isEmpty {
                             Text(apiTestError)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.leading)
+                                .font(.caption2)
+                                .foregroundColor(DesignSystem.Colors.textSecondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
                         }
                     }
 
                     Spacer()
 
-                    // Dismiss button
+                    // Compact dismiss button
                     Button(action: {
                         apiTestStatus = .none
                         apiTestError = ""
                     }) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(.secondary)
-                            .padding(6)
-                            .background(Circle().fill(Color.gray.opacity(0.1)))
+                        SystemImage(
+                            "xmark",
+                            size: DesignSystem.Size.iconTiny,
+                            color: DesignSystem.Colors.textSecondary
+                        )
                     }
                     .buttonStyle(PlainButtonStyle())
                     .modifier(HoverEffectModifier())
                 }
-                .padding(.vertical, DesignSystem.Spacing.small.rawValue)
-                .padding(.horizontal, DesignSystem.Spacing.medium.rawValue)
+                .padding(.horizontal, DesignSystem.Spacing.small.value)
+                .padding(.vertical, DesignSystem.Spacing.xs.value)
                 .background(
-                    RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
                         .fill(apiTestStatus == .success
-                              ? Color.green.opacity(0.1)
-                              : Color.red.opacity(0.1))
+                              ? DesignSystem.Colors.success.opacity(0.1)
+                              : DesignSystem.Colors.error.opacity(0.1))
                         .overlay(
-                            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                            RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
                                 .stroke(apiTestStatus == .success
-                                        ? Color.green.opacity(0.2)
-                                        : Color.red.opacity(0.2),
-                                        lineWidth: 1)
+                                        ? DesignSystem.Colors.success.opacity(0.2)
+                                        : DesignSystem.Colors.error.opacity(0.2),
+                                        lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                         )
                 )
             }

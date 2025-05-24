@@ -30,38 +30,25 @@ struct DraggableView: NSViewRepresentable {
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var apiKey: String = ""
-    @State private var baseURL: String = ""
-    @State private var model: String = ""
     @State private var systemPrompt: String = ""
     @State private var showAlert = false
     @State private var alertMessage = ""
-    @State private var isApiKeyVisible = false
     @State private var hideInputButtons = false
     @State private var hideTrafficLightButtons = true
     @State private var enableWindowHover = false
     @State private var selectedTab: String = "API"
     @Environment(\.colorScheme) private var colorScheme
 
-    private let placeholderBaseURL = AppConfig.defaultBaseURL
-    private let placeholderModel = AppConfig.defaultModel
-
     var body: some View {
         VStack {
             TabView(selection: $selectedTab) {
-                ApiSettingsView(
-                    apiKey: $apiKey,
-                    baseURL: $baseURL,
-                    model: $model,
-                    isApiKeyVisible: $isApiKeyVisible,
-                    contentPadding: SheetDimensions.contentPadding,
-                    placeholderBaseURL: placeholderBaseURL,
-                    placeholderModel: placeholderModel
+                ProviderConfigurationView(
+                    contentPadding: SheetDimensions.contentPadding
                 )
                 .tabItem {
-                    Label("API", systemImage: "network")
+                    Label("Providers", systemImage: "server.rack")
                 }
-                .tag("API")
+                .tag("Providers")
 
                 UiSettingsView(
                     hideInputButtons: $hideInputButtons,
@@ -109,9 +96,24 @@ struct SettingsView: View {
         .background(Color(.windowBackgroundColor))
         .onAppear {
             loadSettings()
+            // Always prioritize the desired tab (handles "Open Provider Settings" case)
+            selectedTab = appState.desiredSettingsTab
         }
         .onDisappear {
             saveSettings()
+            // Save the selected tab to UserDefaults for persistence
+            UserDefaults.standard.set(selectedTab, forKey: AppConfig.lastSelectedSettingsTabKey)
+        }
+        .onChange(of: selectedTab) { _, newTab in
+            // Save immediately when tab changes
+            UserDefaults.standard.set(newTab, forKey: AppConfig.lastSelectedSettingsTabKey)
+            // Update desired tab to match current selection for next time settings open
+            if appState.desiredSettingsTab != newTab {
+                appState.desiredSettingsTab = newTab
+            }
+        }
+        .onChange(of: appState.desiredSettingsTab) { _, newTab in
+            selectedTab = newTab
         }
         .alert(alertMessage, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
@@ -119,21 +121,6 @@ struct SettingsView: View {
     }
 
     private func loadSettings() {
-        // Load API key
-        do {
-            apiKey = try KeychainService.retrieve(key: AppConfig.apiKeyIdentifier)
-        } catch KeychainError.itemNotFound {
-            // API key not found, which is fine for first-time setup
-        } catch {
-            print("Failed to load API key: \(error.localizedDescription)")
-        }
-
-        // Load base URL from UserDefaults
-        baseURL = UserDefaults.standard.string(forKey: AppConfig.baseURLKey) ?? ""
-
-        // Load model from UserDefaults
-        model = UserDefaults.standard.string(forKey: AppConfig.modelKey) ?? ""
-
         // Load system prompt from UserDefaults
         systemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
 
@@ -144,76 +131,19 @@ struct SettingsView: View {
     }
 
     private func saveSettings() {
-        let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedBaseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedSystemPrompt = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        var settingsChanged = false
-
-        // Save API key if provided
-        if !trimmedAPIKey.isEmpty {
-            do {
-                try KeychainService.save(key: AppConfig.apiKeyIdentifier, value: trimmedAPIKey)
-                settingsChanged = true
-            } catch {
-                alertMessage = "Failed to save API key: \(error.localizedDescription)"
-                showAlert = true
-                return
-            }
-        }
-
-        // Save base URL if provided
-        if !trimmedBaseURL.isEmpty {
-            // Validate URL format
-            if URL(string: trimmedBaseURL) != nil {
-                // Check if it actually changed
-                let currentBaseURL = UserDefaults.standard.string(forKey: AppConfig.baseURLKey) ?? ""
-                if currentBaseURL != trimmedBaseURL {
-                    UserDefaults.standard.set(trimmedBaseURL, forKey: AppConfig.baseURLKey)
-                    settingsChanged = true
-                }
-            } else {
-                alertMessage = "Invalid URL format"
-                showAlert = true
-                return
-            }
-        } else {
-            // Remove base URL from UserDefaults if empty string is provided
-            if UserDefaults.standard.string(forKey: AppConfig.baseURLKey) != nil {
-                UserDefaults.standard.removeObject(forKey: AppConfig.baseURLKey)
-                settingsChanged = true
-            }
-        }
-
-        // Save model if provided
-        if !trimmedModel.isEmpty {
-            // Check if it actually changed
-            let currentModel = UserDefaults.standard.string(forKey: AppConfig.modelKey) ?? ""
-            if currentModel != trimmedModel {
-                UserDefaults.standard.set(trimmedModel, forKey: AppConfig.modelKey)
-                settingsChanged = true
-            }
-        } else {
-            // Remove model from UserDefaults if empty string is provided
-            if UserDefaults.standard.string(forKey: AppConfig.modelKey) != nil {
-                UserDefaults.standard.removeObject(forKey: AppConfig.modelKey)
-                settingsChanged = true
-            }
-        }
 
         // Save system prompt
         // For system prompt, we want to save even if empty (to clear previous prompt)
         let currentSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
         if currentSystemPrompt != trimmedSystemPrompt {
             UserDefaults.standard.set(trimmedSystemPrompt, forKey: AppConfig.systemPromptKey)
-            settingsChanged = true
         }
 
         // Save UI settings
         let currentHideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
         if currentHideInputButtons != hideInputButtons {
             UserDefaults.standard.set(hideInputButtons, forKey: "hideInputButtons")
-            settingsChanged = true
 
             // Post a notification for the chat input view to update
             NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
@@ -222,7 +152,6 @@ struct SettingsView: View {
         let currentShowTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
         if currentShowTrafficLightButtons != hideTrafficLightButtons {
             UserDefaults.standard.set(hideTrafficLightButtons, forKey: AppConfig.hideTrafficLightButtonsKey)
-            settingsChanged = true
             // Post a notification for the window to update
             NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
         }
@@ -230,14 +159,11 @@ struct SettingsView: View {
         let currentEnableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
         if currentEnableWindowHover != enableWindowHover {
             UserDefaults.standard.set(enableWindowHover, forKey: AppConfig.enableWindowHoverKey)
-            settingsChanged = true
             // Post a notification for the window to update
             NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
         }
 
-        // Reload the OpenAI service with the new settings if changed
-        if settingsChanged {
-            OpenAIService.shared().reload()
-        }
+        // Provider configuration is now handled by ProviderConfigurationManager
+        // OpenAI service reload is handled automatically when providers change
     }
 }

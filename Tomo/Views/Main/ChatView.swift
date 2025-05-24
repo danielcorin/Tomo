@@ -11,7 +11,9 @@ struct ChatView: View {
     @ObservedObject var viewModel: ChatViewModel
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @State private var lastMessageId: UUID?
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         ZStack {
@@ -28,21 +30,47 @@ struct ChatView: View {
                             VStack(spacing: DesignSystem.Spacing.large.rawValue) {
                                 Spacer()
 
-                                Image(systemName: "bubble.left.and.bubble.right")
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fit)
-                                    .frame(width: 80, height: 80)
-                                    .foregroundColor(DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.medium))
+                                if providerManager.providers.isEmpty {
+                                    Image(systemName: "server.rack")
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fit)
+                                        .frame(width: 80, height: 80)
+                                        .foregroundColor(DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.medium))
 
-                                Text("Start a conversation")
-                                    .font(DesignSystem.Typography.title2)
-                                    .bold()
+                                    Text("No Provider Configured")
+                                        .font(DesignSystem.Typography.title2)
+                                        .bold()
 
-                                Text("Type a message to begin chatting")
-                                    .font(DesignSystem.Typography.body)
-                                    .multilineTextAlignment(.center)
-                                    .foregroundColor(DesignSystem.Colors.textSecondary)
-                                    .padding(.horizontal, DesignSystem.Spacing.standard.rawValue)
+                                    Text("Configure a provider to start chatting")
+                                        .font(DesignSystem.Typography.body)
+                                        .multilineTextAlignment(.center)
+                                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                                        .padding(.horizontal, DesignSystem.Spacing.standard.rawValue)
+
+                                    Button("Open Provider Settings") {
+                                        appState.openSettingsTab("Providers")
+                                        openSettings()
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.large)
+                                    .keyboardShortcut(",", modifiers: .command)
+                                } else {
+                                    Image(systemName: "bubble.left.and.bubble.right")
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fit)
+                                        .frame(width: 80, height: 80)
+                                        .foregroundColor(DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.medium))
+
+                                    Text("Start a conversation")
+                                        .font(DesignSystem.Typography.title2)
+                                        .bold()
+
+                                    Text("Type a message to begin chatting")
+                                        .font(DesignSystem.Typography.body)
+                                        .multilineTextAlignment(.center)
+                                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                                        .padding(.horizontal, DesignSystem.Spacing.standard.rawValue)
+                                }
 
                                 Spacer()
                             }

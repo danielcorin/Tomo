@@ -10,6 +10,7 @@ import SwiftUI
 struct SendButtonView: View {
     var isProcessing: Bool
     var isInputEmpty: Bool
+    var isDisabled: Bool = false
     var onSend: () -> Void
     var onStop: () -> Void
     @Environment(\.colorScheme) private var colorScheme
@@ -36,12 +37,12 @@ struct SendButtonView: View {
                     .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
                     .background(DesignSystem.Colors.background)
                     .cornerRadius(DesignSystem.Radius.medium.value)
-                    .opacity(isInputEmpty ? DesignSystem.Opacity.medium : DesignSystem.Opacity.full)
+                    .opacity((isInputEmpty || isDisabled) ? DesignSystem.Opacity.medium : DesignSystem.Opacity.full)
             }
             .buttonStyle(.plain)
             .withHoverEffect($isHovering)
-            .disabled(isInputEmpty)
-            .help("Send message")
+            .disabled(isInputEmpty || isDisabled)
+            .help(isDisabled ? "Configure a provider to send messages" : "Send message")
         }
     }
 }

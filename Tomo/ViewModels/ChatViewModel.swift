@@ -31,6 +31,11 @@ class ChatViewModel: ObservableObject {
         return openAIService.model
     }
 
+    // Public property to expose the current model name
+    var selectedModelName: String {
+        return openAIService.model
+    }
+
     // Task to track the current streaming response
     private var streamingTask: Task<Void, Never>?
 
@@ -62,25 +67,19 @@ class ChatViewModel: ObservableObject {
             return
         }
 
-        // Create a content string that includes the message text and any captured text snippets
         let fullContent = newMessageText
-
-        // Store current values for use in async context
         let messageText = fullContent
         let currentImages = selectedImages
         let currentTimestamps = selectedImageTimestamps
         let currentSourceApps = selectedSourceApps
         let currentTexts = selectedTexts
 
-        // Use Task to move state updates out of the view update cycle
         Task { @MainActor in
-            // Convert the current images to MessageImage objects
             let messageImages: [MessageImage] = zip(zip(currentImages, currentTimestamps), currentSourceApps).map { data, sourceApp in
                 let (image, timestamp) = data
                 return MessageImage(image: image, sourceApp: sourceApp, timestamp: timestamp)
             }
 
-            // Convert the current texts to MessageText objects
             let messageTexts: [MessageText] = currentTexts.map { capturedText in
                 return MessageText(
                     text: capturedText.text,
@@ -100,58 +99,13 @@ class ChatViewModel: ObservableObject {
 
             messages.append(userMessage)
 
-            // Clear the input field, images, and texts
             newMessageText = ""
             selectedImages.removeAll()
             selectedImageTimestamps.removeAll()
             selectedSourceApps.removeAll()
             selectedTexts.removeAll()
 
-            // Prepare for streaming response
-            isProcessing = true
-            let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
-            messages.append(assistantMessage)
-            let assistantMessageIndex = messages.count - 1 // Index of the message we will update
-
-            // First check if OpenAI service is configured
-            guard openAIService.isConfigured else {
-                messages[assistantMessageIndex].content = "OpenAI API is not configured. Please add your API key in Settings."
-                messages[assistantMessageIndex].error = "API not configured"
-                isProcessing = false
-                return
-            }
-
-            // Convert our app Message objects to OpenAI message objects
-            let openAIMessages = convertToOpenAIMessages()
-
-            // Stream the response from the API
-            streamingTask = Task {
-                do {
-                    // Get the streaming response from OpenAI
-                    let stream = try await openAIService.streamChat(messages: openAIMessages)
-
-                    for try await chunkObject in stream {
-                        // Extract content from the response chunk
-                        if let content = chunkObject.choices?.first?.delta?.content {
-                            await MainActor.run {
-                                messages[assistantMessageIndex].content += content
-                            }
-                        }
-                    }
-
-                    // Complete the response
-                    await MainActor.run {
-                        isProcessing = false
-                    }
-                } catch {
-                    await MainActor.run {
-                        messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
-                        messages[assistantMessageIndex].error = error.localizedDescription
-                        isProcessing = false
-                        errorMessage = error.localizedDescription
-                    }
-                }
-            }
+            await startStreamingResponse()
         }
     }
 
@@ -311,66 +265,60 @@ class ChatViewModel: ObservableObject {
 
     // MARK: - Regeneration Functions
     func regenerateResponse(forMessageId messageId: UUID) {
-        // Find the assistant message with the given ID
         guard let assistantIndex = messages.firstIndex(where: { $0.id == messageId && $0.role == .assistant }),
-              assistantIndex > 0, // Make sure it's not the first message
-              messages[assistantIndex - 1].role == .user // Make sure previous message is from user
+              assistantIndex > 0,
+              messages[assistantIndex - 1].role == .user
         else {
             return
         }
 
-        // Cancel any ongoing streaming
         streamingTask?.cancel()
         streamingTask = nil
 
-        // Use Task to move state updates out of the view update cycle
         Task { @MainActor in
-            // Remove all messages after and including the assistant message
             let messagesToKeep = messages[0..<assistantIndex]
             messages = Array(messagesToKeep)
 
-            // Send the message again to regenerate the response
-            isProcessing = true
-            let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
-            messages.append(assistantMessage)
+            await startStreamingResponse()
+        }
+    }
 
-            // Check if OpenAI service is configured
-            guard openAIService.isConfigured else {
-                messages[messages.count - 1].content = "OpenAI API is not configured. Please add your API key in Settings."
-                messages[messages.count - 1].error = "API not configured"
-                isProcessing = false
-                return
-            }
+    private func startStreamingResponse() async {
+        isProcessing = true
+        let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
+        messages.append(assistantMessage)
+        let assistantMessageIndex = messages.count - 1
 
-            // Convert our app Message objects to OpenAI message objects
-            let openAIMessages = convertToOpenAIMessages()
+        guard openAIService.isConfigured else {
+            messages[assistantMessageIndex].content = "OpenAI API is not configured. Please add your API key in Settings."
+            messages[assistantMessageIndex].error = "API not configured"
+            isProcessing = false
+            return
+        }
 
-            // Stream the response from the API
-            streamingTask = Task {
-                do {
-                    // Get the streaming response from OpenAI
-                    let stream = try await openAIService.streamChat(messages: openAIMessages)
+        let openAIMessages = convertToOpenAIMessages()
 
-                    for try await chunkObject in stream {
-                        // Extract content from the response chunk
-                        if let content = chunkObject.choices?.first?.delta?.content {
-                            await MainActor.run {
-                                messages[messages.count - 1].content += content
-                            }
+        streamingTask = Task {
+            do {
+                let stream = try await openAIService.streamChat(messages: openAIMessages)
+
+                for try await chunkObject in stream {
+                    if let content = chunkObject.choices?.first?.delta?.content {
+                        await MainActor.run {
+                            messages[assistantMessageIndex].content += content
                         }
                     }
+                }
 
-                    // Complete the response
-                    await MainActor.run {
-                        isProcessing = false
-                    }
-                } catch {
-                    await MainActor.run {
-                        messages[messages.count - 1].content = "Error: \(error.localizedDescription)"
-                        messages[messages.count - 1].error = error.localizedDescription
-                        isProcessing = false
-                        errorMessage = error.localizedDescription
-                    }
+                await MainActor.run {
+                    isProcessing = false
+                }
+            } catch {
+                await MainActor.run {
+                    messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
+                    messages[assistantMessageIndex].error = error.localizedDescription
+                    isProcessing = false
+                    errorMessage = error.localizedDescription
                 }
             }
         }

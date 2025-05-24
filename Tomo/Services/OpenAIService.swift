@@ -6,6 +6,7 @@ class OpenAIService {
 
     private var service: OpenAIService?
 
+    @MainActor
     static func shared() -> OpenAIService {
         if sharedService == nil {
             sharedService = OpenAIService()
@@ -16,37 +17,31 @@ class OpenAIService {
     private var openAIService: (any SwiftOpenAI.OpenAIService)?
     private var currentModel: String = AppConfig.defaultModel
 
+    @MainActor
     private init() {
         loadOpenAIService()
     }
 
+    @MainActor
     private func loadOpenAIService() {
-        let apiKey: String
-        let baseURL: String
+        let configuration = ProviderConfigurationManager.shared.getCurrentConfiguration()
 
-        do {
-            apiKey = try KeychainService.retrieve(key: AppConfig.apiKeyIdentifier)
+        guard let apiKey = configuration.apiKey,
+              let baseURL = configuration.baseURL,
+              !apiKey.isEmpty else {
+            openAIService = nil
+            return
+        }
 
-            // Get base URL from UserDefaults, if not found use default
-            if let storedBaseURL = UserDefaults.standard.string(forKey: AppConfig.baseURLKey) {
-                baseURL = storedBaseURL
-            } else {
-                baseURL = AppConfig.defaultBaseURL
-            }
-
-            // Get model from UserDefaults, if not found use default
-            if let storedModel = UserDefaults.standard.string(forKey: AppConfig.modelKey) {
-                currentModel = storedModel
+        if let model = configuration.model {
+            currentModel = model
             } else {
                 currentModel = AppConfig.defaultModel
             }
 
-            // Initialize the service with the retrieved settings
-            if !baseURL.isEmpty && baseURL != AppConfig.defaultBaseURL {
-                // Parse the URL to determine the correct parameters
+        if baseURL != AppConfig.defaultBaseURL {
                 let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
 
-                // Create the service with the appropriate parameters based on URL structure
                 openAIService = OpenAIServiceFactory.service(
                     apiKey: apiKey,
                     overrideBaseURL: parsedBaseURL,
@@ -55,18 +50,14 @@ class OpenAIService {
                     debugEnabled: true
                 )
             } else {
-                // Use default OpenAI service with just the API key
                 openAIService = OpenAIServiceFactory.service(
                     apiKey: apiKey,
                     debugEnabled: true
                 )
-            }
-        } catch {
-            openAIService = nil
         }
     }
 
-    /// Reload the service with the latest settings from both keychain (API key) and UserDefaults (base URL)
+    @MainActor
     func reload() {
         loadOpenAIService()
     }

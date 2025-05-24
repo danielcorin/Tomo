@@ -135,3 +135,45 @@ struct KeychainService {
         }
     }
 }
+
+extension KeychainService {
+    private static func sanitizeProviderName(_ name: String) -> String {
+        name.replacingOccurrences(of: "[^a-zA-Z0-9._-]", with: "_", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+    }
+
+    static func saveProviderApiKey(for providerName: String, apiKey: String) throws {
+        let sanitizedName = sanitizeProviderName(providerName)
+        let key = "provider.\(sanitizedName).apikey"
+        try save(key: key, value: apiKey)
+    }
+
+    static func retrieveProviderApiKey(for providerName: String) throws -> String {
+        let sanitizedName = sanitizeProviderName(providerName)
+        let key = "provider.\(sanitizedName).apikey"
+        return try retrieve(key: key)
+    }
+
+    static func deleteProviderApiKey(for providerName: String) throws {
+        let sanitizedName = sanitizeProviderName(providerName)
+        let key = "provider.\(sanitizedName).apikey"
+        try delete(key: key)
+    }
+
+    // Legacy methods for UUID-based keys (for migration)
+    static func saveProviderApiKey(for providerId: UUID, apiKey: String) throws {
+        let key = "provider.\(providerId.uuidString).apikey"
+        try save(key: key, value: apiKey)
+    }
+
+    static func retrieveProviderApiKey(for providerId: UUID) throws -> String {
+        let key = "provider.\(providerId.uuidString).apikey"
+        return try retrieve(key: key)
+    }
+
+    static func deleteProviderApiKey(for providerId: UUID) throws {
+        let key = "provider.\(providerId.uuidString).apikey"
+        try delete(key: key)
+    }
+}

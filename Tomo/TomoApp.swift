@@ -14,6 +14,7 @@ import SwiftOpenAI
 @main
 struct TomoApp: App {
     @StateObject private var appState = AppState.shared // Use the singleton instance
+    @StateObject private var providerManager = ProviderConfigurationManager.shared
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
@@ -25,6 +26,7 @@ struct TomoApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(appState)
+                .environmentObject(providerManager)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.automatic)
@@ -63,6 +65,7 @@ struct TomoApp: App {
         Settings {
             SettingsView()
                 .environmentObject(appState)
+                .environmentObject(providerManager)
         }
     }
 
