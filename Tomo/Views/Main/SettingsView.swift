@@ -36,6 +36,8 @@ struct SettingsView: View {
     @State private var hideInputButtons = false
     @State private var hideTrafficLightButtons = true
     @State private var enableWindowHover = false
+    @State private var hideMenuBarIcon = false
+    @State private var hideDockIcon = false
     @State private var selectedTab: String = "API"
     @Environment(\.colorScheme) private var colorScheme
 
@@ -54,6 +56,8 @@ struct SettingsView: View {
                     hideInputButtons: $hideInputButtons,
                     hideTrafficLightButtons: $hideTrafficLightButtons,
                     enableWindowHover: $enableWindowHover,
+                    hideMenuBarIcon: $hideMenuBarIcon,
+                    hideDockIcon: $hideDockIcon,
                     contentPadding: SheetDimensions.contentPadding
                 )
                 .tabItem {
@@ -128,6 +132,8 @@ struct SettingsView: View {
         hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
         hideTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
         enableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
+        hideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
+        hideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
     }
 
     private func saveSettings() {
@@ -159,6 +165,20 @@ struct SettingsView: View {
         let currentEnableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
         if currentEnableWindowHover != enableWindowHover {
             UserDefaults.standard.set(enableWindowHover, forKey: AppConfig.enableWindowHoverKey)
+            // Post a notification for the window to update
+            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+        }
+
+        let currentHideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
+        if currentHideMenuBarIcon != hideMenuBarIcon {
+            UserDefaults.standard.set(hideMenuBarIcon, forKey: AppConfig.hideMenuBarIconKey)
+            // Post a notification for the window to update
+            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+        }
+
+        let currentHideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
+        if currentHideDockIcon != hideDockIcon {
+            UserDefaults.standard.set(hideDockIcon, forKey: AppConfig.hideDockIconKey)
             // Post a notification for the window to update
             NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
         }

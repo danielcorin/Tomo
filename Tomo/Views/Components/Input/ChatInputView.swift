@@ -24,7 +24,7 @@ struct ChatInputView: View {
     // Computed placeholder text that includes the model name
     private var placeholderText: String {
         let modelName = viewModel.selectedModelName
-        return modelName.isEmpty ? "Type a message..." : "Type a message to \(modelName)..."
+        return modelName.isEmpty ? "Type a message..." : "Message \(modelName)..."
     }
 
     init(viewModel: ChatViewModel) {

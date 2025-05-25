@@ -63,7 +63,7 @@ struct ApiConnectionTester: View {
 
             // Compact status display
             if apiTestStatus != .none {
-                HStack(spacing: DesignSystem.Spacing.xs.value) {
+                HStack(alignment: .top, spacing: DesignSystem.Spacing.xs.value) {
                     SystemImage(
                         apiTestStatus == .success ? "checkmark.circle.fill" : "xmark.circle.fill",
                         size: DesignSystem.Size.iconSmall,
@@ -80,8 +80,6 @@ struct ApiConnectionTester: View {
                             Text(apiTestError)
                                 .font(.caption2)
                                 .foregroundColor(DesignSystem.Colors.textSecondary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
                         }
                     }
 
@@ -94,8 +92,13 @@ struct ApiConnectionTester: View {
                     }) {
                         SystemImage(
                             "xmark",
-                            size: DesignSystem.Size.iconTiny,
+                            size: DesignSystem.Size.iconSmall,
                             color: DesignSystem.Colors.textSecondary
+                        )
+                        .padding(2)
+                        .background(
+                            Circle()
+                                .fill(Color.gray.opacity(0.1))
                         )
                     }
                     .buttonStyle(PlainButtonStyle())

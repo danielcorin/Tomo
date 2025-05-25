@@ -4,6 +4,8 @@ struct UiSettingsView: View {
     @Binding var hideInputButtons: Bool
     @Binding var hideTrafficLightButtons: Bool
     @Binding var enableWindowHover: Bool
+    @Binding var hideMenuBarIcon: Bool
+    @Binding var hideDockIcon: Bool
     let contentPadding: CGFloat
 
     var body: some View {
@@ -42,6 +44,30 @@ struct UiSettingsView: View {
                         UserDefaults.standard.set(newValue, forKey: AppConfig.enableWindowHoverKey)
                         // Post notification for immediate UI update
                         NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+                    }
+                )
+            }
+
+            // App settings
+            FormField(label: "App", systemImage: "app.badge") {
+                SettingsToggleField(
+                    title: "Hide menu bar icon",
+                    isOn: $hideMenuBarIcon,
+                    onChange: { newValue in
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: AppConfig.hideMenuBarIconKey)
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("MenuBarSettingsChanged"), object: nil)
+                    }
+                )
+                SettingsToggleField(
+                    title: "Hide dock icon (settings will reopen)",
+                    isOn: $hideDockIcon,
+                    onChange: { newValue in
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: AppConfig.hideDockIconKey)
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("DockSettingsChanged"), object: nil)
                     }
                 )
             }

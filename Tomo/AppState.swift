@@ -81,7 +81,7 @@ class ChatAppState: ObservableObject {
 
 // Main AppState class
 @MainActor
-class AppState: ObservableObject {
+class AppState: NSObject, ObservableObject, NSWindowDelegate {
     static let shared = AppState()
 
     @Published var chatAppState = ChatAppState()
@@ -89,7 +89,8 @@ class AppState: ObservableObject {
 
     private var mainWindow: NSWindow?
 
-    private init() {
+    private override init() {
+        super.init()
         chatAppState.parentAppState = self
         setupKeyboardShortcuts()
 
@@ -165,12 +166,15 @@ class AppState: ObservableObject {
         }
     }
 
-    @objc private func windowDidBecomeMain(_ notification: Notification) {
+    @objc public func windowDidBecomeMain(_ notification: Notification) {
         if let window = notification.object as? NSWindow {
             // Store reference to the main window
             mainWindow = window
 
             if window.title == "Tomo" {
+                // Set up window delegate to handle close events
+                window.delegate = self
+
                 // Configure window appearance
                 window.titlebarAppearsTransparent = true
                 window.titleVisibility = .hidden
@@ -190,12 +194,7 @@ class AppState: ObservableObject {
         }
     }
 
-    @objc private func windowWillClose(_ notification: Notification) {
-        if let window = notification.object as? NSWindow {
-            // Hide window instead of closing it
-            window.orderOut(nil)
-        }
-    }
+    @objc public func windowWillClose(_ notification: Notification) {}
 
     @objc private func handleWindowSettingsChanged(_ notification: Notification) {
         for window in NSApp.windows where window.title == "Tomo" {
@@ -316,5 +315,16 @@ class AppState: ObservableObject {
 
     func openSettingsTab(_ tab: String) {
         desiredSettingsTab = tab
+    }
+
+    // MARK: - NSWindowDelegate
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if sender.title == "Tomo" {
+            // Instead of closing, hide the entire app to maintain window state
+            NSApp.hide(nil)
+            return false // Prevent actual closing
+        }
+        return true // Allow other windows to close normally
     }
 }

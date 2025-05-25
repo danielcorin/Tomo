@@ -27,7 +27,9 @@ struct TomoApp: App {
             ContentView()
                 .environmentObject(appState)
                 .environmentObject(providerManager)
+                .background(SettingsLinkHandler())
         }
+        .handlesExternalEvents(matching: Set(arrayLiteral: "*"))
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.automatic)
         .commands {
@@ -95,20 +97,146 @@ struct TomoApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate {
     // Add a property to hold the AppState
     weak var appState: AppState?
+    private var statusBarItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Initialize OpenAI service
         _ = OpenAIService.shared()
 
-        // Set the app to not show in dock (optional)
-        // NSApp.setActivationPolicy(.accessory)
+        // Set up menu bar
+        setupMenuBar()
+
+        // Set up notification observers for settings changes
+        setupNotificationObservers()
+
+        // Apply initial dock icon setting
+        applyDockIconSetting()
+
+    }
+
+    private func setupNotificationObservers() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleMenuBarSettingsChanged),
+            name: NSNotification.Name("MenuBarSettingsChanged"),
+            object: nil
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleDockSettingsChanged),
+            name: NSNotification.Name("DockSettingsChanged"),
+            object: nil
+        )
+    }
+
+    @objc private func handleMenuBarSettingsChanged() {
+        let hideMenuBar = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
+
+        if hideMenuBar {
+            statusBarItem = nil
+        } else {
+            setupMenuBar()
+        }
+    }
+
+    @objc private func handleDockSettingsChanged() {
+        // Check if settings window is currently open
+        let settingsWindow = NSApp.windows.first { window in
+            window.title == "Settings" ||
+            window.contentViewController?.view.subviews.contains { $0 is NSHostingView<SettingsView> } == true
+        }
+        let wasSettingsOpen = settingsWindow != nil
+
+        // Check if main window is visible
+        let mainWindow = NSApp.windows.first { $0.title == "Tomo" }
+        let wasMainWindowVisible = mainWindow?.isVisible == true
+
+        applyDockIconSetting()
+
+        // Restore windows after activation policy change
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            if wasSettingsOpen {
+                NotificationCenter.default.post(name: NSNotification.Name("OpenSettings"), object: nil)
+            }
+
+            if wasMainWindowVisible {
+                Task { @MainActor in
+                    self.appState?.makeVisible()
+                }
+            }
+        }
+    }
+
+    private func applyDockIconSetting() {
+        let hideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
+
+        if hideDockIcon {
+            NSApp.setActivationPolicy(.accessory)
+        } else {
+            NSApp.setActivationPolicy(.regular)
+        }
+    }
+
+    private func setupMenuBar() {
+        let hideMenuBar = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
+
+        guard !hideMenuBar else { return }
+
+        statusBarItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+
+        if let statusButton = statusBarItem?.button {
+            statusButton.image = NSImage(named: "MenuBarIcon")
+            statusButton.image?.isTemplate = true
+        }
+
+        let menu = NSMenu()
+
+        menu.addItem(NSMenuItem(title: "Show Window", action: #selector(showWindow), keyEquivalent: ""))
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(NSMenuItem(title: "Preferences...", action: #selector(openPreferences), keyEquivalent: ","))
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(NSMenuItem(title: "Quit", action: #selector(quitApp), keyEquivalent: "q"))
+
+        statusBarItem?.menu = menu
+    }
+
+    @objc private func showWindow() {
+        Task { @MainActor in
+            appState?.makeVisible()
+        }
+    }
+
+    @objc private func openPreferences() {
+        NotificationCenter.default.post(name: NSNotification.Name("OpenSettings"), object: nil)
+    }
+
+    @objc private func quitApp() {
+        NSApp.terminate(nil)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            // Use the stored appState to make the window visible
+        // Always try to show the main window when app icon is clicked
+        Task { @MainActor in
             appState?.makeVisible()
         }
         return true
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+}
+
+// Handler for SettingsLink that listens to notifications
+struct SettingsLinkHandler: View {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenSettings"))) { _ in
+                openSettings()
+            }
     }
 }
