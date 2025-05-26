@@ -35,7 +35,7 @@ struct TomoApp: App {
         .commands {
             // Replace default New Window command
             CommandGroup(replacing: .newItem) {
-                Button("Show Window") {
+                Button("Open Tomo") {
                     appState.toggleVisibility()
                 }
                 .keyboardShortcut("o", modifiers: [.command])
