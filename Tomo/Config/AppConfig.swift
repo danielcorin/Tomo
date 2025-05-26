@@ -15,6 +15,7 @@ struct AppConfig {
     static let enableWindowHoverKey = "tomo.enableWindowHover" // UserDefaults key
     static let hideMenuBarIconKey = "tomo.hideMenuBarIcon" // UserDefaults key
     static let hideDockIconKey = "tomo.hideDockIcon" // UserDefaults key
+    static let launchAtLoginKey = "tomo.launchAtLogin" // UserDefaults key
     // Settings tab persistence
     static let lastSelectedSettingsTabKey = "tomo.lastSelectedSettingsTab" // UserDefaults key
 }

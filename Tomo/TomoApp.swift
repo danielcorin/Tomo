@@ -112,6 +112,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Apply initial dock icon setting
         applyDockIconSetting()
 
+        // Sync launch at login setting with system
+        LaunchAtLoginManager.shared.syncWithSystem()
     }
 
     private func setupNotificationObservers() {

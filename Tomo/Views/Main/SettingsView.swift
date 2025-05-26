@@ -38,7 +38,8 @@ struct SettingsView: View {
     @State private var enableWindowHover = false
     @State private var hideMenuBarIcon = false
     @State private var hideDockIcon = false
-    @State private var selectedTab: String = "API"
+    @State private var launchAtLogin = false
+    @State private var selectedTab: String = "Providers"
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -58,6 +59,7 @@ struct SettingsView: View {
                     enableWindowHover: $enableWindowHover,
                     hideMenuBarIcon: $hideMenuBarIcon,
                     hideDockIcon: $hideDockIcon,
+                    launchAtLogin: $launchAtLogin,
                     contentPadding: SheetDimensions.contentPadding
                 )
                 .tabItem {
@@ -134,6 +136,7 @@ struct SettingsView: View {
         enableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
         hideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
         hideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
+        launchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
     }
 
     private func saveSettings() {
@@ -181,6 +184,11 @@ struct SettingsView: View {
             UserDefaults.standard.set(hideDockIcon, forKey: AppConfig.hideDockIconKey)
             // Post a notification for the window to update
             NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+        }
+
+        let currentLaunchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
+        if currentLaunchAtLogin != launchAtLogin {
+            LaunchAtLoginManager.shared.isEnabled = launchAtLogin
         }
 
         // Provider configuration is now handled by ProviderConfigurationManager

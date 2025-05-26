@@ -6,6 +6,7 @@ struct UiSettingsView: View {
     @Binding var enableWindowHover: Bool
     @Binding var hideMenuBarIcon: Bool
     @Binding var hideDockIcon: Bool
+    @Binding var launchAtLogin: Bool
     let contentPadding: CGFloat
 
     var body: some View {
@@ -50,6 +51,13 @@ struct UiSettingsView: View {
 
             // App settings
             FormField(label: "App", systemImage: "app.badge") {
+                SettingsToggleField(
+                    title: "Launch at login",
+                    isOn: $launchAtLogin,
+                    onChange: { newValue in
+                        LaunchAtLoginManager.shared.isEnabled = newValue
+                    }
+                )
                 SettingsToggleField(
                     title: "Hide menu bar icon",
                     isOn: $hideMenuBarIcon,
