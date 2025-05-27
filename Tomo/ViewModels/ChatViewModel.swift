@@ -50,6 +50,14 @@ class ChatViewModel: ObservableObject {
             name: NSNotification.Name("StopStreaming"),
             object: nil
         )
+
+        // Observe OpenAI service reload to update model name
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleOpenAIServiceReloaded),
+            name: NSNotification.Name("OpenAIServiceReloaded"),
+            object: nil
+        )
     }
 
     deinit {
@@ -60,6 +68,12 @@ class ChatViewModel: ObservableObject {
         if isProcessing {
             truncateResponse()
         }
+    }
+
+    @objc private func handleOpenAIServiceReloaded() {
+        // Force update of the selectedModelName by triggering a view update
+        // This will cause the computed property to be re-evaluated
+        objectWillChange.send()
     }
 
     func sendMessage() {

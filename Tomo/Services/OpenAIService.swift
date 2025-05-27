@@ -60,6 +60,8 @@ class OpenAIService {
     @MainActor
     func reload() {
         loadOpenAIService()
+        // Post notification that the service has been reloaded
+        NotificationCenter.default.post(name: NSNotification.Name("OpenAIServiceReloaded"), object: nil)
     }
 
     /// Get the underlying OpenAI service if available

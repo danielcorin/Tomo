@@ -86,6 +86,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     @Published var chatAppState = ChatAppState()
     @Published var desiredSettingsTab: String = UserDefaults.standard.string(forKey: AppConfig.lastSelectedSettingsTabKey) ?? "Providers"
+    @Published var isModelSelectorVisible = false
 
     private var mainWindow: NSWindow?
 
@@ -102,6 +103,9 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         // Track when application becomes active/inactive to help sync window visibility state
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive(_:)), name: NSApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidResignActive(_:)), name: NSApplication.didResignActiveNotification, object: nil)
+
+        // Observe model selector notifications
+        NotificationCenter.default.addObserver(self, selector: #selector(handleShowModelSelector(_:)), name: NSNotification.Name("ShowModelSelector"), object: nil)
     }
 
     private func setupKeyboardShortcuts() {
@@ -228,6 +232,10 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         // The visibility toggle logic handles this better
     }
 
+    @objc private func handleShowModelSelector(_ notification: Notification) {
+        toggleModelSelector()
+    }
+
     @MainActor
     private func getTomoWindow() -> NSWindow? {
         if let mainWindow = self.mainWindow, mainWindow.title == "Tomo" {
@@ -315,6 +323,14 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     func openSettingsTab(_ tab: String) {
         desiredSettingsTab = tab
+    }
+
+    func toggleModelSelector() {
+        isModelSelectorVisible.toggle()
+    }
+
+    func hideModelSelector() {
+        isModelSelectorVisible = false
     }
 
     // MARK: - NSWindowDelegate

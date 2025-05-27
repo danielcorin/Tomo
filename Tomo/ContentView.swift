@@ -10,6 +10,7 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
 
     var body: some View {
@@ -21,9 +22,39 @@ struct ContentView: View {
             // Chat interface
             ChatView(viewModel: appState.chatAppState.chatViewModel)
                 .padding(.top, hideTrafficLights ? 0 : 1)
+
+            // Model selector overlay
+            if appState.isModelSelectorVisible {
+                Color.black.opacity(0.3)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        appState.hideModelSelector()
+                    }
+
+                ModelSelector(
+                    onModelSelected: { provider, model in
+                        DispatchQueue.main.async {
+                            providerManager.selectProvider(provider)
+                            providerManager.selectModelForProvider(provider.id, model: model)
+                            appState.hideModelSelector()
+                        }
+                    },
+                    onDismiss: {
+                        DispatchQueue.main.async {
+                            appState.hideModelSelector()
+                        }
+                    }
+                )
+                .padding(DesignSystem.Spacing.medium.value)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.95)),
+                    removal: .opacity.combined(with: .scale(scale: 0.95))
+                ))
+            }
         }
         .frame(minWidth: DesignSystem.Size.minWindowWidth, minHeight: DesignSystem.Size.minWindowHeight)
         .background(DesignSystem.Colors.clear)
+        .animation(.easeInOut(duration: 0.2), value: appState.isModelSelectorVisible)
         .onAppear {
             // Initial check
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true

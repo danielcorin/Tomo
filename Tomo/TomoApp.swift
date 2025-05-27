@@ -45,6 +45,11 @@ struct TomoApp: App {
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
+                Button("Model Selector") {
+                    appState.toggleModelSelector()
+                }
+                .keyboardShortcut("k", modifiers: .command)
+
                 Button("Add File") {
                     NotificationCenter.default.post(name: NSNotification.Name("SelectPhoto"), object: nil)
                 }
@@ -194,7 +199,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = NSMenu()
 
-        menu.addItem(NSMenuItem(title: "Show Window", action: #selector(showWindow), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Open Tomo", action: #selector(showWindow), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Preferences...", action: #selector(openPreferences), keyEquivalent: ","))
         menu.addItem(NSMenuItem.separator())
