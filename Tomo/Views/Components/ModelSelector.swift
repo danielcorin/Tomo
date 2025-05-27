@@ -65,6 +65,12 @@ struct ModelSelector: View {
         VStack(spacing: 0) {
             searchField
 
+            // Visual separator between search and list
+            Rectangle()
+                .fill(DesignSystem.Colors.border)
+                .frame(height: DesignSystem.Layout.defaultStrokeWidth)
+                .opacity(DesignSystem.Opacity.medium)
+
             if filteredProviders.isEmpty {
                 emptyState
             } else {
@@ -175,6 +181,7 @@ struct ModelSelector: View {
                 }
                 .padding(.horizontal, DesignSystem.Spacing.medium.value)
                 .padding(.bottom, DesignSystem.Spacing.medium.value)
+                .padding(.top, DesignSystem.Spacing.small.value)
             }
             .scrollIndicators(.hidden)
             .onAppear {
