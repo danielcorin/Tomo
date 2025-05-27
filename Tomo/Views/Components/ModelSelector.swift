@@ -99,37 +99,51 @@ struct ModelSelector: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: DesignSystem.Spacing.small.value) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(DesignSystem.Colors.textSecondary)
-                .font(.system(size: DesignSystem.Size.iconMedium))
+        HStack(spacing: DesignSystem.Spacing.medium.value) {
+            HStack(spacing: DesignSystem.Spacing.small.value) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                    .font(.system(size: DesignSystem.Size.iconMedium))
 
-            TextField("Search models and providers...", text: $searchText)
-                .textFieldStyle(.plain)
-                .focused($isSearchFocused)
-                .font(DesignSystem.Typography.body.value)
-                .onSubmit {
-                    selectCurrentModel()
-                }
-                .onChange(of: searchText) { _, _ in
-                    selectedIndex = findCurrentlySelectedModelIndex()
-                }
+                TextField("Search models and providers...", text: $searchText)
+                    .textFieldStyle(.plain)
+                    .focused($isSearchFocused)
+                    .font(DesignSystem.Typography.body.value)
+                    .foregroundColor(DesignSystem.Colors.textPrimary)
+                    .onSubmit {
+                        selectCurrentModel()
+                    }
+                    .onChange(of: searchText) { _, _ in
+                        selectedIndex = findCurrentlySelectedModelIndex()
+                    }
 
-            if !searchText.isEmpty {
-                Button(action: { searchText = "" }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(DesignSystem.Colors.textSecondary)
-                        .font(.system(size: DesignSystem.Size.iconMedium))
+                if !searchText.isEmpty {
+                    Button(action: { searchText = "" }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(DesignSystem.Colors.textSecondary)
+                            .font(.system(size: DesignSystem.Size.iconMedium))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.horizontal, DesignSystem.Spacing.medium.value)
+            .padding(.vertical, DesignSystem.Spacing.small.value)
+            .background(.ultraThinMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+
+            Button(action: openSettings) {
+                Image(systemName: "gearshape.fill")
+                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                    .font(.system(size: DesignSystem.Size.iconMedium))
+            }
+            .buttonStyle(.plain)
+            .padding(DesignSystem.Spacing.small.value)
+            .background(.ultraThinMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+            .modifier(HoverEffectModifier())
         }
-        .padding(DesignSystem.Spacing.medium.value)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                .fill(Color(.controlBackgroundColor))
-        )
-        .padding(DesignSystem.Spacing.medium.value)
+        .padding(.horizontal, DesignSystem.Spacing.medium.value)
+        .padding(.vertical, DesignSystem.Spacing.medium.value)
     }
 
     private var emptyState: some View {
@@ -268,6 +282,14 @@ struct ModelSelector: View {
         // Focus the main app's input field after selection
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+        }
+    }
+
+    private func openSettings() {
+        onDismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            providerManager.objectWillChange.send()
+            NotificationCenter.default.post(name: NSNotification.Name("OpenSettings"), object: nil)
         }
     }
 }
