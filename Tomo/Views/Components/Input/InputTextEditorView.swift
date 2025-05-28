@@ -16,6 +16,7 @@ struct InputTextEditorView: View {
     var isDisabled: Bool = false
     var onSend: () -> Void
     var onDrop: ([NSItemProvider]) -> Bool
+    var onPaste: (() -> Bool)? = nil
     var trailingPadding: CGFloat
     var hasImages: Bool = false
     var placeholder: String = "Type a message..."
@@ -62,6 +63,18 @@ struct InputTextEditorView: View {
                         }
                         return .handled
                     }
+                })
+                .onKeyPress(keys: ["v"], action: { press in
+                    if isDisabled {
+                        return .handled
+                    }
+
+                    if press.modifiers.contains(.command) {
+                        if let onPaste = onPaste, onPaste() {
+                            return .handled
+                        }
+                    }
+                    return .ignored
                 })
         }
     }

@@ -53,6 +53,7 @@ struct ChatInputView: View {
                         isDisabled: providerManager.providers.isEmpty,
                         onSend: sendMessage,
                         onDrop: handleDrop,
+                        onPaste: handlePaste,
                         trailingPadding: DesignSystem.Spacing.base.rawValue,
                         hasImages: !viewModel.selectedImages.isEmpty,
                         placeholder: placeholderText
@@ -79,6 +80,7 @@ struct ChatInputView: View {
                         isDisabled: providerManager.providers.isEmpty,
                         onSend: sendMessage,
                         onDrop: handleDrop,
+                        onPaste: handlePaste,
                         trailingPadding: buttonsContainerWidth,
                         hasImages: !viewModel.selectedImages.isEmpty,
                         placeholder: placeholderText
@@ -135,6 +137,32 @@ struct ChatInputView: View {
 
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
         return FilePickerHelper(viewModel: viewModel).handleDrop(providers: providers)
+    }
+
+    private func handlePaste() -> Bool {
+        let pasteboard = NSPasteboard.general
+
+        // Check if there's an image in the pasteboard
+        guard pasteboard.canReadItem(withDataConformingToTypes: NSImage.imageTypes) else {
+            return false
+        }
+
+        guard let image = NSImage(pasteboard: pasteboard) else {
+            return false
+        }
+
+        // Only handle valid images
+        guard image.isValid else {
+            return false
+        }
+
+        // Add the image to the view model
+        let sourceApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Pasteboard"
+        viewModel.addImage(image, sourceApp: sourceApp)
+
+        logger.info("Image pasted and added to attachments from \(sourceApp)")
+
+        return true
     }
 
     private func selectImage() {
