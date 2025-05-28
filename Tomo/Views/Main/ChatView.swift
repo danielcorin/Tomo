@@ -133,7 +133,6 @@ struct ChatView: View {
                     .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
         }
-        .ignoresSafeArea(.all, edges: .top)
     }
 }
 

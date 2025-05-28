@@ -21,7 +21,7 @@ struct ContentView: View {
 
             // Chat interface
             ChatView(viewModel: appState.chatAppState.chatViewModel)
-                .padding(.top, hideTrafficLights ? 0 : 1)
+                .ignoresSafeArea(hideTrafficLights ? .all : [], edges: .top)
 
             // Model selector overlay
             if appState.isModelSelectorVisible {
@@ -64,8 +64,10 @@ struct ContentView: View {
             }
         }
     }
+}
 
-    // Custom NSVisualEffectView wrapper for SwiftUI
+// Custom NSVisualEffectView wrapper for SwiftUI
+extension ContentView {
     struct VisualEffectView: NSViewRepresentable {
         let material: NSVisualEffectView.Material
         let blendingMode: NSVisualEffectView.BlendingMode
