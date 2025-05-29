@@ -298,25 +298,31 @@ class ChatViewModel: ObservableObject {
     }
 
     private func startStreamingResponse() async {
+        guard openAIService.isConfigured else {
+            isProcessing = true
+            var assistantMessage = Message(role: .assistant, content: "OpenAI API is not configured. Please add your API key in Settings.", images: [], modelName: currentModel)
+            assistantMessage.error = "API not configured"
+            messages.append(assistantMessage)
+            isProcessing = false
+            return
+        }
+
+        // Convert messages BEFORE adding the assistant message
+        let openAIMessages = convertToOpenAIMessages()
+
+        // Now add the assistant message for UI purposes
         isProcessing = true
         let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
         messages.append(assistantMessage)
         let assistantMessageIndex = messages.count - 1
 
-        guard openAIService.isConfigured else {
-            messages[assistantMessageIndex].content = "OpenAI API is not configured. Please add your API key in Settings."
-            messages[assistantMessageIndex].error = "API not configured"
-            isProcessing = false
-            return
-        }
-
-        let openAIMessages = convertToOpenAIMessages()
-
         streamingTask = Task {
             do {
                 let stream = try await openAIService.streamChat(messages: openAIMessages)
 
+                var chunkCount = 0
                 for try await chunkObject in stream {
+                    chunkCount += 1
                     if let content = chunkObject.choices?.first?.delta?.content {
                         await MainActor.run {
                             messages[assistantMessageIndex].content += content

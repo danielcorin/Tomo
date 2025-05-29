@@ -106,7 +106,8 @@ class OpenAIService {
         )
 
         do {
-            return try await service.startChat(parameters: parameters)
+            let result = try await service.startChat(parameters: parameters)
+            return result
         } catch let error as APIError {
             // Convert APIError to NSError with more detailed information in the userInfo
             throw NSError(
@@ -151,7 +152,8 @@ class OpenAIService {
         )
 
         do {
-            return try await service.startStreamedChat(parameters: parameters)
+            let stream = try await service.startStreamedChat(parameters: parameters)
+            return stream
         } catch let error as APIError {
             // Convert APIError to NSError with more detailed information in the userInfo
             throw NSError(

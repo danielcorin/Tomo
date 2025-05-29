@@ -48,6 +48,16 @@ extension Provider {
             selectedModel: "claude-3-5-haiku-latest"
         ),
         Provider(
+            name: "Google Gemini",
+            baseURL: "https://generativelanguage.googleapis.com/v1beta/",
+            models: [
+                "gemini-2.0-flash",
+                "gemini-2.5-flash-preview-05-20",
+                "gemini-2.5-pro-preview-05-06"
+            ],
+            selectedModel: "gemini-2.0-flash"
+        ),
+        Provider(
             name: "OpenRouter",
             baseURL: "https://openrouter.ai/api/v1/",
             models: [
