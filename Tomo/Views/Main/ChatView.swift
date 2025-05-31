@@ -15,6 +15,7 @@ struct ChatView: View {
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @State private var lastMessageId: UUID?
     @State private var isWindowDropTargeted = false
+    @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -134,6 +135,7 @@ struct ChatView: View {
                     .padding(.horizontal, DesignSystem.Spacing.small.rawValue)
                     .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
+            .padding(.top, hideTrafficLights ? 0 : DesignSystem.Spacing.xs.value)
         }
         .onDrop(of: [UTType.item.identifier], isTargeted: $isWindowDropTargeted) { providers, _ in
             return handleWindowDrop(providers: providers)
@@ -154,6 +156,13 @@ struct ChatView: View {
                 return .handled
             }
             return .ignored
+        }
+        .onAppear {
+            // Listen for traffic light setting changes
+            self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+            NotificationCenter.default.addObserver(forName: NSNotification.Name("WindowSettingsChanged"), object: nil, queue: .main) { _ in
+                self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+            }
         }
     }
 
