@@ -32,6 +32,7 @@ struct InputTextEditorView: View {
                     .paddingVertical(DesignSystem.Spacing.base)
                     .paddingHorizontal(DesignSystem.Spacing.xs)
                     .padding(.leading, DesignSystem.Spacing.xs.rawValue)
+                    .padding(.trailing, trailingPadding)
                     .allowsHitTesting(false)
             }
 
