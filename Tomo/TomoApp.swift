@@ -65,6 +65,11 @@ struct TomoApp: App {
                     regenerateLastMessage()
                 }
                 .keyboardShortcut("r", modifiers: .command)
+
+                Button("Delete Last Message Pair") {
+                    deleteLastMessagePair()
+                }
+                .keyboardShortcut("d", modifiers: .command)
             }
 
             // Add a keyboard shortcut to focus on the text editor
@@ -111,6 +116,13 @@ struct TomoApp: App {
             if let lastAssistantMessage = chatViewModel.messages.last(where: { $0.role == .assistant }) {
                 chatViewModel.regenerateResponse(forMessageId: lastAssistantMessage.id)
             }
+        }
+    }
+
+    private func deleteLastMessagePair() {
+        DispatchQueue.main.async {
+            let chatViewModel = appState.chatAppState.chatViewModel
+            chatViewModel.deleteLastMessagePair()
         }
     }
 }

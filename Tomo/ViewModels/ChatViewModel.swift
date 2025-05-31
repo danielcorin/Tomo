@@ -26,6 +26,10 @@ class ChatViewModel: ObservableObject {
     @Published var selectedTexts: [CapturedText] = []
     @Published var errorMessage: String? = nil
 
+    // Deletion confirmation state
+    @Published var isInDeletionConfirmationMode = false
+    @Published var messagePairPendingDeletion: Set<UUID> = []
+
     // Current model being used - get from service instead of hardcoding
     private var currentModel: String {
         return openAIService.model
@@ -80,6 +84,9 @@ class ChatViewModel: ObservableObject {
         guard !newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !selectedImages.isEmpty || !selectedTexts.isEmpty else {
             return
         }
+
+        // Cancel any pending deletion when sending a new message
+        cancelDeletionConfirmation()
 
         let fullContent = newMessageText
         let messageText = fullContent
@@ -213,7 +220,10 @@ class ChatViewModel: ObservableObject {
         streamingTask = nil
 
         // Set the wasTruncated flag if this is the last message and it's from the assistant
-        guard !messages.isEmpty, messages.last?.role == .assistant else {
+        guard !messages.isEmpty,
+              let lastMessage = messages.last,
+              lastMessage.role == .assistant else {
+            isProcessing = false
             return
         }
 
@@ -325,7 +335,10 @@ class ChatViewModel: ObservableObject {
                     chunkCount += 1
                     if let content = chunkObject.choices?.first?.delta?.content {
                         await MainActor.run {
-                            messages[assistantMessageIndex].content += content
+                            // Check bounds in case messages were deleted during streaming
+                            if assistantMessageIndex < messages.count {
+                                messages[assistantMessageIndex].content += content
+                            }
                         }
                     }
                 }
@@ -335,10 +348,14 @@ class ChatViewModel: ObservableObject {
                 }
             } catch {
                 await MainActor.run {
-                    messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
-                    messages[assistantMessageIndex].error = error.localizedDescription
+                    // Check bounds in case messages were deleted during streaming
+                    if assistantMessageIndex < messages.count {
+                        messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
+                        messages[assistantMessageIndex].error = error.localizedDescription
+                        errorMessage = error.localizedDescription
+                    }
+                    // Always reset processing state regardless of whether message still exists
                     isProcessing = false
-                    errorMessage = error.localizedDescription
                 }
             }
         }
@@ -346,43 +363,101 @@ class ChatViewModel: ObservableObject {
 
     // MARK: - Delete Message Pair
     func deleteMessagePair(messageId: UUID) {
-        // Find the message with the given ID
-        guard let messageIndex = messages.firstIndex(where: { $0.id == messageId }) else {
+        Task { @MainActor in
+            // Find the message with the given ID inside the Task to avoid stale indices
+            guard let messageIndex = messages.firstIndex(where: { $0.id == messageId }) else {
+                return
+            }
+
+            if !isInDeletionConfirmationMode {
+                // First call - enter confirmation mode
+                isInDeletionConfirmationMode = true
+                messagePairPendingDeletion = Set(findMessagePairIds(for: messageIndex))
+            } else if messagePairPendingDeletion.contains(messageId) {
+                // Second call on same pair - actually delete
+                performDeletion(for: messageIndex)
+            } else {
+                // Different message pair clicked - switch to new pair
+                messagePairPendingDeletion = Set(findMessagePairIds(for: messageIndex))
+            }
+        }
+    }
+
+    private func findMessagePairIds(for messageIndex: Int) -> [UUID] {
+        var pairIds: [UUID] = []
+
+        // Add bounds checking to prevent crashes
+        guard messageIndex >= 0 && messageIndex < messages.count else {
+            return pairIds
+        }
+
+        if messageIndex % 2 == 0 { // Even index
+            pairIds.append(messages[messageIndex].id)
+            if messageIndex + 1 < messages.count {
+                pairIds.append(messages[messageIndex + 1].id)
+            }
+        } else { // Odd index
+            if messageIndex > 0 {
+                pairIds.append(messages[messageIndex - 1].id)
+            }
+            pairIds.append(messages[messageIndex].id)
+        }
+
+        return pairIds
+    }
+
+    private func performDeletion(for messageIndex: Int) {
+        // Add bounds checking to prevent crashes
+        guard messageIndex >= 0 && messageIndex < messages.count else {
+            cancelDeletionConfirmation()
             return
         }
 
-        // Move state updates to a Task
-        Task { @MainActor in
-            // Cancel any ongoing streaming if deleting current processing message
-            if isProcessing && messageIndex == messages.count - 1 {
-                streamingTask?.cancel()
-                streamingTask = nil
-                isProcessing = false
-            }
+        // Use the same StopStreaming pattern as Command+N to handle both active streaming and pending requests
+        NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
 
-            // Delete based on index parity
-            if messageIndex % 2 == 0 { // Even index
-                // Make sure there's a message after this one to delete
-                if messageIndex + 1 < messages.count {
-                    // Delete the next message first, then the current one
-                    messages.remove(at: messageIndex + 1)
-                    messages.remove(at: messageIndex)
-                } else {
-                    // Just delete the current message if there's no next one
+        // Delete based on index parity with additional bounds checking
+        if messageIndex % 2 == 0 { // Even index
+            // Make sure there's a message after this one to delete
+            if messageIndex + 1 < messages.count {
+                // Delete the next message first, then the current one
+                messages.remove(at: messageIndex + 1)
+                if messageIndex < messages.count { // Re-check bounds after first deletion
                     messages.remove(at: messageIndex)
                 }
-            } else { // Odd index
-                // Make sure there's a message before this one to delete
-                if messageIndex > 0 {
-                    // Delete the current message first, then the previous one
-                    messages.remove(at: messageIndex)
-                    messages.remove(at: messageIndex - 1)
-                } else {
-                    // Just delete the current message if there's no previous one
-                    messages.remove(at: messageIndex)
+            } else {
+                // Just delete the current message if there's no next one
+                messages.remove(at: messageIndex)
+            }
+        } else { // Odd index
+            // Make sure there's a message before this one to delete
+            if messageIndex > 0 && messageIndex < messages.count {
+                // Delete the current message first, then the previous one
+                messages.remove(at: messageIndex)
+                let previousIndex = messageIndex - 1
+                if previousIndex >= 0 && previousIndex < messages.count { // Re-check bounds
+                    messages.remove(at: previousIndex)
                 }
+            } else if messageIndex < messages.count {
+                // Just delete the current message if there's no previous one
+                messages.remove(at: messageIndex)
             }
         }
+
+        // Clear confirmation state
+        cancelDeletionConfirmation()
+    }
+
+    func cancelDeletionConfirmation() {
+        Task { @MainActor in
+            isInDeletionConfirmationMode = false
+            messagePairPendingDeletion.removeAll()
+        }
+    }
+
+    func deleteLastMessagePair() {
+        guard let lastMessage = messages.last else { return }
+        deleteMessagePair(messageId: lastMessage.id)
     }
 }
 

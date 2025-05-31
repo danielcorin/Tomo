@@ -133,6 +133,13 @@ struct ChatView: View {
                     .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
         }
+        .onKeyPress(.escape) {
+            if viewModel.isInDeletionConfirmationMode {
+                viewModel.cancelDeletionConfirmation()
+                return .handled
+            }
+            return .ignored
+        }
     }
 }
 

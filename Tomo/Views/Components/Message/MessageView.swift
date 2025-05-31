@@ -17,7 +17,6 @@ struct MessageView: View {
     @State private var isCopyButtonHovered = false
     @State private var isReloadButtonHovered = false
     @State private var isTrashButtonHovered = false
-    @State private var showDeleteConfirmation = false
     @State private var isMarkdownToggleHovered = false
     @State private var showRawMarkdown = false
     // Memoization for attachment elements to prevent recalculation
@@ -212,7 +211,9 @@ struct MessageView: View {
 
     private var messageBackground: some View {
         Group {
-            if message.error != nil {
+            if chatViewModel.messagePairPendingDeletion.contains(message.id) {
+                DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.12 : 0.08)
+            } else if message.error != nil {
                 DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.15 : 0.1)
             } else if message.role == .user {
                 DesignSystem.Colors.info.opacity(colorScheme == .dark ? 0.25 : 0.2)
@@ -224,7 +225,10 @@ struct MessageView: View {
 
     private var errorOverlay: some View {
         Group {
-            if message.error != nil {
+            if chatViewModel.messagePairPendingDeletion.contains(message.id) {
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.6 : 0.5), lineWidth: 1.5)
+            } else if message.error != nil {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
                     .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.4 : 0.3), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
             } else {
@@ -246,24 +250,17 @@ struct MessageView: View {
 
     private var deleteButton: some View {
         Button {
-            if !showDeleteConfirmation {
-                // First click - show confirmation
-                showDeleteConfirmation = true
-            } else {
-                // Second click - delete message pair
-                chatViewModel.deleteMessagePair(messageId: message.id)
-                showDeleteConfirmation = false
-            }
+            chatViewModel.deleteMessagePair(messageId: message.id)
         } label: {
             SystemImage(
-                showDeleteConfirmation ? "checkmark" : "trash",
+                "trash",
                 size: DesignSystem.Size.iconSmall,
-                color: showDeleteConfirmation ? DesignSystem.Colors.error : DesignSystem.Colors.textSecondary,
+                color: DesignSystem.Colors.textSecondary,
                 opacity: isTrashButtonHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.high
             )
         }
         .asButtonContainer()
-        .help(showDeleteConfirmation ? "Confirm deletion" : "Delete message")
+        .help("Delete message")
         .withHoverEffect($isTrashButtonHovered)
     }
 
