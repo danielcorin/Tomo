@@ -36,6 +36,7 @@ struct TomoApp: App {
         .commands {
             // Replace default New Window command
             CommandGroup(replacing: .newItem) {
+                // Window & App Operations
                 Button("Open Tomo") {
                     appState.toggleVisibility()
                 }
@@ -46,16 +47,25 @@ struct TomoApp: App {
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
+                Divider()
+
+                // UI Controls
                 Button("Model Selector") {
                     appState.toggleModelSelector()
                 }
                 .keyboardShortcut("k", modifiers: .command)
 
+                Divider()
+
+                // File Operations
                 Button("Add File") {
                     NotificationCenter.default.post(name: NSNotification.Name("SelectPhoto"), object: nil)
                 }
                 .keyboardShortcut("p", modifiers: [.command, .shift])
 
+                Divider()
+
+                // Chat Operations
                 Button("Stop Streaming") {
                     NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
                 }
