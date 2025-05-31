@@ -20,6 +20,10 @@ struct InputTextEditorView: View {
     var hasImages: Bool = false
     var placeholder: String = "Type a message..."
 
+    private var shouldShowScrollIndicators: Bool {
+        !text.isEmpty && text.components(separatedBy: .newlines).count > 3
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
@@ -46,7 +50,8 @@ struct InputTextEditorView: View {
                 .background(DesignSystem.Colors.background)
                 .cornerRadius(0)
                 .fixedSize(horizontal: false, vertical: true)
-                .scrollIndicators(.hidden)
+                .scrollDisabled(text.isEmpty)
+                .scrollIndicators(shouldShowScrollIndicators ? .visible : .hidden)
                 .focused($isFocused)
                 .disabled(isDisabled)
                 .onKeyPress(keys: [.return], action: { press in
