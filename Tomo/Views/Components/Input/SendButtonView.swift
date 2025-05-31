@@ -19,8 +19,8 @@ struct SendButtonView: View {
     var body: some View {
         if isProcessing {
             Button(action: onStop) {
-                Image(systemName: "stop.circle")
-                    .foregroundColor(DesignSystem.Colors.error)
+                Image(systemName: "stop.circle.fill")
+                    .foregroundColor(DesignSystem.Colors.textPrimary)
                     .font(.system(size: DesignSystem.Size.iconMedium))
                     .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
                     .background(DesignSystem.Colors.background)
