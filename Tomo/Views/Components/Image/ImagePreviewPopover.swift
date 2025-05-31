@@ -54,6 +54,7 @@ struct ImagePreviewPopover: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(maxWidth: 600, maxHeight: 600)
                 .padding(DesignSystem.Spacing.large)
+                .draggableImage(image)
         }
         .frame(minWidth: 300, minHeight: 200)
         .padding()
