@@ -50,7 +50,7 @@ struct TomoApp: App {
                 Divider()
 
                 // UI Controls
-                Button("Model Selector") {
+                Button("Show Model Selector") {
                     appState.toggleModelSelector()
                 }
                 .keyboardShortcut("k", modifiers: .command)
