@@ -22,6 +22,11 @@ struct MessageView: View {
     // Memoization for attachment elements to prevent recalculation
     @State private var cachedAttachments: [AttachmentElement]? = nil
 
+    // Computed property for deep nesting detection - checks immediately and updates automatically
+    private var hasDeepNesting: Bool {
+        detectDeeplyNestedLists(in: message.content)
+    }
+
     var body: some View {
         messageContent
             .background(messageBackground)
@@ -41,6 +46,65 @@ struct MessageView: View {
                     cachedAttachments = calculateSortedAttachments()
                 }
             }
+    }
+
+    // MARK: - Deep Nesting Detection
+
+    private func detectDeeplyNestedLists(in content: String) -> Bool {
+        let lines = content.components(separatedBy: .newlines)
+        let maxAllowedDepth = 5 // More aggressive threshold for performance
+        var maxDepth = 0
+        var consecutiveIndentedLines = 0
+        var lastIndentLevel = 0
+
+        for line in lines {
+            let trimmedLine = line.trimmingCharacters(in: .whitespaces)
+
+            // Skip empty lines
+            if trimmedLine.isEmpty {
+                continue
+            }
+
+            // Check if this is a list item
+            let isListItem = trimmedLine.hasPrefix("- ") || trimmedLine.hasPrefix("* ") ||
+                           trimmedLine.hasPrefix("+ ") || isNumberedListItem(trimmedLine)
+
+            if isListItem {
+                // Count leading spaces to determine nesting depth
+                let leadingSpaces = line.prefix(while: { $0 == " " }).count
+                let currentIndentLevel = leadingSpaces / 2 + 1 // Assuming 2 spaces per indent level
+
+                maxDepth = max(maxDepth, currentIndentLevel)
+
+                // Early detection: if we see consecutive lines with increasing indentation,
+                // it's likely building up to deep nesting
+                if currentIndentLevel > lastIndentLevel {
+                    consecutiveIndentedLines += 1
+                } else {
+                    consecutiveIndentedLines = 0
+                }
+
+                lastIndentLevel = currentIndentLevel
+
+                // Trigger early if we have multiple consecutive increasing indents
+                // or if we've already exceeded the depth threshold
+                if maxDepth > maxAllowedDepth || consecutiveIndentedLines >= 4 {
+                    return true
+                }
+            } else {
+                // Reset consecutive counter if we hit a non-list line
+                consecutiveIndentedLines = 0
+                lastIndentLevel = 0
+            }
+        }
+
+        return false
+    }
+
+    private func isNumberedListItem(_ line: String) -> Bool {
+        // Check for numbered list items like "1. ", "10. ", etc.
+        let pattern = "^\\d+\\. "
+        return line.range(of: pattern, options: .regularExpression) != nil
     }
 
     // MARK: - Component Views
@@ -85,9 +149,11 @@ struct MessageView: View {
             }
 
             // Markdown toggle button
-            buttonContainer {
-                if isHovered && !message.content.isEmpty {
-                    markdownToggleButton
+            if !hasDeepNesting {
+                buttonContainer {
+                    if isHovered && !message.content.isEmpty {
+                        markdownToggleButton
+                    }
                 }
             }
 
@@ -96,6 +162,11 @@ struct MessageView: View {
                 if isHovered && !message.content.isEmpty {
                     copyButton
                 }
+            }
+
+            // Deep nesting warning indicator
+            if hasDeepNesting && !showRawMarkdown {
+                deepNestingIndicator
             }
 
             // Truncated indicator - moved to after action buttons
@@ -119,8 +190,18 @@ struct MessageView: View {
                 TypingIndicator()
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .padding(.vertical, -DesignSystem.Spacing.xs.rawValue)
+            } else if hasDeepNesting {
+                // Prioritize deep nesting check - show raw text immediately when detected
+                ScrollView {
+                    Text(message.content)
+                        .font(.system(.body, design: .monospaced))
+                        .paddingHorizontal(DesignSystem.Spacing.medium)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 400)
             } else if showRawMarkdown {
-                // Show raw text when toggled
+                // Show raw text when manually toggled
                 ScrollView {
                     Text(message.content)
                         .font(.system(.body, design: .monospaced))
@@ -130,7 +211,7 @@ struct MessageView: View {
                 }
                 .frame(maxHeight: 400)
             } else {
-                // Render message content as markdown
+                // Render message content as markdown only if no deep nesting detected
                 MarkdownView(content: message.content, role: message.role)
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -314,6 +395,22 @@ struct MessageView: View {
         .asButtonContainer()
         .help(showCopied ? "Copied to clipboard" : "Copy message")
         .withHoverEffect($isCopyButtonHovered)
+    }
+
+    private var deepNestingIndicator: some View {
+        HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            SystemImage(
+                "list.bullet.indent",
+                size: DesignSystem.Size.iconSmall,
+                color: DesignSystem.Colors.warning,
+                opacity: DesignSystem.Opacity.full
+            )
+
+            Text("Deep List")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.warning)
+        }
+        .help("Deeply nested list detected - switched to plaintext for performance")
     }
 
     private var truncatedIndicator: some View {
