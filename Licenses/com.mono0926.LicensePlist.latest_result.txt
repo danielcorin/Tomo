@@ -1,0 +1,15 @@
+name: HotKey, nameSpecified: HotKey, owner: soffes, version: 0.2.1, source: https://github.com/soffes/HotKey
+
+name: KeyboardShortcuts, nameSpecified: KeyboardShortcuts, owner: sindresorhus, version: 2.3.0, source: https://github.com/sindresorhus/KeyboardShortcuts
+
+name: NetworkImage, nameSpecified: NetworkImage, owner: gonzalezreal, version: 6.0.1, source: https://github.com/gonzalezreal/NetworkImage
+
+name: swift-cmark, nameSpecified: cmark-gfm, owner: swiftlang, version: 0.6.0, source: https://github.com/swiftlang/swift-cmark
+
+name: swift-markdown-ui, nameSpecified: swift-markdown-ui, owner: gonzalezreal, version: 2.4.1, source: https://github.com/gonzalezreal/swift-markdown-ui
+
+name: SwiftOpenAI, nameSpecified: SwiftOpenAI, owner: jamesrochabrun, version: 4.1.1, source: https://github.com/jamesrochabrun/SwiftOpenAI
+
+add-version-numbers: false
+
+LicensePlist Version: 3.27.1

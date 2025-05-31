@@ -28,7 +28,6 @@ struct SystemPromptSettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
         }
-        .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity)
     }
 }

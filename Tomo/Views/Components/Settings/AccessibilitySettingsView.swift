@@ -57,7 +57,6 @@ struct AccessibilitySettingsView: View {
                 )
             }
         }
-        .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity)
         .onAppear {
             checkPermissionStatus()

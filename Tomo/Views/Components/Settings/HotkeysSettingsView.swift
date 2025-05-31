@@ -36,7 +36,6 @@ struct HotkeysSettingsView: View {
                 )
             }
         }
-        .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity)
     }
 }

@@ -37,6 +37,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		B1054D782DEB9B93009F121D /* Licenses */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Licenses;
+			sourceTree = "<group>";
+		};
 		B1BBA0642DAEE69E003305C2 /* Tomo */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Tomo;
@@ -93,6 +98,7 @@
 		B1BBA0592DAEE69E003305C2 = {
 			isa = PBXGroup;
 			children = (
+				B1054D782DEB9B93009F121D /* Licenses */,
 				B1BBA0642DAEE69E003305C2 /* Tomo */,
 				B1BBA0782DAEE69E003305C2 /* TomoTests */,
 				B1BBA0822DAEE69E003305C2 /* TomoUITests */,
@@ -127,6 +133,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				B1054D782DEB9B93009F121D /* Licenses */,
 				B1BBA0642DAEE69E003305C2 /* Tomo */,
 			);
 			name = Tomo;
@@ -618,8 +625,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/jamesrochabrun/SwiftOpenAI";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.1.1;
 			};
 		};
 		B10D79C82DB91A8300CB7CEA /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
@@ -642,8 +649,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/soffes/HotKey";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.2.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

@@ -92,6 +92,14 @@ struct SettingsView: View {
                     Label("Accessibility", systemImage: "hand.raised.fill")
                 }
                 .tag("Accessibility")
+
+                AboutSettingsView(
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("About", systemImage: "info.circle")
+                }
+                .tag("About")
             }
 
             Spacer()

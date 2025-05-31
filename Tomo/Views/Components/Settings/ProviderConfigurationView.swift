@@ -17,8 +17,6 @@ struct ProviderConfigurationView: View {
                 ScrollView {
                     ScrollViewReader { proxy in
                         providersListView
-                            .padding(.horizontal, contentPadding)
-                            .padding(.vertical, DesignSystem.Spacing.medium.value)
                             .onChange(of: expandedProviderId) { oldValue, newValue in
                                 if let expandedId = newValue {
                                     withAnimation(.easeInOut(duration: 0.3)) {

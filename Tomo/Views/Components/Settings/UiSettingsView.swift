@@ -80,7 +80,6 @@ struct UiSettingsView: View {
                 )
             }
         }
-        .padding(.horizontal, contentPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
