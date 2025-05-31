@@ -227,8 +227,36 @@ class ChatViewModel: ObservableObject {
             return
         }
 
-        // Mark as truncated and no longer processing
-        messages[messages.count - 1].wasTruncated = true
+        // If the message is empty (no content received yet), remove both assistant and user message
+        if lastMessage.content.isEmpty {
+            messages.removeLast() // Remove assistant message
+
+            // Also remove the preceding user message if it exists and repopulate input
+            if !messages.isEmpty && messages.last?.role == .user {
+                let userMessage = messages.removeLast()
+
+                // Repopulate the input fields with the deleted user message
+                newMessageText = userMessage.content
+
+                // Restore images if any
+                selectedImages = userMessage.images.map { $0.image }
+                selectedImageTimestamps = userMessage.images.map { $0.timestamp }
+                selectedSourceApps = userMessage.images.map { $0.sourceApp }
+
+                // Restore texts if any
+                selectedTexts = userMessage.texts.map { messageText in
+                    CapturedText(
+                        text: messageText.text,
+                        sourceApp: messageText.sourceApp,
+                        timestamp: messageText.timestamp
+                    )
+                }
+            }
+        } else {
+            // Mark as truncated if content was received
+            messages[messages.count - 1].wasTruncated = true
+        }
+
         isProcessing = false
     }
 
@@ -348,14 +376,21 @@ class ChatViewModel: ObservableObject {
                 }
             } catch {
                 await MainActor.run {
-                    // Check bounds in case messages were deleted during streaming
-                    if assistantMessageIndex < messages.count {
-                        messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
-                        messages[assistantMessageIndex].error = error.localizedDescription
-                        errorMessage = error.localizedDescription
+                    // Check if this is a user cancellation vs a real error
+                    if error is CancellationError {
+                        // User cancelled - don't show error, just stop processing
+                        // The truncateResponse() method will handle cleanup
+                        isProcessing = false
+                    } else {
+                        // Real error - show error message
+                        // Check bounds in case messages were deleted during streaming
+                        if assistantMessageIndex < messages.count {
+                            messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
+                            messages[assistantMessageIndex].error = error.localizedDescription
+                            errorMessage = error.localizedDescription
+                        }
+                        isProcessing = false
                     }
-                    // Always reset processing state regardless of whether message still exists
-                    isProcessing = false
                 }
             }
         }
