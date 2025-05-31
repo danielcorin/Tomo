@@ -12,7 +12,6 @@ import OSLog
 struct ChatInputView: View {
     @ObservedObject var viewModel: ChatViewModel
     @FocusState private var isFocused: Bool
-    @State private var isDropTargeted = false
     @State private var hideInputButtons = false
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
@@ -48,11 +47,9 @@ struct ChatInputView: View {
                     InputTextEditorView(
                         text: $viewModel.newMessageText,
                         isFocused: $isFocused,
-                        isDropTargeted: $isDropTargeted,
                         isProcessing: viewModel.isProcessing,
                         isDisabled: providerManager.providers.isEmpty,
                         onSend: sendMessage,
-                        onDrop: handleDrop,
                         onPaste: handlePaste,
                         onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: DesignSystem.Spacing.base.rawValue,
@@ -65,8 +62,8 @@ struct ChatInputView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue, style: .continuous)
                         .stroke(
-                            isDropTargeted ? DesignSystem.Colors.info : DesignSystem.Colors.border,
-                            lineWidth: isDropTargeted ? DesignSystem.Layout.highlightedStrokeWidth : DesignSystem.Layout.defaultStrokeWidth
+                            DesignSystem.Colors.border,
+                            lineWidth: DesignSystem.Layout.defaultStrokeWidth
                         )
                 )
             } else {
@@ -76,11 +73,9 @@ struct ChatInputView: View {
                     InputTextEditorView(
                         text: $viewModel.newMessageText,
                         isFocused: $isFocused,
-                        isDropTargeted: $isDropTargeted,
                         isProcessing: viewModel.isProcessing,
                         isDisabled: providerManager.providers.isEmpty,
                         onSend: sendMessage,
-                        onDrop: handleDrop,
                         onPaste: handlePaste,
                         onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: buttonsContainerWidth,
@@ -114,8 +109,8 @@ struct ChatInputView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue, style: .continuous)
                         .stroke(
-                            isDropTargeted ? DesignSystem.Colors.info : DesignSystem.Colors.border,
-                            lineWidth: isDropTargeted ? DesignSystem.Layout.highlightedStrokeWidth : DesignSystem.Layout.defaultStrokeWidth
+                            DesignSystem.Colors.border,
+                            lineWidth: DesignSystem.Layout.defaultStrokeWidth
                         )
                 )
             }
@@ -135,10 +130,6 @@ struct ChatInputView: View {
                 isFocused = true
             }
         }
-    }
-
-    private func handleDrop(providers: [NSItemProvider]) -> Bool {
-        return FilePickerHelper(viewModel: viewModel).handleDrop(providers: providers)
     }
 
     private func handlePaste() -> Bool {

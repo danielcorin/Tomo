@@ -11,11 +11,9 @@ import UniformTypeIdentifiers
 struct InputTextEditorView: View {
     @Binding var text: String
     @FocusState.Binding var isFocused: Bool
-    @Binding var isDropTargeted: Bool
     var isProcessing: Bool
     var isDisabled: Bool = false
     var onSend: () -> Void
-    var onDrop: ([NSItemProvider]) -> Bool
     var onPaste: (() -> Bool)? = nil
     var onCopyLastMessage: (() -> Void)? = nil
     var trailingPadding: CGFloat
@@ -51,9 +49,6 @@ struct InputTextEditorView: View {
                 .scrollIndicators(.hidden)
                 .focused($isFocused)
                 .disabled(isDisabled)
-                .onDrop(of: [UTType.image.identifier], isTargeted: $isDropTargeted) { providers, _ in
-                    return isDisabled ? false : onDrop(providers)
-                }
                 .onKeyPress(keys: [.return], action: { press in
                     if isDisabled {
                         return .handled
@@ -104,16 +99,13 @@ struct InputTextEditorView: View {
     struct PreviewWrapper: View {
         @State private var text = ""
         @FocusState private var isFocused: Bool
-        @State private var isDropTargeted = false
 
         var body: some View {
             InputTextEditorView(
                 text: $text,
                 isFocused: $isFocused,
-                isDropTargeted: $isDropTargeted,
                 isProcessing: false,
                 onSend: {},
-                onDrop: { _ in return false },
                 trailingPadding: 56
             )
             .padding()

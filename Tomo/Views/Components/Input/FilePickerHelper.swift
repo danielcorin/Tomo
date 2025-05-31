@@ -43,11 +43,20 @@ struct FilePickerHelper: View {
     }
 
     func handleDrop(providers: [NSItemProvider]) -> Bool {
-        let found = providers.first { provider in
+        var foundImages = false
+
+        // Filter providers that can load NSImage objects
+        let imageProviders = providers.filter { provider in
             provider.canLoadObject(ofClass: NSImage.self)
         }
 
-        if let provider = found {
+        // If no image providers found, return false
+        guard !imageProviders.isEmpty else {
+            return false
+        }
+
+        // Process each image provider
+        for provider in imageProviders {
             _ = provider.loadObject(ofClass: NSImage.self) { image, error in
                 if let image = image as? NSImage {
                     Task { @MainActor in
@@ -57,9 +66,10 @@ struct FilePickerHelper: View {
                     }
                 }
             }
-            return true
+            foundImages = true
         }
-        return false
+
+        return foundImages
     }
 }
 

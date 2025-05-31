@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ChatView: View {
     @ObservedObject var viewModel: ChatViewModel
@@ -13,6 +14,7 @@ struct ChatView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @State private var lastMessageId: UUID?
+    @State private var isWindowDropTargeted = false
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -133,6 +135,19 @@ struct ChatView: View {
                     .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
         }
+        .onDrop(of: [UTType.item.identifier], isTargeted: $isWindowDropTargeted) { providers, _ in
+            return handleWindowDrop(providers: providers)
+        }
+        .overlay(
+            // Drop indicator overlay
+            isWindowDropTargeted ?
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
+                .stroke(DesignSystem.Colors.info, lineWidth: 3)
+                .background(DesignSystem.Colors.info.opacity(0.1))
+                .padding(DesignSystem.Spacing.xs.rawValue)
+                .allowsHitTesting(false)
+            : nil
+        )
         .onKeyPress(.escape) {
             if viewModel.isInDeletionConfirmationMode {
                 viewModel.cancelDeletionConfirmation()
@@ -140,6 +155,10 @@ struct ChatView: View {
             }
             return .ignored
         }
+    }
+
+    private func handleWindowDrop(providers: [NSItemProvider]) -> Bool {
+        return FilePickerHelper(viewModel: viewModel).handleDrop(providers: providers)
     }
 }
 
