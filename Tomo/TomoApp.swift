@@ -60,6 +60,11 @@ struct TomoApp: App {
                     NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
                 }
                 .keyboardShortcut(".", modifiers: .command)
+
+                Button("Regenerate Last Message") {
+                    regenerateLastMessage()
+                }
+                .keyboardShortcut("r", modifiers: .command)
             }
 
             // Add a keyboard shortcut to focus on the text editor
@@ -94,6 +99,17 @@ struct TomoApp: App {
             // We use a small delay to ensure stop streaming is processed first
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 NotificationCenter.default.post(name: NSNotification.Name("ClearChat"), object: nil)
+            }
+        }
+    }
+
+    private func regenerateLastMessage() {
+        DispatchQueue.main.async {
+            let chatViewModel = appState.chatAppState.chatViewModel
+
+            // Find the last assistant message
+            if let lastAssistantMessage = chatViewModel.messages.last(where: { $0.role == .assistant }) {
+                chatViewModel.regenerateResponse(forMessageId: lastAssistantMessage.id)
             }
         }
     }

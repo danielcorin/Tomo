@@ -54,6 +54,7 @@ struct ChatInputView: View {
                         onSend: sendMessage,
                         onDrop: handleDrop,
                         onPaste: handlePaste,
+                        onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: DesignSystem.Spacing.base.rawValue,
                         hasImages: !viewModel.selectedImages.isEmpty,
                         placeholder: placeholderText
@@ -81,6 +82,7 @@ struct ChatInputView: View {
                         onSend: sendMessage,
                         onDrop: handleDrop,
                         onPaste: handlePaste,
+                        onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: buttonsContainerWidth,
                         hasImages: !viewModel.selectedImages.isEmpty,
                         placeholder: placeholderText
@@ -178,6 +180,15 @@ struct ChatInputView: View {
 
     private func stopResponse() {
         viewModel.truncateResponse()
+    }
+
+    private func copyLastAssistantMessage() {
+        // Find the last assistant message
+        if let lastAssistantMessage = viewModel.messages.last(where: { $0.role == .assistant }) {
+            // Copy the message content to the clipboard
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(lastAssistantMessage.content, forType: .string)
+        }
     }
 }
 

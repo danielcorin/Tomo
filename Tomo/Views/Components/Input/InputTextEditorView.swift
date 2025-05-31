@@ -17,6 +17,7 @@ struct InputTextEditorView: View {
     var onSend: () -> Void
     var onDrop: ([NSItemProvider]) -> Bool
     var onPaste: (() -> Bool)? = nil
+    var onCopyLastMessage: (() -> Void)? = nil
     var trailingPadding: CGFloat
     var hasImages: Bool = false
     var placeholder: String = "Type a message..."
@@ -75,6 +76,22 @@ struct InputTextEditorView: View {
                     if press.modifiers.contains(.command) {
                         if let onPaste = onPaste, onPaste() {
                             return .handled
+                        }
+                    }
+                    return .ignored
+                })
+                .onKeyPress(keys: ["c"], action: { press in
+                    if isDisabled {
+                        return .handled
+                    }
+
+                    if press.modifiers.contains(.command) {
+                        // Only handle Command+C if the text field is empty and focused
+                        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isFocused {
+                            if let onCopyLastMessage = onCopyLastMessage {
+                                onCopyLastMessage()
+                                return .handled
+                            }
                         }
                     }
                     return .ignored
