@@ -194,7 +194,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             }
 
             // Set min size
-            window.minSize = NSSize(width: 280, height: 420)
+            window.minSize = NSSize(width: DesignSystem.Size.minWindowWidth, height: DesignSystem.Size.minWindowHeight)
         }
     }
 

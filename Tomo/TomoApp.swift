@@ -32,6 +32,7 @@ struct TomoApp: App {
         .handlesExternalEvents(matching: Set(arrayLiteral: "*"))
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.automatic)
+        .defaultSize(width: DesignSystem.Size.minWindowWidth, height: DesignSystem.Size.minWindowHeight)
         .commands {
             // Replace default New Window command
             CommandGroup(replacing: .newItem) {

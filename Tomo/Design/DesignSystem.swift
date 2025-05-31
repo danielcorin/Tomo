@@ -115,9 +115,9 @@ enum DesignSystem {
         static let inputMaxHeight: CGFloat = 100
 
         /// Minimum window width
-        static let minWindowWidth: CGFloat = 320
+        static let minWindowWidth: CGFloat = 300
         /// Minimum window height
-        static let minWindowHeight: CGFloat = 500
+        static let minWindowHeight: CGFloat = 480
     }
 
     // MARK: - Typography

@@ -27,6 +27,8 @@ struct InputTextEditorView: View {
                 Text(isDisabled ? "Configure a provider to start chatting" : placeholder)
                     .foregroundColor(DesignSystem.Colors.textTertiary)
                     .font(DesignSystem.Typography.body)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                     .paddingVertical(DesignSystem.Spacing.base)
                     .paddingHorizontal(DesignSystem.Spacing.xs)
                     .padding(.leading, DesignSystem.Spacing.xs.rawValue)
