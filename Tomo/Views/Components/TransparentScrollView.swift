@@ -14,7 +14,7 @@ struct TransparentScrollView<Content: View>: View {
         ScrollView {
             content
         }
-        .scrollIndicators(.visible)
+        .scrollIndicators(.automatic)
         .scrollContentBackground(.hidden)
         .onAppear {
             // Apply custom styling on appear

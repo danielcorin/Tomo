@@ -21,7 +21,7 @@ struct InputTextEditorView: View {
     var placeholder: String = "Type a message..."
 
     private var shouldShowScrollIndicators: Bool {
-        !text.isEmpty && text.components(separatedBy: .newlines).count > 3
+        !text.isEmpty && text.components(separatedBy: .newlines).count > 6
     }
 
     var body: some View {
@@ -51,7 +51,7 @@ struct InputTextEditorView: View {
                 .cornerRadius(0)
                 .fixedSize(horizontal: false, vertical: true)
                 .scrollDisabled(text.isEmpty)
-                .scrollIndicators(shouldShowScrollIndicators ? .visible : .hidden)
+                .scrollIndicators(shouldShowScrollIndicators ? .automatic : .never)
                 .focused($isFocused)
                 .disabled(isDisabled)
                 .onKeyPress(keys: [.return], action: { press in
