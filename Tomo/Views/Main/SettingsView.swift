@@ -1,5 +1,6 @@
 import SwiftUI
 import KeyboardShortcuts
+import Sparkle
 
 // Allow dragging the window from anywhere
 struct DraggableView: NSViewRepresentable {
@@ -42,6 +43,12 @@ struct SettingsView: View {
     @State private var disableFrostedGlass = false
     @State private var selectedTab: String = "Providers"
     @Environment(\.colorScheme) private var colorScheme
+
+    private let updater: SPUUpdater
+
+    init(updater: SPUUpdater) {
+        self.updater = updater
+    }
 
     var body: some View {
         VStack {
@@ -102,6 +109,15 @@ struct SettingsView: View {
                     Label("About", systemImage: "info.circle")
                 }
                 .tag("About")
+
+                UpdaterSettingsView(
+                    updater: updater,
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("Updates", systemImage: "arrow.clockwise")
+                }
+                .tag("Updates")
             }
 
             Spacer()

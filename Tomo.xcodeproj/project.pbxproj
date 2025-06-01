@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B1054EFA2DECD14D009F121D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = B1054EF92DECD14D009F121D /* Sparkle */; };
 		B10D78F82DB6C98E00CB7CEA /* SwiftOpenAI in Frameworks */ = {isa = PBXBuildFile; productRef = B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */; };
 		B10D79CA2DB91A8300CB7CEA /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = B10D79C92DB91A8300CB7CEA /* KeyboardShortcuts */; };
 		B19DF2922DBA65DD0006F28F /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = B19DF2912DBA65DD0006F28F /* MarkdownUI */; };
@@ -36,6 +37,16 @@
 		B1BBA07F2DAEE69E003305C2 /* TomoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B1054EFE2DECD8DD009F121D /* Exceptions for "Tomo" folder in "Tomo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B1BBA0612DAEE69E003305C2 /* Tomo */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B1054D782DEB9B93009F121D /* Licenses */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -44,6 +55,9 @@
 		};
 		B1BBA0642DAEE69E003305C2 /* Tomo */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B1054EFE2DECD8DD009F121D /* Exceptions for "Tomo" folder in "Tomo" target */,
+			);
 			path = Tomo;
 			sourceTree = "<group>";
 		};
@@ -64,6 +78,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1054EFA2DECD14D009F121D /* Sparkle in Frameworks */,
 				B10D78F82DB6C98E00CB7CEA /* SwiftOpenAI in Frameworks */,
 				B1BBA0942DAEE785003305C2 /* HotKey in Frameworks */,
 				B10D79CA2DB91A8300CB7CEA /* KeyboardShortcuts in Frameworks */,
@@ -142,6 +157,7 @@
 				B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */,
 				B10D79C92DB91A8300CB7CEA /* KeyboardShortcuts */,
 				B19DF2912DBA65DD0006F28F /* MarkdownUI */,
+				B1054EF92DECD14D009F121D /* Sparkle */,
 			);
 			productName = Tomo;
 			productReference = B1BBA0622DAEE69E003305C2 /* Tomo.app */;
@@ -230,6 +246,7 @@
 				B10D78F62DB6C98E00CB7CEA /* XCRemoteSwiftPackageReference "SwiftOpenAI" */,
 				B10D79C82DB91A8300CB7CEA /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
 				B19DF2902DBA65DD0006F28F /* XCRemoteSwiftPackageReference "swift-markdown-ui" */,
+				B1054EF82DECD14D009F121D /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B1BBA0632DAEE69E003305C2 /* Products */;
@@ -437,7 +454,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"Tomo/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -445,6 +462,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tomo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tomo;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Tomo needs to access Apple Events to capture selected text from other applications.";
@@ -454,7 +472,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = llc.wvlen.Tomo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -476,7 +494,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"Tomo/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -484,6 +502,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tomo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tomo;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Tomo needs to access Apple Events to capture selected text from other applications.";
@@ -493,7 +512,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = llc.wvlen.Tomo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -621,6 +640,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		B1054EF82DECD14D009F121D /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.7.0;
+			};
+		};
 		B10D78F62DB6C98E00CB7CEA /* XCRemoteSwiftPackageReference "SwiftOpenAI" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/jamesrochabrun/SwiftOpenAI";
@@ -656,6 +683,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		B1054EF92DECD14D009F121D /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1054EF82DECD14D009F121D /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
 		B10D78F72DB6C98E00CB7CEA /* SwiftOpenAI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B10D78F62DB6C98E00CB7CEA /* XCRemoteSwiftPackageReference "SwiftOpenAI" */;

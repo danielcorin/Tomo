@@ -9,6 +9,33 @@ import SwiftUI
 import HotKey
 import AppKit
 import SwiftOpenAI
+import Sparkle
+
+// This view model class publishes when new updates can be checked by the user
+final class CheckForUpdatesViewModel: ObservableObject {
+    @Published var canCheckForUpdates = false
+
+    init(updater: SPUUpdater) {
+        updater.publisher(for: \.canCheckForUpdates)
+            .assign(to: &$canCheckForUpdates)
+    }
+}
+
+// This is the view for the Check for Updates menu item
+struct CheckForUpdatesView: View {
+    @ObservedObject private var checkForUpdatesViewModel: CheckForUpdatesViewModel
+    private let updater: SPUUpdater
+
+    init(updater: SPUUpdater) {
+        self.updater = updater
+        self.checkForUpdatesViewModel = CheckForUpdatesViewModel(updater: updater)
+    }
+
+    var body: some View {
+        Button("Check for Updates…", action: updater.checkForUpdates)
+            .disabled(!checkForUpdatesViewModel.canCheckForUpdates)
+    }
+}
 
 // Main app structure
 @main
@@ -16,8 +43,15 @@ struct TomoApp: App {
     @StateObject private var appState = AppState.shared // Use the singleton instance
     @StateObject private var providerManager = ProviderConfigurationManager.shared
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    private let updaterController: SPUStandardUpdaterController
 
     init() {
+        // Initialize Sparkle updater
+        updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+
+        // Optional: Set feed URL programmatically (overrides Info.plist)
+        // updaterController.updater.feedURL = URL(string: "https://yourserver.com/appcast.xml")
+
         // Pass the shared appState to the appDelegate
         appDelegate.appState = AppState.shared // Explicitly pass the singleton
     }
@@ -34,6 +68,11 @@ struct TomoApp: App {
         .windowResizability(.automatic)
         .defaultSize(width: DesignSystem.Size.minWindowWidth, height: DesignSystem.Size.minWindowHeight)
         .commands {
+            // Check for Updates command
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesView(updater: updaterController.updater)
+            }
+
             // Replace default New Window command
             CommandGroup(replacing: .newItem) {
                 // Window & App Operations
@@ -91,7 +130,7 @@ struct TomoApp: App {
             }
         }
         Settings {
-            SettingsView()
+            SettingsView(updater: updaterController.updater)
                 .environmentObject(appState)
                 .environmentObject(providerManager)
         }

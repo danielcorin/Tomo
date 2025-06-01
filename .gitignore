@@ -8,3 +8,5 @@ DerivedData/
 .netrc
 repomix-output.xml
 scripts/*
+Licenses/
+build/*
