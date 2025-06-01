@@ -16,74 +16,50 @@ class ScreenshotService: ObservableObject {
     // Used to store the capture permissions status
     @Published var isScreenCapturePermissionGranted = false
 
-    // Capture a specific window using the system screencapture tool
     func captureSelectedWindow() async throws -> NSImage {
-        // Run the screencapture command in a separate process
-        let success = await withCheckedContinuation { continuation in
-            Task.detached(priority: .userInitiated) {
-                let success = await self.screenshotWindowAndSuccess()
-                continuation.resume(returning: success)
-            }
-        }
-
-        guard success else {
-            throw ScreenshotError.windowCaptureFailed
-        }
-
-        // Get the image from the clipboard
-        let image = getImageFromPasteboard()
-
-        // Ensure we got a valid image
-        guard image.isValid else {
-            throw ScreenshotError.clipboardEmpty
-        }
-
-        return image
+        return try await performScreenshotCapture(type: .window)
     }
 
-    // Capture an interactive screenshot using the system screencapture tool
     func captureInteractiveScreenshot() async throws -> NSImage {
-        // Run the screencapture command in a separate process
-        let success = await withCheckedContinuation { continuation in
-            Task.detached(priority: .userInitiated) {
-                let success = await self.screenshotInteractiveAndSuccess()
-                continuation.resume(returning: success)
-            }
-        }
-
-        guard success else {
-            throw ScreenshotError.interactiveCaptureFailled
-        }
-
-        // Get the image from the clipboard
-        let image = getImageFromPasteboard()
-
-        // Ensure we got a valid image
-        guard image.isValid else {
-            throw ScreenshotError.clipboardEmpty
-        }
-
-        return image
+        return try await performScreenshotCapture(type: .interactive)
     }
 
-    // Capture the full screen using the system screencapture tool
     func captureFullScreen() async throws -> NSImage {
-        // Run the screencapture command in a separate process
-        let success = await withCheckedContinuation { continuation in
-            Task.detached(priority: .userInitiated) {
-                let success = await self.screenshotFullScreenAndSuccess()
-                continuation.resume(returning: success)
+        return try await performScreenshotCapture(type: .fullScreen)
+    }
+
+    // Unified screenshot capture that can be cancelled at any level
+    private func performScreenshotCapture(type: ScreenshotType) async throws -> NSImage {
+        // Check if already cancelled before starting
+        try Task.checkCancellation()
+
+        let success = await withTaskCancellationHandler {
+            // The actual screenshot operation
+            return await executeScreenshotCommand(type: type)
+        } onCancel: {
+            // This will be called if the task gets cancelled
+            logger.info("Screenshot capture cancelled")
+        }
+
+        // Check cancellation after command execution
+        try Task.checkCancellation()
+
+        guard success else {
+            switch type {
+            case .window:
+                throw ScreenshotError.windowCaptureFailed
+            case .interactive:
+                throw ScreenshotError.interactiveCaptureFailled
+            case .fullScreen:
+                throw ScreenshotError.fullScreenCaptureFailed
             }
         }
 
-        guard success else {
-            throw ScreenshotError.fullScreenCaptureFailed
-        }
+        // Check cancellation before clipboard access
+        try Task.checkCancellation()
 
-        // Get the image from the clipboard
         let image = getImageFromPasteboard()
 
-        // Ensure we got a valid image
         guard image.isValid else {
             throw ScreenshotError.clipboardEmpty
         }
@@ -91,40 +67,39 @@ class ScreenshotService: ObservableObject {
         return image
     }
 
-    // Takes a screenshot of a user-selected window and puts it on the clipboard
-    private func screenshotWindowAndSuccess() async -> Bool {
-        let task = Process()
-        task.launchPath = "/usr/sbin/screencapture"
-        task.arguments = ["-cw"] // -c = to clipboard, -w = select window
-        task.launch()
-        task.waitUntilExit()
-        let status = task.terminationStatus
-        return status == 0
+    // Execute the actual screencapture command with cancellation support
+    private func executeScreenshotCommand(type: ScreenshotType) async -> Bool {
+        return await withCheckedContinuation { continuation in
+            let task = Process()
+            task.launchPath = "/usr/sbin/screencapture"
+            task.arguments = type.arguments
+
+            // Store reference to the process so we can terminate it on cancellation
+            let cancellationHandler = Task {
+                // Wait for potential cancellation
+                while !Task.isCancelled && task.isRunning {
+                    try? await Task.sleep(nanoseconds: 10_000_000) // 10ms
+                }
+
+                // If cancelled and process is still running, terminate it
+                if Task.isCancelled && task.isRunning {
+                    task.terminate()
+                    logger.info("Screenshot process terminated due to cancellation")
+                }
+            }
+
+            // Set up completion handler
+            task.terminationHandler = { process in
+                cancellationHandler.cancel()
+                let success = process.terminationStatus == 0
+                continuation.resume(returning: success)
+            }
+
+            // Launch the process
+            task.launch()
+        }
     }
 
-    // Takes an interactive screenshot and puts it on the clipboard
-    private func screenshotInteractiveAndSuccess() async -> Bool {
-        let task = Process()
-        task.launchPath = "/usr/sbin/screencapture"
-        task.arguments = ["-ci"] // -c = to clipboard, -i = interactive mode
-        task.launch()
-        task.waitUntilExit()
-        let status = task.terminationStatus
-        return status == 0
-    }
-
-    // Takes a full screen screenshot and puts it on the clipboard
-    private func screenshotFullScreenAndSuccess() async -> Bool {
-        let task = Process()
-        task.launchPath = "/usr/sbin/screencapture"
-        task.arguments = ["-c"] // -c = to clipboard (captures full screen by default)
-        task.launch()
-        task.waitUntilExit()
-        let status = task.terminationStatus
-        return status == 0
-    }
-
-    // Retrieves an image from the system pasteboard/clipboard
     private func getImageFromPasteboard() -> NSImage {
         let pasteboard = NSPasteboard.general
 
@@ -137,6 +112,24 @@ class ScreenshotService: ObservableObject {
         }
 
         return image
+    }
+
+    // Helper enum for screenshot types
+    private enum ScreenshotType {
+        case window
+        case interactive
+        case fullScreen
+
+        var arguments: [String] {
+            switch self {
+            case .window:
+                return ["-cw"] // -c = to clipboard, -w = select window
+            case .interactive:
+                return ["-ci"] // -c = to clipboard, -i = interactive mode
+            case .fullScreen:
+                return ["-c"]  // -c = to clipboard (captures full screen by default)
+            }
+        }
     }
 
     enum ScreenshotError: Error, LocalizedError {
