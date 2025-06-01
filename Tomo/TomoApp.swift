@@ -144,6 +144,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Disable window tabbing
+        NSWindow.allowsAutomaticWindowTabbing = false
+
         // Initialize OpenAI service
         _ = OpenAIService.shared()
 
