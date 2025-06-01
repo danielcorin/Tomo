@@ -95,7 +95,7 @@ struct AboutSettingsView: View {
         if !fileExists {
             // Try to find where the files actually are
             do {
-                let contents = try FileManager.default.contentsOfDirectory(atPath: resourcePath)
+                let _ = try FileManager.default.contentsOfDirectory(atPath: resourcePath)
             } catch {
             }
             return
@@ -246,7 +246,7 @@ struct AboutSettingsView: View {
 
         let licensePath = "\(resourcePath)/\(libraryName).plist"
 
-        let fileExists = FileManager.default.fileExists(atPath: licensePath)
+        let _ = FileManager.default.fileExists(atPath: licensePath)
 
         guard let data = FileManager.default.contents(atPath: licensePath) else {
             return "License file not found"
