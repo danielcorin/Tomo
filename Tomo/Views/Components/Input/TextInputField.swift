@@ -26,7 +26,7 @@ struct TextInputField<TrailingContent: View>: View {
             trailingContent()
         }
         .padding(DesignSystem.Spacing.base)
-        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+        .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
         .overlay(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
                 .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)

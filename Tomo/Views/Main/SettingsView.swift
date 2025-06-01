@@ -39,6 +39,7 @@ struct SettingsView: View {
     @State private var hideMenuBarIcon = false
     @State private var hideDockIcon = false
     @State private var launchAtLogin = false
+    @State private var disableFrostedGlass = false
     @State private var selectedTab: String = "Providers"
     @Environment(\.colorScheme) private var colorScheme
 
@@ -60,6 +61,7 @@ struct SettingsView: View {
                     hideMenuBarIcon: $hideMenuBarIcon,
                     hideDockIcon: $hideDockIcon,
                     launchAtLogin: $launchAtLogin,
+                    disableFrostedGlass: $disableFrostedGlass,
                     contentPadding: SheetDimensions.contentPadding
                 )
                 .tabItem {
@@ -145,6 +147,7 @@ struct SettingsView: View {
         hideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
         hideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
         launchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
+        disableFrostedGlass = UserDefaults.standard.bool(forKey: AppConfig.disableFrostedGlassKey)
     }
 
     private func saveSettings() {
@@ -197,6 +200,13 @@ struct SettingsView: View {
         let currentLaunchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
         if currentLaunchAtLogin != launchAtLogin {
             LaunchAtLoginManager.shared.isEnabled = launchAtLogin
+        }
+
+        let currentDisableFrostedGlass = UserDefaults.standard.bool(forKey: AppConfig.disableFrostedGlassKey)
+        if currentDisableFrostedGlass != disableFrostedGlass {
+            UserDefaults.standard.set(disableFrostedGlass, forKey: AppConfig.disableFrostedGlassKey)
+            // Post a notification for the UI to update
+            NotificationCenter.default.post(name: NSNotification.Name("OpacitySettingsChanged"), object: nil)
         }
 
         // Provider configuration is now handled by ProviderConfigurationManager

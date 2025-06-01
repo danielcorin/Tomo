@@ -57,7 +57,7 @@ struct ChatInputView: View {
                         placeholder: placeholderText
                     )
                 }
-                .background(.ultraThinMaterial)
+                .conditionalMaterial(.ultraThinMaterial)
                 .cornerRadius(DesignSystem.Radius.base)
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue, style: .continuous)
@@ -104,7 +104,7 @@ struct ChatInputView: View {
                     // This positions the buttons at the bottom
                     .alignmentGuide(.bottom) { d in d[.bottom] }
                 }
-                .background(.ultraThinMaterial)
+                .conditionalMaterial(.ultraThinMaterial)
                 .cornerRadius(DesignSystem.Radius.base)
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue, style: .continuous)

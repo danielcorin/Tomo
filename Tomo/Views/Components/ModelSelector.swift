@@ -77,7 +77,7 @@ struct ModelSelector: View {
                 modelsList
             }
         }
-        .background(.ultraThickMaterial)
+        .conditionalMaterial(.ultraThickMaterial)
         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
         .shadow(color: .black.opacity(0.2), radius: 20, x: 0, y: 10)
         .frame(maxWidth: 400, maxHeight: 300)
@@ -134,7 +134,7 @@ struct ModelSelector: View {
             }
             .padding(.horizontal, DesignSystem.Spacing.medium.value)
             .padding(.vertical, DesignSystem.Spacing.small.value)
-            .background(.ultraThinMaterial)
+            .conditionalMaterial(.ultraThinMaterial)
             .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
 
             Button(action: openSettings) {
@@ -144,7 +144,7 @@ struct ModelSelector: View {
             }
             .buttonStyle(.plain)
             .padding(DesignSystem.Spacing.small.value)
-            .background(.ultraThinMaterial)
+            .conditionalMaterial(.ultraThinMaterial)
             .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
             .modifier(HoverEffectModifier())
         }

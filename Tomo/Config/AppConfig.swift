@@ -16,6 +16,12 @@ struct AppConfig {
     static let hideMenuBarIconKey = "tomo.hideMenuBarIcon" // UserDefaults key
     static let hideDockIconKey = "tomo.hideDockIcon" // UserDefaults key
     static let launchAtLoginKey = "tomo.launchAtLogin" // UserDefaults key
+    static let disableFrostedGlassKey = "tomo.disableFrostedGlass" // UserDefaults key
     // Settings tab persistence
     static let lastSelectedSettingsTabKey = "tomo.lastSelectedSettingsTab" // UserDefaults key
+
+    // Helper property for frosted glass setting
+    static var isFrostedGlassDisabled: Bool {
+        UserDefaults.standard.bool(forKey: disableFrostedGlassKey)
+    }
 }

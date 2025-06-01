@@ -15,7 +15,7 @@ struct SystemPromptSettingsView: View {
                 )
                 .frame(minHeight: 120, maxHeight: 200)
                 .padding(8)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+                .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
                         .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)

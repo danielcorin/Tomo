@@ -19,6 +19,7 @@ struct MessageView: View {
     @State private var isTrashButtonHovered = false
     @State private var isMarkdownToggleHovered = false
     @State private var showRawMarkdown = false
+    @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
     // Memoization for attachment elements to prevent recalculation
     @State private var cachedAttachments: [AttachmentElement]? = nil
 
@@ -45,6 +46,10 @@ struct MessageView: View {
                 if cachedAttachments == nil {
                     cachedAttachments = calculateSortedAttachments()
                 }
+                disableFrostedGlass = AppConfig.isFrostedGlassDisabled
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in
+                disableFrostedGlass = AppConfig.isFrostedGlassDisabled
             }
     }
 
@@ -153,13 +158,13 @@ struct MessageView: View {
     private var messageBackground: some View {
         Group {
             if chatViewModel.messagePairPendingDeletion.contains(message.id) {
-                DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.12 : 0.08)
+                DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.ultraLight : DesignSystem.Opacity.ultraLight)
             } else if message.error != nil {
-                DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.15 : 0.1)
+                DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.light : DesignSystem.Opacity.ultraLight)
             } else if message.role == .user {
-                DesignSystem.Colors.info.opacity(colorScheme == .dark ? 0.25 : 0.2)
+                DesignSystem.Colors.info.opacity(colorScheme == .dark ? DesignSystem.Opacity.light : DesignSystem.Opacity.light)
             } else {
-                DesignSystem.Colors.background.opacity(colorScheme == .dark ? 0.5 : 0.25)
+                DesignSystem.Colors.background.opacity(colorScheme == .dark ? DesignSystem.Opacity.high : DesignSystem.Opacity.medium)
             }
         }
     }
@@ -168,10 +173,10 @@ struct MessageView: View {
         Group {
             if chatViewModel.messagePairPendingDeletion.contains(message.id) {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
-                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.6 : 0.5), lineWidth: 1.5)
+                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.medium : DesignSystem.Opacity.medium), lineWidth: 1.5)
             } else if message.error != nil {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
-                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? 0.4 : 0.3), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.light : DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
             } else {
                 EmptyView()
             }

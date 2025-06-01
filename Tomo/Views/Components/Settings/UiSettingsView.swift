@@ -7,6 +7,7 @@ struct UiSettingsView: View {
     @Binding var hideMenuBarIcon: Bool
     @Binding var hideDockIcon: Bool
     @Binding var launchAtLogin: Bool
+    @Binding var disableFrostedGlass: Bool
     let contentPadding: CGFloat
 
     var body: some View {
@@ -45,6 +46,16 @@ struct UiSettingsView: View {
                         UserDefaults.standard.set(newValue, forKey: AppConfig.enableWindowHoverKey)
                         // Post notification for immediate UI update
                         NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+                    }
+                )
+                SettingsToggleField(
+                    title: "Disable window transparency",
+                    isOn: $disableFrostedGlass,
+                    onChange: { newValue in
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: AppConfig.disableFrostedGlassKey)
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("OpacitySettingsChanged"), object: nil)
                     }
                 )
             }
@@ -121,7 +132,7 @@ struct UiSettingsView: View {
             }
             .padding(DesignSystem.Spacing.medium.rawValue)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+            .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
             .overlay(
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
                     .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)

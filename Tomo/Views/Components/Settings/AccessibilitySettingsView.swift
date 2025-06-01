@@ -47,8 +47,7 @@ struct AccessibilitySettingsView: View {
                 }
                 .padding(DesignSystem.Spacing.medium.rawValue)
                 .background(
-                    RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                        .fill(.ultraThickMaterial)
+                    conditionalMaterialFill(.ultraThickMaterial, shape: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)

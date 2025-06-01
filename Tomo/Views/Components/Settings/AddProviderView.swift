@@ -100,7 +100,7 @@ struct AddProviderView: View {
                 .pickerStyle(.menu)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(DesignSystem.Spacing.base.value)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
+                .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
                         .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
@@ -259,7 +259,7 @@ struct AddProviderView: View {
                     .controlSize(.small)
                 }
                 .padding(DesignSystem.Spacing.base.value)
-                .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
+                .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
                         .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
@@ -287,7 +287,7 @@ struct AddProviderView: View {
                             }
                             .padding(.horizontal, DesignSystem.Spacing.medium.value)
                             .padding(.vertical, DesignSystem.Spacing.small.value)
-                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+                            .conditionalMaterial(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
                         }
                     }
                 }

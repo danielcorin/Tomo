@@ -16,12 +16,13 @@ struct ChatView: View {
     @State private var lastMessageId: UUID?
     @State private var isWindowDropTargeted = false
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+    @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         ZStack {
             // Background that covers the entire view
-            (colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3))
+            chatBackground
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -160,9 +161,21 @@ struct ChatView: View {
         .onAppear {
             // Listen for traffic light setting changes
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+            disableFrostedGlass = AppConfig.isFrostedGlassDisabled
             NotificationCenter.default.addObserver(forName: NSNotification.Name("WindowSettingsChanged"), object: nil, queue: .main) { _ in
                 self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in
+            disableFrostedGlass = AppConfig.isFrostedGlassDisabled
+        }
+    }
+
+    private var chatBackground: Color {
+        if disableFrostedGlass {
+            return colorScheme == .dark ? Color.black : Color.white
+        } else {
+            return colorScheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.3)
         }
     }
 
@@ -177,6 +190,7 @@ struct ProviderModelCard: View {
     let onTap: () -> Void
 
     @State private var isHovered = false
+    @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
@@ -207,7 +221,7 @@ struct ProviderModelCard: View {
         .padding(DesignSystem.Spacing.standard.rawValue)
         .background(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                .fill(colorScheme == .dark ? Color.black.opacity(isHovered ? 0.4 : 0.3) : Color.white.opacity(isHovered ? 0.9 : 0.8))
+                .fill(backgroundMaterial)
         )
         .overlay(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
@@ -226,6 +240,20 @@ struct ProviderModelCard: View {
         }
         .onTapGesture {
             onTap()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in
+            disableFrostedGlass = AppConfig.isFrostedGlassDisabled
+        }
+    }
+
+    private var backgroundMaterial: AnyShapeStyle {
+        if disableFrostedGlass {
+            return AnyShapeStyle(colorScheme == .dark ?
+                Color.black.opacity(isHovered ? 0.4 : 0.3) :
+                Color.white.opacity(isHovered ? 0.9 : 0.8)
+            )
+        } else {
+            return AnyShapeStyle(Material.ultraThinMaterial)
         }
     }
 }
