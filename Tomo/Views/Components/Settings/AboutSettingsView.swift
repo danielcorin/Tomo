@@ -80,63 +80,42 @@ struct AboutSettingsView: View {
     }
 
     private func loadLicenses() {
-        print("🔍 Starting to load licenses...")
-
         guard let resourcePath = Bundle.main.resourcePath else {
-            print("❌ Could not get bundle resource path")
             return
         }
 
-        print("📁 Resource path: \(resourcePath)")
-
         // First load the library results to get GitHub URLs and versions
         let libraryResults = loadLibraryResults(resourcePath: resourcePath)
-        print("📋 Loaded \(libraryResults.count) library results")
 
         let mainPlistPath = "\(resourcePath)/com.mono0926.LicensePlist.plist"
-        print("📄 Looking for main plist at: \(mainPlistPath)")
 
         // Check if file exists
         let fileExists = FileManager.default.fileExists(atPath: mainPlistPath)
-        print("📋 Main plist exists: \(fileExists)")
 
         if !fileExists {
             // Try to find where the files actually are
             do {
                 let contents = try FileManager.default.contentsOfDirectory(atPath: resourcePath)
-                print("📂 Resources folder contents: \(contents)")
             } catch {
-                print("❌ Error reading resources folder: \(error)")
             }
             return
         }
 
         guard let data = FileManager.default.contents(atPath: mainPlistPath) else {
-            print("❌ Could not read main plist data")
             return
         }
-
-        print("📊 Main plist data size: \(data.count) bytes")
 
         do {
             let decoder = PropertyListDecoder()
             let mainPlist = try decoder.decode(LicensePlistData.self, from: data)
 
-            print("✅ Successfully decoded main plist")
-            print("🔢 Number of preference specifiers: \(mainPlist.preferenceSpecifiers.count)")
-
             var loadedLicenses: [LicenseInfo] = []
 
             for spec in mainPlist.preferenceSpecifiers {
-                print("🔍 Processing spec - Type: \(spec.type), Title: \(spec.title ?? "nil"), File: \(spec.file ?? "nil")")
-
                 if let file = spec.file, let title = spec.title, spec.type == "PSChildPaneSpecifier" {
-                    print("📋 Found library: \(title)")
                     let libraryName = file.components(separatedBy: "/").last ?? title
-                    print("📝 Library name for file lookup: \(libraryName)")
 
                     let licenseText = loadLicenseText(for: libraryName)
-                    print("📄 License text length: \(licenseText.count)")
 
                     // Find matching library result
                     let libraryResult = libraryResults.first { result in
@@ -152,25 +131,15 @@ struct AboutSettingsView: View {
                         version: libraryResult?.version?.isEmpty == false ? libraryResult?.version : nil
                     )
                     loadedLicenses.append(license)
-                    print("✅ Added license for \(title)")
                 }
             }
-
-            print("🎯 Total licenses loaded: \(loadedLicenses.count)")
 
             // Sort alphabetically by name (case-insensitive)
             let sortedLicenses = loadedLicenses.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
-            // Debug: Print sorted library names
-            print("📚 Libraries sorted alphabetically:")
-            for (index, license) in sortedLicenses.enumerated() {
-                print("  \(index + 1). \(license.name)")
-            }
-
             self.licenses = sortedLicenses
 
         } catch {
-            print("❌ Failed to load licenses: \(error)")
         }
     }
 
@@ -178,7 +147,6 @@ struct AboutSettingsView: View {
         let resultPath = "\(resourcePath)/com.mono0926.LicensePlist.latest_result.txt"
 
         guard let content = try? String(contentsOfFile: resultPath) else {
-            print("❌ Could not read latest_result.txt")
             return []
         }
 
@@ -273,40 +241,29 @@ struct AboutSettingsView: View {
 
     private func loadLicenseText(for libraryName: String) -> String {
         guard let resourcePath = Bundle.main.resourcePath else {
-            print("❌ Could not get resource path for \(libraryName)")
             return "License not found"
         }
 
         let licensePath = "\(resourcePath)/\(libraryName).plist"
-        print("📄 Looking for \(libraryName) license at: \(licensePath)")
 
         let fileExists = FileManager.default.fileExists(atPath: licensePath)
-        print("📋 \(libraryName) license file exists: \(fileExists)")
 
         guard let data = FileManager.default.contents(atPath: licensePath) else {
-            print("❌ Could not read license file for \(libraryName)")
             return "License file not found"
         }
-
-        print("📊 \(libraryName) license data size: \(data.count) bytes")
 
         do {
             let decoder = PropertyListDecoder()
             let licensePlist = try decoder.decode(LicensePlistData.self, from: data)
 
-            print("✅ Successfully decoded \(libraryName) license plist")
-
             for spec in licensePlist.preferenceSpecifiers {
                 if let footerText = spec.footerText {
-                    print("📝 Found license text for \(libraryName), length: \(footerText.count)")
                     return footerText
                 }
             }
 
-            print("❌ No footer text found in \(libraryName) license")
             return "License text not found"
         } catch {
-            print("❌ Failed to parse license for \(libraryName): \(error.localizedDescription)")
             return "Failed to parse license: \(error.localizedDescription)"
         }
     }
