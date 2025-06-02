@@ -102,14 +102,6 @@ struct SettingsView: View {
                 }
                 .tag("Accessibility")
 
-                AboutSettingsView(
-                    contentPadding: SheetDimensions.contentPadding
-                )
-                .tabItem {
-                    Label("About", systemImage: "info.circle")
-                }
-                .tag("About")
-
                 UpdaterSettingsView(
                     updater: updater,
                     contentPadding: SheetDimensions.contentPadding
@@ -118,6 +110,14 @@ struct SettingsView: View {
                     Label("Updates", systemImage: "arrow.clockwise")
                 }
                 .tag("Updates")
+
+                AboutSettingsView(
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("About", systemImage: "info.circle")
+                }
+                .tag("About")
             }
 
             Spacer()

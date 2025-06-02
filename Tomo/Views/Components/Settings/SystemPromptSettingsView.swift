@@ -11,7 +11,11 @@ struct SystemPromptSettingsView: View {
                 NativeTextEditor(
                     text: $systemPrompt,
                     placeholder: "Enter instructions for the AI assistant...",
-                    minHeight: 120
+                    minHeight: 120,
+                    onChange: { newText in
+                        let trimmedText = newText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        UserDefaults.standard.set(trimmedText, forKey: AppConfig.systemPromptKey)
+                    }
                 )
                 .frame(minHeight: 120, maxHeight: 200)
                 .padding(8)
@@ -37,18 +41,34 @@ struct NativeTextEditor: NSViewRepresentable {
     @Binding var text: String
     var placeholder: String
     var minHeight: CGFloat = 80
+    var onChange: ((String) -> Void)?
 
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = NSTextView.scrollableTextView()
         let textView = scrollView.documentView as! NSTextView
 
+        // Configure scroll view to hide scroll bars when not needed
+        scrollView.autohidesScrollers = true
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = false
+        scrollView.scrollerStyle = .overlay
+
+        // Configure text view
         textView.delegate = context.coordinator
         textView.isEditable = true
         textView.isSelectable = true
         textView.allowsUndo = true
         textView.drawsBackground = false
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.containerSize = CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
 
-        // Set actual text content
+        // Hide gutter/line numbers
+        textView.isRulerVisible = false
+        scrollView.hasVerticalRuler = false
+        scrollView.hasHorizontalRuler = false
+
         textView.string = text
 
         return scrollView
@@ -57,7 +77,6 @@ struct NativeTextEditor: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         let textView = scrollView.documentView as! NSTextView
 
-        // Only update if the text has changed externally
         if textView.string != text {
             textView.string = text
         }
@@ -77,6 +96,7 @@ struct NativeTextEditor: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
             parent.text = textView.string
+            parent.onChange?(textView.string)
         }
     }
 }
