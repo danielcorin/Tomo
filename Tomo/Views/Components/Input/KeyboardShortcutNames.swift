@@ -17,4 +17,16 @@ extension KeyboardShortcuts.Name {
 
     /// Shortcut to capture the full screen
     static let captureFullScreen = Self("captureFullScreen", default: .init(.f, modifiers: [.control, .option]))
+
+    /// Shortcut to move window to left side of screen
+    static let moveWindowLeft = Self("moveWindowLeft", default: .init(.leftArrow, modifiers: [.control, .command]))
+
+    /// Shortcut to move window to right side of screen
+    static let moveWindowRight = Self("moveWindowRight", default: .init(.rightArrow, modifiers: [.control, .command]))
+
+    /// Shortcut to move window to top of screen
+    static let moveWindowTop = Self("moveWindowTop", default: .init(.upArrow, modifiers: [.control, .command]))
+
+    /// Shortcut to move window to bottom of screen
+    static let moveWindowBottom = Self("moveWindowBottom", default: .init(.downArrow, modifiers: [.control, .command]))
 }

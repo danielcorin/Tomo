@@ -139,6 +139,23 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             KeyboardShortcuts.setShortcut(.init(.f, modifiers: [.control, .option]), for: .captureFullScreen)
         }
 
+        // Set default window positioning shortcuts if not already set
+        if KeyboardShortcuts.getShortcut(for: .moveWindowLeft) == nil {
+            KeyboardShortcuts.setShortcut(.init(.leftArrow, modifiers: [.control, .command]), for: .moveWindowLeft)
+        }
+
+        if KeyboardShortcuts.getShortcut(for: .moveWindowRight) == nil {
+            KeyboardShortcuts.setShortcut(.init(.rightArrow, modifiers: [.control, .command]), for: .moveWindowRight)
+        }
+
+        if KeyboardShortcuts.getShortcut(for: .moveWindowTop) == nil {
+            KeyboardShortcuts.setShortcut(.init(.upArrow, modifiers: [.control, .command]), for: .moveWindowTop)
+        }
+
+        if KeyboardShortcuts.getShortcut(for: .moveWindowBottom) == nil {
+            KeyboardShortcuts.setShortcut(.init(.downArrow, modifiers: [.control, .command]), for: .moveWindowBottom)
+        }
+
         // Register the app toggle action
         KeyboardShortcuts.onKeyUp(for: .toggleApp) { [weak self] in
             self?.toggleVisibility()
@@ -167,6 +184,23 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         KeyboardShortcuts.onKeyUp(for: .captureFullScreen) {
             // Post the notification for full screen capture
             NotificationCenter.default.post(name: NSNotification.Name("CaptureFullScreen"), object: nil)
+        }
+
+        // Register window positioning actions
+        KeyboardShortcuts.onKeyUp(for: .moveWindowLeft) { [weak self] in
+            self?.moveWindowToPosition(.left)
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .moveWindowRight) { [weak self] in
+            self?.moveWindowToPosition(.right)
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .moveWindowTop) { [weak self] in
+            self?.moveWindowToPosition(.top)
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .moveWindowBottom) { [weak self] in
+            self?.moveWindowToPosition(.bottom)
         }
     }
 
@@ -342,5 +376,59 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             return false // Prevent actual closing
         }
         return true // Allow other windows to close normally
+    }
+
+    // MARK: - Window Positioning
+
+    enum WindowPosition {
+        case left, right, top, bottom
+    }
+
+    @MainActor
+    private func moveWindowToPosition(_ position: WindowPosition) {
+        guard let window = getTomoWindow() else { return }
+        guard let screen = window.screen ?? NSScreen.main else { return }
+
+        let screenFrame = screen.visibleFrame
+        let currentFrame = window.frame
+
+        let newFrame: NSRect
+
+        switch position {
+        case .left:
+            // Move to left edge, preserve Y position
+            newFrame = NSRect(
+                x: screenFrame.minX,
+                y: currentFrame.minY,
+                width: currentFrame.width,
+                height: currentFrame.height
+            )
+        case .right:
+            // Move to right edge, preserve Y position
+            newFrame = NSRect(
+                x: screenFrame.maxX - currentFrame.width,
+                y: currentFrame.minY,
+                width: currentFrame.width,
+                height: currentFrame.height
+            )
+        case .top:
+            // Move to top edge, preserve X position
+            newFrame = NSRect(
+                x: currentFrame.minX,
+                y: screenFrame.maxY - currentFrame.height,
+                width: currentFrame.width,
+                height: currentFrame.height
+            )
+        case .bottom:
+            // Move to bottom edge, preserve X position
+            newFrame = NSRect(
+                x: currentFrame.minX,
+                y: screenFrame.minY,
+                width: currentFrame.width,
+                height: currentFrame.height
+            )
+        }
+
+        window.setFrame(newFrame, display: true, animate: true)
     }
 }

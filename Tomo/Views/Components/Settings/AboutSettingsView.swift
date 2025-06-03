@@ -62,9 +62,6 @@ struct AboutSettingsView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, DesignSystem.Spacing.medium.rawValue)
-                    .padding(.top, DesignSystem.Spacing.medium.rawValue)
-                    .padding(.bottom, DesignSystem.Spacing.large.rawValue)
                 }
             }
 
