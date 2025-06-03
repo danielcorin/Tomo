@@ -89,6 +89,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     @Published var isModelSelectorVisible = false
 
     private var mainWindow: NSWindow?
+    private let windowPositioningService = WindowPositioningService()
 
     private override init() {
         super.init()
@@ -380,55 +381,9 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     // MARK: - Window Positioning
 
-    enum WindowPosition {
-        case left, right, top, bottom
-    }
-
     @MainActor
-    private func moveWindowToPosition(_ position: WindowPosition) {
+    private func moveWindowToPosition(_ position: WindowPositioningService.WindowPosition) {
         guard let window = getTomoWindow() else { return }
-        guard let screen = window.screen ?? NSScreen.main else { return }
-
-        let screenFrame = screen.visibleFrame
-        let currentFrame = window.frame
-
-        let newFrame: NSRect
-
-        switch position {
-        case .left:
-            // Move to left edge, preserve Y position
-            newFrame = NSRect(
-                x: screenFrame.minX,
-                y: currentFrame.minY,
-                width: currentFrame.width,
-                height: currentFrame.height
-            )
-        case .right:
-            // Move to right edge, preserve Y position
-            newFrame = NSRect(
-                x: screenFrame.maxX - currentFrame.width,
-                y: currentFrame.minY,
-                width: currentFrame.width,
-                height: currentFrame.height
-            )
-        case .top:
-            // Move to top edge, preserve X position
-            newFrame = NSRect(
-                x: currentFrame.minX,
-                y: screenFrame.maxY - currentFrame.height,
-                width: currentFrame.width,
-                height: currentFrame.height
-            )
-        case .bottom:
-            // Move to bottom edge, preserve X position
-            newFrame = NSRect(
-                x: currentFrame.minX,
-                y: screenFrame.minY,
-                width: currentFrame.width,
-                height: currentFrame.height
-            )
-        }
-
-        window.setFrame(newFrame, display: true, animate: true)
+        windowPositioningService.moveWindow(to: position, window: window)
     }
 }
