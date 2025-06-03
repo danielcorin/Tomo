@@ -158,8 +158,8 @@ struct ProviderCard: View {
                                     .font(.caption)
                                     .padding(.horizontal, DesignSystem.Spacing.xs.value)
                                     .padding(.vertical, 2)
-                                    .background(.green.opacity(0.2))
-                                    .foregroundColor(.green)
+                                    .background(.green.opacity(0.6))
+                                    .foregroundColor(.primary)
                                     .clipShape(Capsule())
                             }
 
@@ -396,7 +396,7 @@ struct ModelRow: View {
         .padding(.vertical, DesignSystem.Spacing.small.value)
         .background(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
-                .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
+                .fill(isSelected ? Color.accentColor.opacity(0.3) : Color.clear)
         )
         .contentShape(Rectangle())
         .onTapGesture {

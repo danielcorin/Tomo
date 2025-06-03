@@ -237,8 +237,8 @@ struct ModelSelector: View {
                         .font(.caption)
                         .padding(.horizontal, DesignSystem.Spacing.xs.value)
                         .padding(.vertical, 2)
-                        .background(.green.opacity(0.2))
-                        .foregroundColor(.green)
+                        .background(.green.opacity(0.6))
+                        .foregroundColor(.primary)
                         .clipShape(Capsule())
                 }
 
@@ -318,7 +318,7 @@ struct ModelRowView: View {
 
             if provider.selectedModel == model && provider.id == providerManager.selectedProviderId {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.green)
+                    .foregroundColor(.accentColor)
                     .font(.system(size: DesignSystem.Size.iconMedium))
             }
         }

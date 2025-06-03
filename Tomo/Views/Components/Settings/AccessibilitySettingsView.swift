@@ -19,12 +19,12 @@ struct AccessibilitySettingsView: View {
                         SystemImage(
                             isAccessibilityGranted ? "checkmark.circle.fill" : "exclamationmark.circle.fill",
                             size: DesignSystem.Size.iconMedium,
-                            color: isAccessibilityGranted ? .green : .orange
+                            color: isAccessibilityGranted ? .accentColor : .orange
                         )
 
                         Text(isAccessibilityGranted ? "Permission Granted" : "Permission Required")
                             .font(DesignSystem.Typography.body)
-                            .foregroundStyle(isAccessibilityGranted ? Color.green : Color.primary)
+                            .foregroundStyle(DesignSystem.Colors.textPrimary)
 
                         Spacer()
                     }
@@ -51,7 +51,7 @@ struct AccessibilitySettingsView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                        .stroke(isAccessibilityGranted ? Color.green.opacity(0.3) : Color.gray.opacity(DesignSystem.Opacity.light),
+                        .stroke(Color.gray.opacity(DesignSystem.Opacity.light),
                                 lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
             }

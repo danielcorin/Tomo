@@ -172,7 +172,7 @@ enum DesignSystem {
         /// Secondary text color (adapts to light/dark mode)
         static let textSecondary = Color.secondary
         /// Tertiary text color (adapts to light/dark mode)
-        static let textTertiary = Color.gray
+        static let textTertiary = Color.secondary.opacity(0.6)
 
         /// Primary accent color
         static let accent = Color.accentColor
