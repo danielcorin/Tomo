@@ -12,6 +12,10 @@ struct MessageIndicators: View {
     let hasDeepNesting: Bool
     let showRawMarkdown: Bool
 
+    @State private var isDeepNestingHovered = false
+    @State private var isTruncatedHovered = false
+    @State private var isErrorHovered = false
+
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
             // Deep nesting warning indicator
@@ -45,6 +49,7 @@ struct MessageIndicators: View {
                 .foregroundColor(DesignSystem.Colors.warning)
         }
         .help("Deeply nested list detected - switched to plaintext for performance")
+        .withHoverEffectAndCursor($isDeepNestingHovered)
     }
 
     private var truncatedIndicator: some View {
@@ -60,6 +65,7 @@ struct MessageIndicators: View {
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.Colors.warning)
         }
+        .withHoverEffectAndCursor($isTruncatedHovered)
     }
 
     private func errorIndicator(_ errorMessage: String) -> some View {
@@ -76,5 +82,6 @@ struct MessageIndicators: View {
                 .foregroundColor(DesignSystem.Colors.error)
         }
         .help(errorMessage)
+        .withHoverEffectAndCursor($isErrorHovered)
     }
 }

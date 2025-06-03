@@ -72,14 +72,12 @@ struct MessageActionButtons: View {
         } label: {
             SystemImage(
                 "trash",
-                size: DesignSystem.Size.iconSmall,
-                color: DesignSystem.Colors.textSecondary,
-                opacity: isTrashButtonHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.high
-            )
+                size: DesignSystem.Size.iconSmall
+            ).asIconButton(isHovered: isTrashButtonHovered)
         }
         .asButtonContainer()
         .help("Delete message")
-        .withHoverEffect($isTrashButtonHovered)
+        .withHoverEffectAndCursor($isTrashButtonHovered)
     }
 
     private var reloadButton: some View {
@@ -94,7 +92,7 @@ struct MessageActionButtons: View {
         }
         .asButtonContainer()
         .help("Regenerate this response with a new completion")
-        .withHoverEffect($isReloadButtonHovered)
+        .withHoverEffectAndCursor($isReloadButtonHovered)
     }
 
     private var markdownToggleButton: some View {
@@ -109,7 +107,7 @@ struct MessageActionButtons: View {
         }
         .asButtonContainer()
         .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
-        .withHoverEffect($isMarkdownToggleHovered)
+        .withHoverEffectAndCursor($isMarkdownToggleHovered)
     }
 
     private var copyButton: some View {
@@ -131,6 +129,6 @@ struct MessageActionButtons: View {
         }
         .asButtonContainer()
         .help(showCopied ? "Copied to clipboard" : "Copy message")
-        .withHoverEffect($isCopyButtonHovered)
+        .withHoverEffectAndCursor($isCopyButtonHovered)
     }
 }

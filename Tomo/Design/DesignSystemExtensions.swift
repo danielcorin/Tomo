@@ -94,6 +94,22 @@ extension View {
         }
     }
 
+    /// Adds a standard hover effect with pointer cursor to any view
+    /// - Parameter isHovered: Binding to a boolean that tracks hover state
+    /// - Returns: A view with hover tracking capabilities and pointer cursor
+    func withHoverEffectAndCursor(_ isHovered: Binding<Bool>) -> some View {
+        self.onHover { hovering in
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue)) {
+                isHovered.wrappedValue = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+    }
+
     /// Adds standard button container styling
     /// - Returns: A view with standard button container styling
     func asButtonContainer() -> some View {

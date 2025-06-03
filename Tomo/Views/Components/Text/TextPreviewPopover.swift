@@ -4,6 +4,7 @@ struct TextPreviewPopover: View {
     let capturedText: CapturedText
     @State private var copiedToClipboard = false
     @State private var copyButtonTimer: Timer?
+    @State private var isCopyButtonHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -58,13 +59,9 @@ struct TextPreviewPopover: View {
                         .font(.system(size: 14))
                         .frame(width: 28, height: 28)
                         .foregroundColor(copiedToClipboard ? .green : .primary)
-                        .background(
-                            Circle()
-                                .fill(Color(.textBackgroundColor).opacity(0.3))
-                                .frame(width: 28, height: 28)
-                        )
                 }
                 .buttonStyle(.plain)
+                .withHoverEffectAndCursor($isCopyButtonHovered)
             }
 
             Divider()

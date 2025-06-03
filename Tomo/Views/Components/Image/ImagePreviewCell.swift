@@ -7,6 +7,8 @@ struct ImagePreviewCell: View {
     let bundleIdentifier: String?
     let timestamp: Date?
     @State private var showPreview = false
+    @State private var isRemoveButtonHovered = false
+    @State private var isImageHovered = false
 
     // Default initializer with onRemove function
     init(image: NSImage, onRemove: @escaping () -> Void, sourceApp: String? = nil, bundleIdentifier: String? = nil, timestamp: Date? = nil) {
@@ -81,6 +83,7 @@ struct ImagePreviewCell: View {
                             .clipShape(Circle())
                     }
                     .buttonStyle(BorderlessButtonStyle())
+                    .withHoverEffectAndCursor($isRemoveButtonHovered)
                     }
                 }
                 .paddingHorizontal(DesignSystem.Spacing.xs)
@@ -106,6 +109,7 @@ struct ImagePreviewCell: View {
             .onTapGesture {
                 showPreview = true
             }
+            .withHoverEffectAndCursor($isImageHovered)
             .popover(isPresented: $showPreview, arrowEdge: .bottom) {
                 ImagePreviewPopover(image: image, sourceApp: sourceApp, bundleIdentifier: bundleIdentifier, timestamp: timestamp)
             }

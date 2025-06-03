@@ -132,8 +132,8 @@ struct ChatView: View {
                 // Input field
                 ChatInputView(viewModel: viewModel)
                     .environmentObject(appState)
-                    .padding(.bottom, DesignSystem.Spacing.small.rawValue)
-                    .padding(.horizontal, DesignSystem.Spacing.small.rawValue)
+                    .padding(.bottom, DesignSystem.Spacing.base.rawValue)
+                    .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
                     .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
             .padding(.top, hideTrafficLights ? 0 : DesignSystem.Spacing.xs.value)

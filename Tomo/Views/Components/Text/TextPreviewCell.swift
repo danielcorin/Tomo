@@ -4,6 +4,8 @@ struct TextPreviewCell: View {
     let capturedText: CapturedText
     let onRemove: (() -> Void)?
     @State private var showPreview = false
+    @State private var isRemoveButtonHovered = false
+    @State private var isTextHovered = false
 
     // Default initializer with onRemove function
     init(capturedText: CapturedText, onRemove: @escaping () -> Void) {
@@ -69,6 +71,7 @@ struct TextPreviewCell: View {
                             .clipShape(Circle())
                     }
                     .buttonStyle(BorderlessButtonStyle())
+                    .withHoverEffectAndCursor($isRemoveButtonHovered)
                     }
                 }
                 .paddingHorizontal(DesignSystem.Spacing.xs)
@@ -98,6 +101,7 @@ struct TextPreviewCell: View {
                     showPreview = true
                 }
             }
+            .withHoverEffectAndCursor($isTextHovered)
             .popover(isPresented: $showPreview, arrowEdge: .bottom) {
                 TextPreviewPopover(capturedText: capturedText)
             }
