@@ -32,14 +32,28 @@ struct ImagePreviewPopover: View {
             // Header with app metadata
             if let sourceApp = sourceApp {
                 HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Image from \(sourceApp)")
-                            .font(.headline)
-
-                        if let formattedTime = formattedTimestamp {
-                            Text("Captured at \(formattedTime)")
-                                .font(.caption)
+                    // App icon and metadata
+                    HStack(spacing: DesignSystem.Spacing.small.rawValue) {
+                        // Try to get app icon, fall back to system icon
+                        if let appIcon = NSWorkspace.shared.appIcon(for: sourceApp) {
+                            Image(nsImage: appIcon)
+                                .resizable()
+                                .frame(width: 24, height: 24)
+                        } else {
+                            Image(systemName: "photo")
+                                .font(.system(size: 20))
                                 .foregroundColor(.secondary)
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Image from \(sourceApp)")
+                                .font(.headline)
+
+                            if let formattedTime = formattedTimestamp {
+                                Text("Captured at \(formattedTime)")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
                         }
                     }
 

@@ -39,7 +39,14 @@ struct ImageThumbnail: View {
                     HStack {
                         // App info
                         HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
-                            SystemImage("photo", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textSecondary)
+                            // Try to get app icon, fall back to system icon
+                            if let appIcon = NSWorkspace.shared.appIcon(for: sourceApp) {
+                                Image(nsImage: appIcon)
+                                    .resizable()
+                                    .frame(width: DesignSystem.Size.iconSmall, height: DesignSystem.Size.iconSmall)
+                            } else {
+                                SystemImage("photo", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textSecondary)
+                            }
 
                             Text(sourceApp)
                                 .font(.system(size: 8))

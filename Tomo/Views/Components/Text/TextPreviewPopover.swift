@@ -9,13 +9,27 @@ struct TextPreviewPopover: View {
         VStack(alignment: .leading, spacing: 12) {
             // Header with app metadata
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Text from \(capturedText.sourceApp)")
-                        .font(.headline)
+                // App icon and metadata
+                HStack(spacing: DesignSystem.Spacing.small.rawValue) {
+                    // Try to get app icon, fall back to system icon
+                    if let appIcon = NSWorkspace.shared.appIcon(for: capturedText.sourceApp) {
+                        Image(nsImage: appIcon)
+                            .resizable()
+                            .frame(width: 24, height: 24)
+                    } else {
+                        Image(systemName: "doc.text")
+                            .font(.system(size: 20))
+                            .foregroundColor(.secondary)
+                    }
 
-                    Text("Captured at \(capturedText.formattedTimestamp)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Text from \(capturedText.sourceApp)")
+                            .font(.headline)
+
+                        Text("Captured at \(capturedText.formattedTimestamp)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
                 }
 
                 Spacer()

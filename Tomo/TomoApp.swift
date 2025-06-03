@@ -76,11 +76,6 @@ struct TomoApp: App {
             // Replace default New Window command
             CommandGroup(replacing: .newItem) {
                 // Window & App Operations
-                Button("Open Tomo") {
-                    appState.toggleVisibility()
-                }
-                .keyboardShortcut("o", modifiers: [.command])
-
                 Button("New Chat") {
                     clearChat()
                 }
