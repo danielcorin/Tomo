@@ -225,6 +225,7 @@ extension DesignSystem.Duration: RawRepresentable {
     public init?(rawValue: Double) {
         switch rawValue {
         case 0.1: self = .fast
+        case 0.15: self = .hover
         case 0.25: self = .standard
         case 0.5: self = .slow
         case 0.75: self = .extraSlow
@@ -236,6 +237,7 @@ extension DesignSystem.Duration: RawRepresentable {
     public var rawValue: Double {
         switch self {
         case .fast: return 0.1
+        case .hover: return 0.15
         case .standard: return 0.25
         case .slow: return 0.5
         case .extraSlow: return 0.75

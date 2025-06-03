@@ -72,12 +72,27 @@ struct MessageActionButtons: View {
         } label: {
             SystemImage(
                 "trash",
-                size: DesignSystem.Size.iconSmall
-            ).asIconButton(isHovered: isTrashButtonHovered)
+                size: DesignSystem.Size.iconSmall,
+                color: isTrashButtonHovered ? DesignSystem.Colors.destructive : DesignSystem.Colors.textSecondary
+            )
         }
-        .asButtonContainer()
+        .buttonStyle(.plain)
+        .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+        .background(
+            Circle()
+                .fill(isTrashButtonHovered ? DesignSystem.Colors.destructive.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
+        )
         .help("Delete message")
-        .withHoverEffectAndCursor($isTrashButtonHovered)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
+                isTrashButtonHovered = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
     }
 
     private var reloadButton: some View {
@@ -86,13 +101,27 @@ struct MessageActionButtons: View {
         } label: {
             SystemImage(
                 "arrow.clockwise",
-                size: DesignSystem.Size.iconSmall
+                size: DesignSystem.Size.iconSmall,
+                color: isReloadButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary
             )
-            .asIconButton(isHovered: isReloadButtonHovered)
         }
-        .asButtonContainer()
+        .buttonStyle(.plain)
+        .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+        .background(
+            Circle()
+                .fill(isReloadButtonHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
+        )
         .help("Regenerate this response with a new completion")
-        .withHoverEffectAndCursor($isReloadButtonHovered)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
+                isReloadButtonHovered = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
     }
 
     private var markdownToggleButton: some View {
@@ -101,13 +130,27 @@ struct MessageActionButtons: View {
         } label: {
             SystemImage(
                 showRawMarkdown ? "doc.text" : "doc.plaintext",
-                size: DesignSystem.Size.iconSmall
+                size: DesignSystem.Size.iconSmall,
+                color: isMarkdownToggleHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary
             )
-            .asIconButton(isHovered: isMarkdownToggleHovered)
         }
-        .asButtonContainer()
+        .buttonStyle(.plain)
+        .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+        .background(
+            Circle()
+                .fill(isMarkdownToggleHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
+        )
         .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
-        .withHoverEffectAndCursor($isMarkdownToggleHovered)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
+                isMarkdownToggleHovered = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
     }
 
     private var copyButton: some View {
@@ -117,18 +160,32 @@ struct MessageActionButtons: View {
 
             // Show copied indicator
             showCopied = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.rawValue) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.value) {
                 showCopied = false
             }
         } label: {
             SystemImage(
                 showCopied ? "checkmark" : "doc.on.doc",
-                size: DesignSystem.Size.iconSmall
+                size: DesignSystem.Size.iconSmall,
+                color: showCopied ? DesignSystem.Colors.successState : (isCopyButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
             )
-            .asIconButton(isHovered: isCopyButtonHovered)
         }
-        .asButtonContainer()
+        .buttonStyle(.plain)
+        .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+        .background(
+            Circle()
+                .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : (isCopyButtonHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear))
+        )
         .help(showCopied ? "Copied to clipboard" : "Copy message")
-        .withHoverEffectAndCursor($isCopyButtonHovered)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
+                isCopyButtonHovered = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
     }
 }

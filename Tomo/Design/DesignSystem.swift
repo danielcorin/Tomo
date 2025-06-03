@@ -91,6 +91,9 @@ enum DesignSystem {
         static let high: Double = 0.7
         /// Full opacity (100%)
         static let full: Double = 1.0
+
+        /// Hover background opacity for icon buttons (10%)
+        static let hoverBackground: Double = 0.1
     }
 
     // MARK: - Size
@@ -108,6 +111,8 @@ enum DesignSystem {
 
         /// Control button size (24pt)
         static let buttonControl: CGFloat = 24
+        /// Icon button hover padding (4pt)
+        static let iconButtonPadding: CGFloat = 4
 
         /// Input min height
         static let inputMinHeight: CGFloat = 16
@@ -142,6 +147,8 @@ enum DesignSystem {
     enum Duration {
         /// Fast animation (0.1s)
         case fast
+        /// Hover animation (0.15s)
+        case hover
         /// Standard animation (0.25s)
         case standard
         /// Slow animation (0.5s)
@@ -155,6 +162,7 @@ enum DesignSystem {
         var value: Double {
             switch self {
             case .fast: return 0.1
+            case .hover: return 0.15
             case .standard: return 0.25
             case .slow: return 0.5
             case .extraSlow: return 0.75
@@ -197,6 +205,11 @@ enum DesignSystem {
 
         /// Clear color for transparent elements
         static let clear = Color.clear
+
+        /// Destructive action color (red)
+        static let destructive = Color.red
+        /// Success state color (green)
+        static let successState = Color.green
     }
 
     // MARK: - Layout

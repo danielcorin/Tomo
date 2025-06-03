@@ -363,6 +363,8 @@ struct ModelRow: View {
     let onSelect: () -> Void
     let onRemove: (() -> Void)?
 
+    @State private var isHovered = false
+
     var body: some View {
         HStack {
             HStack {
@@ -384,12 +386,20 @@ struct ModelRow: View {
                     SystemImage(
                         "trash",
                         size: DesignSystem.Size.iconSmall,
-                        color: DesignSystem.Colors.textSecondary
+                        color: isHovered ? DesignSystem.Colors.destructive : DesignSystem.Colors.textSecondary
                     )
                 }
                 .buttonStyle(.plain)
-                .opacity(0.7)
-                .modifier(HoverEffectModifier())
+                .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+                .background(
+                    Circle()
+                        .fill(isHovered ? DesignSystem.Colors.destructive.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
+                )
+                .onHover { hovering in
+                    withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
+                        isHovered = hovering
+                    }
+                }
             }
         }
         .padding(.horizontal, DesignSystem.Spacing.base.value)

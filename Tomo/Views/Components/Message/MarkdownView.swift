@@ -50,7 +50,7 @@ struct CodeBlockTopBar: View {
                 Image(systemName: "doc.on.doc")
                     .font(.system(size: DesignSystem.Size.iconSmall))
                     .foregroundColor(DesignSystem.Colors.clear)
-                    .padding(.trailing, DesignSystem.Spacing.base.rawValue)
+                    .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
 
                 // Actual button that appears on hover
                 if isHovered {
@@ -60,20 +60,27 @@ struct CodeBlockTopBar: View {
 
                         // Show copied indicator
                         showCopied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.rawValue) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.value) {
                             showCopied = false
                         }
                     } label: {
-                        Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: DesignSystem.Size.iconSmall))
-                            .foregroundColor(DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.high))
-                            .opacity(isCopyButtonHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.high)
-                            .padding(.trailing, DesignSystem.Spacing.base.rawValue)
+                        SystemImage(
+                            showCopied ? "checkmark" : "doc.on.doc",
+                            size: DesignSystem.Size.iconSmall,
+                            color: showCopied ? DesignSystem.Colors.successState : (isCopyButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
+                        )
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .buttonStyle(.plain)
+                    .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+                    .background(
+                        Circle()
+                            .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : (isCopyButtonHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear))
+                    )
                     .help(showCopied ? "Copied to clipboard" : "Copy code")
                     .onHover { hovering in
-                        isCopyButtonHovered = hovering
+                        withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
+                            isCopyButtonHovered = hovering
+                        }
                         if hovering {
                             NSCursor.pointingHand.push()
                         } else {
@@ -83,6 +90,7 @@ struct CodeBlockTopBar: View {
                     .transition(.opacity)
                 }
             }
+            .padding(.trailing, DesignSystem.Spacing.base.rawValue)
         }
         .frame(height: DesignSystem.Size.iconLarge)
         .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
