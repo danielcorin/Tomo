@@ -11,8 +11,16 @@ struct TextPreviewPopover: View {
             HStack {
                 // App icon and metadata
                 HStack(spacing: DesignSystem.Spacing.small.rawValue) {
-                    // Try to get app icon, fall back to system icon
-                    if let appIcon = NSWorkspace.shared.appIcon(for: capturedText.sourceApp) {
+                    // Try to get app icon using bundle identifier first, then source app name
+                    let appIcon: NSImage? = {
+                        if let bundleIdentifier = capturedText.bundleIdentifier {
+                            return NSWorkspace.shared.appIcon(forBundleIdentifier: bundleIdentifier)
+                        } else {
+                            return NSWorkspace.shared.appIcon(for: capturedText.sourceApp)
+                        }
+                    }()
+
+                    if let appIcon = appIcon {
                         Image(nsImage: appIcon)
                             .resizable()
                             .frame(width: 24, height: 24)
@@ -81,6 +89,7 @@ struct TextPreviewPopover: View {
     TextPreviewPopover(capturedText: CapturedText(
         text: "This is a sample of captured text that might be fairly long and require scrolling to view completely. It was captured from another application.",
         sourceApp: "Safari",
+        bundleIdentifier: "com.apple.Safari",
         timestamp: Date()
     ))
 }

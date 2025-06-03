@@ -23,6 +23,7 @@ class ChatViewModel: ObservableObject {
     @Published var selectedImages: [NSImage] = []
     @Published var selectedImageTimestamps: [Date] = []  // To track when each image was added
     @Published var selectedSourceApps: [String] = []  // To track which app each image came from
+    @Published var selectedBundleIdentifiers: [String?] = []  // To track bundle identifier for each image
     @Published var selectedTexts: [CapturedText] = []
     @Published var errorMessage: String? = nil
 
@@ -93,18 +94,20 @@ class ChatViewModel: ObservableObject {
         let currentImages = selectedImages
         let currentTimestamps = selectedImageTimestamps
         let currentSourceApps = selectedSourceApps
+        let currentBundleIdentifiers = selectedBundleIdentifiers
         let currentTexts = selectedTexts
 
         Task { @MainActor in
-            let messageImages: [MessageImage] = zip(zip(currentImages, currentTimestamps), currentSourceApps).map { data, sourceApp in
-                let (image, timestamp) = data
-                return MessageImage(image: image, sourceApp: sourceApp, timestamp: timestamp)
+            let messageImages: [MessageImage] = zip(zip(zip(currentImages, currentTimestamps), currentSourceApps), currentBundleIdentifiers).map { data, bundleIdentifier in
+                let ((image, timestamp), sourceApp) = data
+                return MessageImage(image: image, sourceApp: sourceApp, bundleIdentifier: bundleIdentifier, timestamp: timestamp)
             }
 
             let messageTexts: [MessageText] = currentTexts.map { capturedText in
                 return MessageText(
                     text: capturedText.text,
                     sourceApp: capturedText.sourceApp,
+                    bundleIdentifier: capturedText.bundleIdentifier,
                     timestamp: capturedText.timestamp
                 )
             }
@@ -124,6 +127,7 @@ class ChatViewModel: ObservableObject {
             selectedImages.removeAll()
             selectedImageTimestamps.removeAll()
             selectedSourceApps.removeAll()
+            selectedBundleIdentifiers.removeAll()
             selectedTexts.removeAll()
 
             await startStreamingResponse()
@@ -242,12 +246,14 @@ class ChatViewModel: ObservableObject {
                 selectedImages = userMessage.images.map { $0.image }
                 selectedImageTimestamps = userMessage.images.map { $0.timestamp }
                 selectedSourceApps = userMessage.images.map { $0.sourceApp }
+                selectedBundleIdentifiers = userMessage.images.map { $0.bundleIdentifier }
 
                 // Restore texts if any
                 selectedTexts = userMessage.texts.map { messageText in
                     CapturedText(
                         text: messageText.text,
                         sourceApp: messageText.sourceApp,
+                        bundleIdentifier: messageText.bundleIdentifier,
                         timestamp: messageText.timestamp
                     )
                 }
@@ -268,6 +274,7 @@ class ChatViewModel: ObservableObject {
             selectedImages.removeAll()
             selectedImageTimestamps.removeAll()
             selectedSourceApps.removeAll()
+            selectedBundleIdentifiers.removeAll()
             selectedTexts.removeAll()
         } else {
             // Otherwise, just clear the messages.
@@ -277,10 +284,12 @@ class ChatViewModel: ObservableObject {
 
     // MARK: - Image Handling
     func addImage(_ image: NSImage, sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App") {
+        let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         Task { @MainActor in
             selectedImages.append(image)
             selectedImageTimestamps.append(Date())
             selectedSourceApps.append(sourceApp)
+            selectedBundleIdentifiers.append(bundleIdentifier)
         }
     }
 
@@ -297,6 +306,10 @@ class ChatViewModel: ObservableObject {
 
             if index < selectedSourceApps.count {
                 selectedSourceApps.remove(at: index)
+            }
+
+            if index < selectedBundleIdentifiers.count {
+                selectedBundleIdentifiers.remove(at: index)
             }
         }
     }

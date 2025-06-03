@@ -3,12 +3,7 @@ import AppKit
 extension NSWorkspace {
     /// Get app icon from application name
     func appIcon(for applicationName: String) -> NSImage? {
-        // Try to get icon using full path for application
-        if let path = fullPath(forApplication: applicationName) {
-            return icon(forFile: path)
-        }
-
-        // Fallback: try common variations of the app name
+        // First try to find the app by searching for it
         let variations = [
             applicationName,
             "\(applicationName).app",
@@ -16,9 +11,26 @@ extension NSWorkspace {
         ]
 
         for variation in variations {
-            if let path = fullPath(forApplication: variation) {
-                return icon(forFile: path)
+            // Try to find app in Applications folder
+            let applicationsURL = URL(fileURLWithPath: "/Applications")
+            let appURL = applicationsURL.appendingPathComponent(variation.hasSuffix(".app") ? variation : "\(variation).app")
+
+            if FileManager.default.fileExists(atPath: appURL.path) {
+                return icon(forFile: appURL.path)
             }
+
+            // Try to find in user Applications folder
+            if let userAppsURL = FileManager.default.urls(for: .applicationDirectory, in: .userDomainMask).first {
+                let userAppURL = userAppsURL.appendingPathComponent(variation.hasSuffix(".app") ? variation : "\(variation).app")
+                if FileManager.default.fileExists(atPath: userAppURL.path) {
+                    return icon(forFile: userAppURL.path)
+                }
+            }
+        }
+
+        // Fallback: try to find by bundle identifier if the name looks like one
+        if applicationName.contains(".") {
+            return appIcon(forBundleIdentifier: applicationName)
         }
 
         return nil
@@ -26,9 +38,10 @@ extension NSWorkspace {
 
     /// Get app icon from bundle identifier
     func appIcon(forBundleIdentifier bundleID: String) -> NSImage? {
-        guard let path = absolutePathForApplication(withBundleIdentifier: bundleID) else {
+        let urls = urlsForApplications(withBundleIdentifier: bundleID)
+        guard let url = urls.first else {
             return nil
         }
-        return icon(forFile: path)
+        return icon(forFile: url.path)
     }
 }

@@ -5,12 +5,14 @@ struct MessageText: Identifiable, Equatable {
     let id: UUID
     let text: String
     let sourceApp: String
+    let bundleIdentifier: String?
     let timestamp: Date
 
-    init(id: UUID = UUID(), text: String, sourceApp: String, timestamp: Date = Date()) {
+    init(id: UUID = UUID(), text: String, sourceApp: String, bundleIdentifier: String? = nil, timestamp: Date = Date()) {
         self.id = id
         self.text = text
         self.sourceApp = sourceApp
+        self.bundleIdentifier = bundleIdentifier
         self.timestamp = timestamp
     }
 

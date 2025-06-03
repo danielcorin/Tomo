@@ -34,6 +34,7 @@ struct AttachmentsPreviewView: View {
                                             viewModel.removeImage(at: imageIndex)
                                         },
                                         sourceApp: imageIndex < viewModel.selectedSourceApps.count ? viewModel.selectedSourceApps[imageIndex] : nil,
+                                        bundleIdentifier: imageIndex < viewModel.selectedBundleIdentifiers.count ? viewModel.selectedBundleIdentifiers[imageIndex] : nil,
                                         timestamp: imageIndex < viewModel.selectedImageTimestamps.count ? viewModel.selectedImageTimestamps[imageIndex] : nil
                                     )
                                 }

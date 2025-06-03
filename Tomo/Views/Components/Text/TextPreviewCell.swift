@@ -34,8 +34,16 @@ struct TextPreviewCell: View {
                 HStack {
                     // App info
                     HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
-                        // Try to get app icon, fall back to system icon
-                        if let appIcon = NSWorkspace.shared.appIcon(for: capturedText.sourceApp) {
+                        // Try to get app icon using bundle identifier first, then source app name
+                        let appIcon: NSImage? = {
+                            if let bundleIdentifier = capturedText.bundleIdentifier {
+                                return NSWorkspace.shared.appIcon(forBundleIdentifier: bundleIdentifier)
+                            } else {
+                                return NSWorkspace.shared.appIcon(for: capturedText.sourceApp)
+                            }
+                        }()
+
+                        if let appIcon = appIcon {
                             Image(nsImage: appIcon)
                                 .resizable()
                                 .frame(width: DesignSystem.Size.iconSmall, height: DesignSystem.Size.iconSmall)

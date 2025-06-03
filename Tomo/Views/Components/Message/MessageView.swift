@@ -98,6 +98,7 @@ struct MessageView: View {
                             ImagePreviewCell(
                                 image: messageImage.image,
                                 sourceApp: messageImage.sourceApp,
+                                bundleIdentifier: messageImage.bundleIdentifier,
                                 timestamp: messageImage.timestamp
                             )
                         }
@@ -107,6 +108,7 @@ struct MessageView: View {
                             let capturedText = CapturedText(
                                 text: messageText.text,
                                 sourceApp: messageText.sourceApp,
+                                bundleIdentifier: messageText.bundleIdentifier,
                                 timestamp: messageText.timestamp
                             )
                             TextPreviewCell(capturedText: capturedText)

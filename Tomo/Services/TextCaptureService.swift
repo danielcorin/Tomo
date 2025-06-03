@@ -5,6 +5,7 @@ import OSLog
 struct CapturedText {
     let text: String
     let sourceApp: String
+    let bundleIdentifier: String?
     let timestamp: Date
 
     var formattedTimestamp: String {
@@ -103,6 +104,7 @@ class TextCaptureService {
                     }
 
                     let appName = frontmostApp.localizedName ?? "Unknown App"
+                    let bundleIdentifier = frontmostApp.bundleIdentifier
 
                     // Use accessibility API to get selected text
                     guard let selectedText = self.getSelectedText() else {
@@ -116,6 +118,7 @@ class TextCaptureService {
                     let capturedText = CapturedText(
                         text: selectedText,
                         sourceApp: appName,
+                        bundleIdentifier: bundleIdentifier,
                         timestamp: Date()
                     )
 

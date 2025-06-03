@@ -4,22 +4,25 @@ struct ImagePreviewCell: View {
     let image: NSImage
     let onRemove: (() -> Void)?
     let sourceApp: String?
+    let bundleIdentifier: String?
     let timestamp: Date?
     @State private var showPreview = false
 
     // Default initializer with onRemove function
-    init(image: NSImage, onRemove: @escaping () -> Void, sourceApp: String? = nil, timestamp: Date? = nil) {
+    init(image: NSImage, onRemove: @escaping () -> Void, sourceApp: String? = nil, bundleIdentifier: String? = nil, timestamp: Date? = nil) {
         self.image = image
         self.onRemove = onRemove
         self.sourceApp = sourceApp
+        self.bundleIdentifier = bundleIdentifier
         self.timestamp = timestamp
     }
 
     // Overloaded initializer without onRemove function (for message view)
-    init(image: NSImage, sourceApp: String? = nil, timestamp: Date? = nil) {
+    init(image: NSImage, sourceApp: String? = nil, bundleIdentifier: String? = nil, timestamp: Date? = nil) {
         self.image = image
         self.onRemove = nil
         self.sourceApp = sourceApp
+        self.bundleIdentifier = bundleIdentifier
         self.timestamp = timestamp
     }
 
@@ -40,8 +43,16 @@ struct ImagePreviewCell: View {
                     // App info
                     if let sourceApp = sourceApp {
                         HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
-                            // Try to get app icon, fall back to system icon
-                            if let appIcon = NSWorkspace.shared.appIcon(for: sourceApp) {
+                            // Try to get app icon using bundle identifier first, then source app name
+                            let appIcon: NSImage? = {
+                                if let bundleIdentifier = bundleIdentifier {
+                                    return NSWorkspace.shared.appIcon(forBundleIdentifier: bundleIdentifier)
+                                } else {
+                                    return NSWorkspace.shared.appIcon(for: sourceApp)
+                                }
+                            }()
+
+                            if let appIcon = appIcon {
                                 Image(nsImage: appIcon)
                                     .resizable()
                                     .frame(width: DesignSystem.Size.iconSmall, height: DesignSystem.Size.iconSmall)
@@ -96,7 +107,7 @@ struct ImagePreviewCell: View {
                 showPreview = true
             }
             .popover(isPresented: $showPreview, arrowEdge: .bottom) {
-                ImagePreviewPopover(image: image, sourceApp: sourceApp, timestamp: timestamp)
+                ImagePreviewPopover(image: image, sourceApp: sourceApp, bundleIdentifier: bundleIdentifier, timestamp: timestamp)
             }
         }
         .frame(width: 80, height: 80)
@@ -108,6 +119,7 @@ struct ImagePreviewCell: View {
         image: NSImage(systemSymbolName: "photo", accessibilityDescription: "Test Image") ?? NSImage(),
         onRemove: {},
         sourceApp: "Photos",
+        bundleIdentifier: nil,
         timestamp: Date()
     )
 }
