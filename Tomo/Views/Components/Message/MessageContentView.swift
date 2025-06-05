@@ -37,13 +37,10 @@ struct MessageContentView: View {
     }
 
     private var plaintextView: some View {
-        ScrollView {
-            Text(message.content)
-                .font(.system(.body, design: .monospaced))
-                .paddingHorizontal(DesignSystem.Spacing.medium)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
-        }
-        .frame(maxHeight: 400)
+        Text(message.content)
+            .font(.system(.body, design: .monospaced))
+            .paddingHorizontal(DesignSystem.Spacing.medium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .textSelection(.enabled)
     }
 }
