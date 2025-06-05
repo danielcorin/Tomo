@@ -8,4 +8,4 @@ create-dmg \
   --icon "Tomo.app" 200 190 \
   --hide-extension "Tomo.app" \
   --app-drop-link 600 185 \
-  "Tomo.dmg"  Tomo.app
+  "Tomo.dmg" ~/Desktop/Tomo/Tomo.app
