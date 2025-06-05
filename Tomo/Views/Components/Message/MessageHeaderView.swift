@@ -32,11 +32,7 @@ struct MessageHeaderView: View {
                 isHovered: isHovered,
                 hasDeepNesting: hasDeepNesting,
                 showRawMarkdown: $showRawMarkdown,
-                showCopied: $showCopied,
-                isCopyButtonHovered: $isCopyButtonHovered,
-                isReloadButtonHovered: $isReloadButtonHovered,
-                isTrashButtonHovered: $isTrashButtonHovered,
-                isMarkdownToggleHovered: $isMarkdownToggleHovered
+                showCopied: $showCopied
             )
 
             MessageIndicators(

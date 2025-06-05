@@ -17,12 +17,12 @@ struct SheetHeaderView: View {
 
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(DesignSystem.Colors.textSecondary)
+                    .foregroundStyle(isHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
                     .font(.system(size: DesignSystem.Size.iconMedium))
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.escape, modifiers: [])
-            .withHoverEffect($isHovered)
+            .withHoverEffectAndCursor($isHovered)
         }
         .padding(.horizontal, contentPadding)
         .paddingVertical(DesignSystem.Spacing.standard)

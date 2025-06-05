@@ -9,6 +9,8 @@ struct ApiConnectionTester: View {
     @State private var apiTestStatus: ApiTestStatus = .none
     @State private var apiTestError: String = ""
     @State private var isTestingApi: Bool = false
+    @State private var isDismissButtonHovered = false
+    @State private var isTestButtonHovered = false
 
     enum ApiTestStatus {
         case none
@@ -59,6 +61,8 @@ struct ApiConnectionTester: View {
                 .foregroundColor(DesignSystem.Colors.textSecondary)
             }
             .buttonStyle(PlainButtonStyle())
+            .contentShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value))
+            .withHoverEffectAndCursor($isTestButtonHovered)
             .disabled(isTestingApi || apiKey.isEmpty || model.isEmpty || baseURL.isEmpty)
 
             // Compact status display
@@ -93,7 +97,7 @@ struct ApiConnectionTester: View {
                         SystemImage(
                             "xmark",
                             size: DesignSystem.Size.iconSmall,
-                            color: DesignSystem.Colors.textSecondary
+                            color: isDismissButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary
                         )
                         .padding(2)
                         .background(
@@ -102,7 +106,7 @@ struct ApiConnectionTester: View {
                         )
                     }
                     .buttonStyle(PlainButtonStyle())
-                    .modifier(HoverEffectModifier())
+                    .withHoverEffectAndCursor($isDismissButtonHovered)
                 }
                 .padding(.horizontal, DesignSystem.Spacing.small.value)
                 .padding(.vertical, DesignSystem.Spacing.xs.value)

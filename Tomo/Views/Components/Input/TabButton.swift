@@ -39,7 +39,7 @@ struct TabButton: View {
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
-        .withHoverEffect($isHovering)
+        .withHoverEffectAndCursor($isHovering)
         .foregroundColor(isSelected ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.high))
     }
 }

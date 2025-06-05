@@ -13,11 +13,12 @@ struct MessageActionButtons: View {
     let hasDeepNesting: Bool
     @Binding var showRawMarkdown: Bool
     @Binding var showCopied: Bool
-    @Binding var isCopyButtonHovered: Bool
-    @Binding var isReloadButtonHovered: Bool
-    @Binding var isTrashButtonHovered: Bool
-    @Binding var isMarkdownToggleHovered: Bool
     @EnvironmentObject private var chatViewModel: ChatViewModel
+
+    @State private var isCopyButtonHovered: Bool = false
+    @State private var isReloadButtonHovered: Bool = false
+    @State private var isTrashButtonHovered: Bool = false
+    @State private var isMarkdownToggleHovered: Bool = false
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
@@ -78,21 +79,8 @@ struct MessageActionButtons: View {
         }
         .buttonStyle(.plain)
         .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
-        .background(
-            Circle()
-                .fill(isTrashButtonHovered ? DesignSystem.Colors.destructive.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
-        )
         .help("Delete message")
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                isTrashButtonHovered = hovering
-            }
-            if hovering {
-                NSCursor.pointingHand.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
+        .withHoverEffectAndCursor($isTrashButtonHovered)
     }
 
     private var reloadButton: some View {
@@ -107,21 +95,8 @@ struct MessageActionButtons: View {
         }
         .buttonStyle(.plain)
         .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
-        .background(
-            Circle()
-                .fill(isReloadButtonHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
-        )
         .help("Regenerate this response with a new completion")
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                isReloadButtonHovered = hovering
-            }
-            if hovering {
-                NSCursor.pointingHand.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
+        .withHoverEffectAndCursor($isReloadButtonHovered)
     }
 
     private var markdownToggleButton: some View {
@@ -136,21 +111,8 @@ struct MessageActionButtons: View {
         }
         .buttonStyle(.plain)
         .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
-        .background(
-            Circle()
-                .fill(isMarkdownToggleHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
-        )
         .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                isMarkdownToggleHovered = hovering
-            }
-            if hovering {
-                NSCursor.pointingHand.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
+        .withHoverEffectAndCursor($isMarkdownToggleHovered)
     }
 
     private var copyButton: some View {
@@ -174,18 +136,9 @@ struct MessageActionButtons: View {
         .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
         .background(
             Circle()
-                .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : (isCopyButtonHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear))
+                .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
         )
         .help(showCopied ? "Copied to clipboard" : "Copy message")
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                isCopyButtonHovered = hovering
-            }
-            if hovering {
-                NSCursor.pointingHand.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
+        .withHoverEffectAndCursor($isCopyButtonHovered)
     }
 }

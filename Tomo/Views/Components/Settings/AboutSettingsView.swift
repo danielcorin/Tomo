@@ -275,6 +275,8 @@ struct LibraryRow: View {
     let version: String?
 
     @State private var isHovered = false
+    @State private var isLicenseButtonHovered = false
+    @State private var isGitHubButtonHovered = false
     @State private var showLicensePopover = false
 
     var body: some View {
@@ -316,15 +318,17 @@ struct LibraryRow: View {
                             Text("License")
                                 .font(DesignSystem.Typography.caption)
                         }
-                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                        .foregroundColor(isLicenseButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, DesignSystem.Spacing.small.rawValue)
                     .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
                     .background(
                         RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
-                            .fill(Color.gray.opacity(0.1))
+                            .fill(isLicenseButtonHovered ? DesignSystem.Colors.textSecondary.opacity(0.1) : Color.gray.opacity(0.1))
                     )
+                    .contentShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue))
+                    .withHoverEffectAndCursor($isLicenseButtonHovered)
                     .popover(isPresented: $showLicensePopover, arrowEdge: .bottom) {
                         ScrollView {
                             Text(license)
@@ -354,13 +358,10 @@ struct LibraryRow: View {
                     .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
                     .background(
                         RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
-                            .fill(isHovered ? DesignSystem.Colors.accent.opacity(0.1) : Color.clear)
+                            .fill(isGitHubButtonHovered ? DesignSystem.Colors.accent.opacity(0.1) : Color.blue.opacity(0.05))
                     )
-                    .onHover { hovering in
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            isHovered = hovering
-                        }
-                    }
+                    .contentShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue))
+                    .withHoverEffectAndCursor($isGitHubButtonHovered)
                 }
             }
 

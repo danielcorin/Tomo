@@ -5,6 +5,8 @@ struct ModelSelector: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var searchText = ""
     @State private var selectedIndex = 0
+    @State private var isClearButtonHovered = false
+    @State private var isSettingsButtonHovered = false
     @FocusState private var isSearchFocused: Bool
 
     let onModelSelected: (Provider, String) -> Void
@@ -126,10 +128,11 @@ struct ModelSelector: View {
                 if !searchText.isEmpty {
                     Button(action: { searchText = "" }) {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(DesignSystem.Colors.textSecondary)
+                            .foregroundColor(isClearButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
                             .font(.system(size: DesignSystem.Size.iconMedium))
                     }
                     .buttonStyle(.plain)
+                    .withHoverEffectAndCursor($isClearButtonHovered)
                 }
             }
             .padding(.horizontal, DesignSystem.Spacing.medium.value)
@@ -139,14 +142,14 @@ struct ModelSelector: View {
 
             Button(action: openSettings) {
                 Image(systemName: "gearshape.fill")
-                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                    .foregroundColor(isSettingsButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
                     .font(.system(size: DesignSystem.Size.iconMedium))
             }
             .buttonStyle(.plain)
             .padding(DesignSystem.Spacing.small.value)
             .conditionalMaterial(.ultraThinMaterial)
             .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
-            .modifier(HoverEffectModifier())
+            .withHoverEffectAndCursor($isSettingsButtonHovered)
         }
         .padding(.horizontal, DesignSystem.Spacing.medium.value)
         .padding(.vertical, DesignSystem.Spacing.medium.value)

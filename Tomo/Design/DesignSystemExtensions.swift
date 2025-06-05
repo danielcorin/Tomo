@@ -88,9 +88,7 @@ extension View {
     /// - Returns: A view with hover tracking capabilities
     func withHoverEffect(_ isHovered: Binding<Bool>) -> some View {
         self.onHover { hovering in
-            withAnimation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue)) {
-                isHovered.wrappedValue = hovering
-            }
+            isHovered.wrappedValue = hovering
         }
     }
 
@@ -99,14 +97,12 @@ extension View {
     /// - Returns: A view with hover tracking capabilities and pointer cursor
     func withHoverEffectAndCursor(_ isHovered: Binding<Bool>) -> some View {
         self.onHover { hovering in
-            withAnimation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue)) {
-                isHovered.wrappedValue = hovering
-            }
             if hovering {
                 NSCursor.pointingHand.push()
             } else {
                 NSCursor.pop()
             }
+            isHovered.wrappedValue = hovering
         }
     }
 
@@ -257,5 +253,27 @@ extension DesignSystem.Typography {
         case .headline: return .headline
         case .subheadline: return .subheadline
         }
+    }
+}
+
+// MARK: - Conditional Hover Modifier
+
+/// A modifier that conditionally applies hover effects based on enabled state
+struct ConditionalHoverModifier: ViewModifier {
+    @Binding var isHovered: Bool
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { hovering in
+                if isEnabled {
+                    if hovering {
+                        NSCursor.pointingHand.push()
+                    } else {
+                        NSCursor.pop()
+                    }
+                }
+                isHovered = hovering && isEnabled
+            }
     }
 }

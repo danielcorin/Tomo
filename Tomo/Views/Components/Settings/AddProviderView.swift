@@ -14,6 +14,7 @@ struct AddProviderView: View {
     @State private var showingError: Bool = false
     @State private var errorMessage: String = ""
     @State private var suggestedProviderName: String = ""
+    @State private var hoveredModelButtons: Set<String> = []
 
     private let preConfiguredTypes = Provider.preConfiguredProviders.map { $0.name }
 
@@ -267,27 +268,19 @@ struct AddProviderView: View {
 
                 if !models.isEmpty {
                     VStack(spacing: DesignSystem.Spacing.small.value) {
-                        ForEach(models, id: \.self) { model in
-                            HStack {
-                                Text(model)
-                                    .font(DesignSystem.Typography.body.value)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                                Button(action: {
-                                    removeModel(model)
-                                }) {
-                                    SystemImage(
-                                        "minus.circle.fill",
-                                        size: DesignSystem.Size.iconMedium,
-                                        color: DesignSystem.Colors.error
-                                    )
+                        ForEach(Array(models.enumerated()), id: \.offset) { index, model in
+                            ModelRemoveRow(
+                                model: model,
+                                isHovered: hoveredModelButtons.contains(model),
+                                onRemove: { removeModel(model) },
+                                onHoverChange: { hovering in
+                                    if hovering {
+                                        hoveredModelButtons.insert(model)
+                                    } else {
+                                        hoveredModelButtons.remove(model)
+                                    }
                                 }
-                                .buttonStyle(.plain)
-                                .modifier(HoverEffectModifier())
-                            }
-                            .padding(.horizontal, DesignSystem.Spacing.medium.value)
-                            .padding(.vertical, DesignSystem.Spacing.small.value)
-                            .conditionalMaterial(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+                            )
                         }
                     }
                 }
@@ -357,5 +350,38 @@ struct AddProviderView: View {
             errorMessage = "Failed to save provider: \(error.localizedDescription)"
             showingError = true
         }
+    }
+}
+
+struct ModelRemoveRow: View {
+    let model: String
+    let isHovered: Bool
+    let onRemove: () -> Void
+    let onHoverChange: (Bool) -> Void
+
+    @State private var isButtonHovered = false
+
+    var body: some View {
+        HStack {
+            Text(model)
+                .font(DesignSystem.Typography.body.value)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button(action: onRemove) {
+                SystemImage(
+                    "minus.circle.fill",
+                    size: DesignSystem.Size.iconMedium,
+                    color: isHovered ? DesignSystem.Colors.destructive : DesignSystem.Colors.error
+                )
+            }
+            .buttonStyle(.plain)
+            .withHoverEffectAndCursor($isButtonHovered)
+            .onChange(of: isButtonHovered) { _, newValue in
+                onHoverChange(newValue)
+            }
+        }
+        .padding(.horizontal, DesignSystem.Spacing.medium.value)
+        .padding(.vertical, DesignSystem.Spacing.small.value)
+        .conditionalMaterial(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
     }
 }

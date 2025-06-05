@@ -21,6 +21,7 @@ struct ImageThumbnail: View {
     }
 
     @State private var showPreview = false
+    @State private var isHovered = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -80,6 +81,7 @@ struct ImageThumbnail: View {
             .onTapGesture {
                 showPreview = true
             }
+            .withHoverEffectAndCursor($isHovered)
             .popover(isPresented: $showPreview, arrowEdge: .bottom) {
                 if let messageImage = messageImage {
                     ImagePreviewPopover(

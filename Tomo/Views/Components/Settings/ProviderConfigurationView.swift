@@ -134,6 +134,8 @@ struct ProviderCard: View {
     @State private var selectedModel: String = ""
     @State private var isApiKeyButtonHovered = false
     @State private var isModelsButtonHovered = false
+    @State private var isMenuButtonHovered = false
+    @State private var isAddModelButtonHovered = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -203,10 +205,11 @@ struct ProviderCard: View {
                             SystemImage(
                                 "ellipsis.circle",
                                 size: DesignSystem.Size.iconMedium,
-                                color: DesignSystem.Colors.textSecondary
+                                color: isMenuButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary
                             )
                         }
                         .buttonStyle(.plain)
+                        .withHoverEffectAndCursor($isMenuButtonHovered)
                     }
                 }
             }
@@ -258,6 +261,10 @@ struct ProviderCard: View {
                         addNewModel()
                     }
                     .disabled(newModel.isEmpty)
+                    .modifier(ConditionalHoverModifier(
+                        isHovered: $isAddModelButtonHovered,
+                        isEnabled: !newModel.isEmpty
+                    ))
                 }
 
                 VStack(spacing: DesignSystem.Spacing.xs.value) {
@@ -326,9 +333,7 @@ struct ProviderCard: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .onHover { hovering in
-                    isApiKeyButtonHovered = hovering
-                }
+                .withHoverEffectAndCursor($isApiKeyButtonHovered)
             }
 
             if let modelListUrl = ProviderURLs.modelListUrls[provider.baseURL] {
@@ -349,9 +354,7 @@ struct ProviderCard: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .onHover { hovering in
-                    isModelsButtonHovered = hovering
-                }
+                .withHoverEffectAndCursor($isModelsButtonHovered)
             }
         }
     }
@@ -391,15 +394,9 @@ struct ModelRow: View {
                 }
                 .buttonStyle(.plain)
                 .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
-                .background(
-                    Circle()
-                        .fill(isHovered ? DesignSystem.Colors.destructive.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
-                )
-                .onHover { hovering in
-                    withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                        isHovered = hovering
-                    }
-                }
+
+                .contentShape(Circle())
+                .withHoverEffectAndCursor($isHovered)
             }
         }
         .padding(.horizontal, DesignSystem.Spacing.base.value)

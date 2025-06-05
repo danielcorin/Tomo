@@ -77,16 +77,7 @@ struct CodeBlockTopBar: View {
                             .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : (isCopyButtonHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear))
                     )
                     .help(showCopied ? "Copied to clipboard" : "Copy code")
-                    .onHover { hovering in
-                        withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                            isCopyButtonHovered = hovering
-                        }
-                        if hovering {
-                            NSCursor.pointingHand.push()
-                        } else {
-                            NSCursor.pop()
-                        }
-                    }
+                    .withHoverEffectAndCursor($isCopyButtonHovered)
                     .transition(.opacity)
                 }
             }

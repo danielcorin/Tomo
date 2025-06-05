@@ -65,7 +65,6 @@ struct MessageIndicators: View {
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.Colors.warning)
         }
-        .withHoverEffectAndCursor($isTruncatedHovered)
     }
 
     private func errorIndicator(_ errorMessage: String) -> some View {

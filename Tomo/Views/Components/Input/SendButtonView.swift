@@ -27,7 +27,7 @@ struct SendButtonView: View {
                     .cornerRadius(DesignSystem.Radius.medium.value)
             }
             .buttonStyle(.plain)
-            .withHoverEffect($isHovering)
+            .withHoverEffectAndCursor($isHovering)
             .help("Stop generating")
         } else {
             Button(action: onSend) {
@@ -40,7 +40,7 @@ struct SendButtonView: View {
                     .opacity((isInputEmpty || isDisabled) ? DesignSystem.Opacity.medium : DesignSystem.Opacity.full)
             }
             .buttonStyle(.plain)
-            .withHoverEffect($isHovering)
+            .withHoverEffectAndCursor($isHovering)
             .disabled(isInputEmpty || isDisabled)
             .help(isDisabled ? "Configure a provider to send messages" : "Send message")
         }

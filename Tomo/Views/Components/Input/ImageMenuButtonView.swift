@@ -28,7 +28,7 @@ struct ImageMenuButtonView: View {
                 .cornerRadius(DesignSystem.Radius.medium.value)
         }
         .buttonStyle(.plain)
-        .withHoverEffect($isHovering)
+        .withHoverEffectAndCursor($isHovering)
         .help("Add image (⇧⌘P)")
     }
 }
