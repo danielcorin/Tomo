@@ -15,7 +15,7 @@ struct ChatView: View {
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @State private var lastMessageId: UUID?
     @State private var isWindowDropTargeted = false
-    @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+    @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
     @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
     @Environment(\.openSettings) private var openSettings
 
@@ -171,10 +171,10 @@ struct ChatView: View {
         }
         .onAppear {
             // Listen for traffic light setting changes
-            self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+            self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
             disableFrostedGlass = AppConfig.isFrostedGlassDisabled
             NotificationCenter.default.addObserver(forName: NSNotification.Name("WindowSettingsChanged"), object: nil, queue: .main) { _ in
-                self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+                self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in

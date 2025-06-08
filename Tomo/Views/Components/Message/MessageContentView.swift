@@ -30,7 +30,7 @@ struct MessageContentView: View {
                 plaintextView
             } else {
                 // Render message content as markdown only if no deep nesting detected and not searching
-                MarkdownView(content: message.content, role: message.role)
+                MarkdownView(content: message.content, role: message.role, allowTextSelection: false)
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

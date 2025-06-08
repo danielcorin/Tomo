@@ -225,6 +225,9 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             // Store reference to the main window
             mainWindow = window
 
+            // Apply native drag behavior to all windows
+            window.isMovableByWindowBackground = true
+
             if window.title == "Tomo" {
                 // Set up window delegate to handle close events
                 window.delegate = self
@@ -236,7 +239,6 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
                 window.isOpaque = false
                 window.hasShadow = true
                 window.level = NSWindow.Level.floating
-                window.isMovableByWindowBackground = true
                 window.styleMask.insert(.resizable)
                 // Apply traffic light settings only for Tomo window
                 applyTrafficLightButtonSetting(to: window)
@@ -258,7 +260,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     internal func applyTrafficLightButtonSetting(to window: NSWindow) {
-        let hideButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+        let hideButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
         window.standardWindowButton(.closeButton)?.isHidden = hideButtons
         window.standardWindowButton(.miniaturizeButton)?.isHidden = hideButtons
         window.standardWindowButton(.zoomButton)?.isHidden = hideButtons

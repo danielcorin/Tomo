@@ -2,32 +2,7 @@ import SwiftUI
 import KeyboardShortcuts
 import Sparkle
 
-// Allow dragging the window from anywhere
-struct DraggableView: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView {
-        return DraggingNSView()
-    }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
-
-    private class DraggingNSView: NSView {
-        var mouseDownLocation: NSPoint?
-
-        override func mouseDown(with event: NSEvent) {
-            mouseDownLocation = event.locationInWindow
-        }
-
-        override func mouseDragged(with event: NSEvent) {
-            guard let mouseDownLocation = mouseDownLocation, let window = window else { return }
-
-            let newOrigin = NSPoint(
-                x: window.frame.origin.x + (event.locationInWindow.x - mouseDownLocation.x),
-                y: window.frame.origin.y + (event.locationInWindow.y - mouseDownLocation.y)
-            )
-            window.setFrameOrigin(newOrigin)
-        }
-    }
-}
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
@@ -35,7 +10,7 @@ struct SettingsView: View {
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var hideInputButtons = false
-    @State private var hideTrafficLightButtons = true
+    @State private var hideTrafficLightButtons = false
     @State private var enableWindowHover = false
     @State private var hideMenuBarIcon = false
     @State private var hideDockIcon = false
@@ -124,7 +99,6 @@ struct SettingsView: View {
         }
         .padding()
         .frame(minWidth: 380, idealWidth: 400, maxWidth: 450, minHeight: 450, idealHeight: 500, maxHeight: 500)
-        .background(DraggableView().allowsHitTesting(true))
         .background(Color(.windowBackgroundColor))
         .onAppear {
             loadSettings()
@@ -158,7 +132,7 @@ struct SettingsView: View {
 
         // Load UI settings from UserDefaults
         hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
-        hideTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
+        hideTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
         enableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
         hideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
         hideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)

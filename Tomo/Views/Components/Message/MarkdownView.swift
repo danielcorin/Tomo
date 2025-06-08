@@ -12,16 +12,23 @@ import MarkdownUI
 struct MarkdownView: View {
     let content: String
     let role: MessageRole
+    let allowTextSelection: Bool
+
+    init(content: String, role: MessageRole, allowTextSelection: Bool = true) {
+        self.content = content
+        self.role = role
+        self.allowTextSelection = allowTextSelection
+    }
 
     var body: some View {
         Markdown(content)
-            .markdownStyle(for: role)
+            .markdownStyle(for: role, allowTextSelection: allowTextSelection)
     }
 }
 
 extension View {
-    func markdownStyle(for role: MessageRole = .assistant) -> some View {
-        self.modifier(MarkdownStyleModifier(role: role))
+    func markdownStyle(for role: MessageRole = .assistant, allowTextSelection: Bool = true) -> some View {
+        self.modifier(MarkdownStyleModifier(role: role, allowTextSelection: allowTextSelection))
     }
 }
 
@@ -91,12 +98,18 @@ struct CodeBlockTopBar: View {
 
 struct MarkdownStyleModifier: ViewModifier {
     let role: MessageRole
+    let allowTextSelection: Bool
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        content
-            .markdownTheme(markdownTheme)
-            .textSelection(.enabled)
+        if allowTextSelection {
+            content
+                .markdownTheme(markdownTheme)
+                .textSelection(.enabled)
+        } else {
+            content
+                .markdownTheme(markdownTheme)
+        }
     }
 
     // Custom markdown theme that matches the app style
