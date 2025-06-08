@@ -13,6 +13,7 @@ struct MessageContentView: View {
     let hasDeepNesting: Bool
     let showRawMarkdown: Bool
     @EnvironmentObject private var chatViewModel: ChatViewModel
+    @EnvironmentObject private var appState: AppState
 
     var body: some View {
         Group {
@@ -24,11 +25,11 @@ struct MessageContentView: View {
             } else if hasDeepNesting {
                 // Prioritize deep nesting check - show raw text immediately when detected
                 plaintextView
-            } else if showRawMarkdown {
-                // Show raw text when manually toggled
+            } else if showRawMarkdown || !appState.searchService.searchQuery.isEmpty {
+                // Show raw text when manually toggled OR when searching
                 plaintextView
             } else {
-                // Render message content as markdown only if no deep nesting detected
+                // Render message content as markdown only if no deep nesting detected and not searching
                 MarkdownView(content: message.content, role: message.role)
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -37,10 +38,36 @@ struct MessageContentView: View {
     }
 
     private var plaintextView: some View {
-        Text(message.content)
-            .font(.system(.body, design: .monospaced))
-            .paddingHorizontal(DesignSystem.Spacing.medium)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled)
+        Group {
+            if !appState.searchService.searchQuery.isEmpty, let matchData = appState.searchService.searchMatches.first(where: { $0.messageId == message.id }) {
+                let currentMatch = appState.searchService.getCurrentMatch()
+                let isCurrentMatch = currentMatch?.messageId == message.id
+                let currentMatchRange = isCurrentMatch ? matchData.ranges[safe: (currentMatch?.rangeIndex ?? 0)] : nil
+
+                HighlightedText(
+                    text: message.content,
+                    searchQuery: appState.searchService.searchQuery,
+                    isCurrentMatch: isCurrentMatch,
+                    matchRanges: matchData.ranges,
+                    currentMatchRange: currentMatchRange,
+                    messageId: message.id
+                )
+                .font(.system(.body, design: .monospaced))
+                .paddingHorizontal(DesignSystem.Spacing.medium)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(message.content)
+                    .font(.system(.body, design: .monospaced))
+                    .paddingHorizontal(DesignSystem.Spacing.medium)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
+        }
+    }
+}
+
+extension Array {
+    subscript(safe index: Int) -> Element? {
+        return indices.contains(index) ? self[index] : nil
     }
 }

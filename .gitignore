@@ -10,3 +10,4 @@ repomix-output.xml
 Licenses/
 build/*
 .env
+releases

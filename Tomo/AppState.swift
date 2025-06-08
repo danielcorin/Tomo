@@ -11,6 +11,7 @@ import HotKey
 import AppKit
 import KeyboardShortcuts
 import OSLog
+import Combine
 
 @MainActor
 class ChatAppState: ObservableObject {
@@ -85,11 +86,13 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     static let shared = AppState()
 
     @Published var chatAppState = ChatAppState()
+    @Published var searchService = SearchService()
     @Published var desiredSettingsTab: String = UserDefaults.standard.string(forKey: AppConfig.lastSelectedSettingsTabKey) ?? "Providers"
     @Published var isModelSelectorVisible = false
 
     private var mainWindow: NSWindow?
     private let windowPositioningService = WindowPositioningService()
+    private var cancellables = Set<AnyCancellable>()
 
     private override init() {
         super.init()
@@ -107,6 +110,18 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
         // Observe model selector notifications
         NotificationCenter.default.addObserver(self, selector: #selector(handleShowModelSelector(_:)), name: NSNotification.Name("ShowModelSelector"), object: nil)
+
+        // Observe changes to messages to update search results
+        setupMessageObserver()
+
+        // Propagate changes from searchService to ensure UI updates
+        searchService.objectWillChange
+            .sink { [weak self] _ in
+                DispatchQueue.main.async {
+                    self?.objectWillChange.send()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     private func setupKeyboardShortcuts() {
@@ -368,6 +383,19 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         isModelSelectorVisible = false
     }
 
+    // MARK: - Text Search
+
+    func showSearch() {
+        // Close model selector if it's open to avoid UI conflicts
+        hideModelSelector()
+
+        searchService.showSearch(messages: chatAppState.chatViewModel.messages)
+    }
+
+    func hideSearch() {
+        searchService.hideSearch()
+    }
+
     // MARK: - NSWindowDelegate
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -385,5 +413,16 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     private func moveWindowToPosition(_ position: WindowPositioningService.WindowPosition) {
         guard let window = getTomoWindow() else { return }
         windowPositioningService.moveWindow(to: position, window: window)
+    }
+
+    // MARK: - Message Observer Setup
+
+    private func setupMessageObserver() {
+        // Observe changes to the messages array to update search results
+        chatAppState.chatViewModel.$messages
+            .sink { [weak self] messages in
+                self?.searchService.updateMessages(messages)
+            }
+            .store(in: &cancellables)
     }
 }

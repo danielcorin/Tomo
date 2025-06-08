@@ -26,6 +26,14 @@ struct ChatView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
+                // Search bar (when visible)
+                if appState.searchService.isSearchVisible {
+                    SearchBar()
+                        .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
+                        .padding(.top, DesignSystem.Spacing.base.rawValue)
+                        .padding(.bottom, DesignSystem.Spacing.small.rawValue)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
                 // Messages
                 ScrollViewReader { scrollProxy in
                     TransparentScrollView {
@@ -125,6 +133,8 @@ struct ChatView: View {
                                     }
                                 }
                             }
+                            // Handle scroll to search match
+                            .background(SearchScrollHandler.handleScrollToMatch(scrollProxy: scrollProxy))
                         }
                     }
                 }
@@ -137,6 +147,7 @@ struct ChatView: View {
                     .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
             .padding(.top, hideTrafficLights ? 0 : DesignSystem.Spacing.xs.value)
+            .animation(.easeInOut(duration: 0.3), value: appState.searchService.isSearchVisible)
         }
         .onDrop(of: [UTType.item.identifier], isTargeted: $isWindowDropTargeted) { providers, _ in
             return handleWindowDrop(providers: providers)
@@ -182,6 +193,8 @@ struct ChatView: View {
     private func handleWindowDrop(providers: [NSItemProvider]) -> Bool {
         return FilePickerHelper(viewModel: viewModel).handleDrop(providers: providers)
     }
+
+
 }
 
 struct ProviderModelCard: View {

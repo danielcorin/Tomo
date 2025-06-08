@@ -122,6 +122,11 @@ struct TomoApp: App {
                     NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
                 }
                 .keyboardShortcut("l", modifiers: .command)
+
+                Button("Find in Chat") {
+                    appState.showSearch()
+                }
+                .keyboardShortcut("f", modifiers: .command)
             }
         }
         Settings {
@@ -141,6 +146,9 @@ struct TomoApp: App {
 
     private func clearChat() {
         DispatchQueue.main.async {
+            // Close search if it's open
+            appState.hideSearch()
+
             // First stop any streaming response
             NotificationCenter.default.post(name: NSNotification.Name("StopStreaming"), object: nil)
 
