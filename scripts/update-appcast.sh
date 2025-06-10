@@ -11,7 +11,13 @@ if [ -z "$SPARKLE_BIN" ]; then
     exit 1
 fi
 
-"$SPARKLE_BIN" ./releases
+# Additional options for better release notes handling:
+# --release-notes-url-prefix: Base URL for release notes
+# --maximum-versions: Limit number of versions in appcast (optional)
+
+"$SPARKLE_BIN" ./releases \
+    --release-notes-url-prefix "https://tomo.wvlen.llc/" \
+    --maximum-versions 10
 
 echo ""
 echo "=== All Done! ==="
