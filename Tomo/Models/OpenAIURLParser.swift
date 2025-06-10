@@ -31,36 +31,14 @@ class OpenAIURLParser {
         // Process path components
         let pathComponents = url.pathComponents.filter { $0 != "/" }
 
-        // Default values
-        var proxyPath: String? = nil
-        var version: String? = nil
-
-        // Handle different URL structures
+        // Handle path components
         if pathComponents.isEmpty {
             // No path components (e.g., http://localhost:11434)
             return (baseURL, nil, nil)
-        }
-
-        // Determine if the first component is a version (starts with 'v')
-        let firstComponent = pathComponents[0]
-        if firstComponent.lowercased().hasPrefix("v") {
-            // First component is a version (e.g., v1, v1beta)
-            version = firstComponent
-
-            // If there are more components, the next one is the proxy path
-            if pathComponents.count > 1 {
-                proxyPath = pathComponents[1]
-            }
         } else {
-            // First component is not a version, so it's a proxy path
-            proxyPath = firstComponent
-
-            // If there's a second component that looks like a version, use it
-            if pathComponents.count > 1 && pathComponents[1].lowercased().hasPrefix("v") {
-                version = pathComponents[1]
-            }
+            // Join all path components as proxy path
+            let proxyPath = pathComponents.joined(separator: "/")
+            return (baseURL, proxyPath, "")
         }
-
-        return (baseURL, proxyPath, version)
     }
 }

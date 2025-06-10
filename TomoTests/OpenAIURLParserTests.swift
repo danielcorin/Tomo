@@ -17,8 +17,8 @@ final class OpenAIURLParserTests: XCTestCase {
         let (baseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(url)
 
         XCTAssertEqual(baseURL, "https://api.anthropic.com")
-        XCTAssertNil(proxyPath) // The v1 is considered the version
-        XCTAssertEqual(version, "v1")
+        XCTAssertEqual(proxyPath, "v1")
+        XCTAssertEqual(version, "")
     }
 
     func testGoogleAPI() {
@@ -26,8 +26,8 @@ final class OpenAIURLParserTests: XCTestCase {
         let (baseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(url)
 
         XCTAssertEqual(baseURL, "https://generativelanguage.googleapis.com")
-        XCTAssertNil(proxyPath)
-        XCTAssertEqual(version, "v1beta")
+        XCTAssertEqual(proxyPath, "v1beta")
+        XCTAssertEqual(version, "")
     }
 
     func testOpenAIAPI() {
@@ -35,8 +35,8 @@ final class OpenAIURLParserTests: XCTestCase {
         let (baseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(url)
 
         XCTAssertEqual(baseURL, "https://api.openai.com")
-        XCTAssertNil(proxyPath)
-        XCTAssertEqual(version, "v1")
+        XCTAssertEqual(proxyPath, "v1")
+        XCTAssertEqual(version, "")
     }
 
     func testOpenRouterAPI() {
@@ -44,8 +44,8 @@ final class OpenAIURLParserTests: XCTestCase {
         let (baseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(url)
 
         XCTAssertEqual(baseURL, "https://openrouter.ai")
-        XCTAssertEqual(proxyPath, "api")
-        XCTAssertEqual(version, "v1")
+        XCTAssertEqual(proxyPath, "api/v1")
+        XCTAssertEqual(version, "")
     }
 
     func testTrailingSlashes() {
@@ -54,15 +54,33 @@ final class OpenAIURLParserTests: XCTestCase {
         let (baseURL1, proxyPath1, version1) = OpenAIURLParser.parseServiceURL(url1)
 
         XCTAssertEqual(baseURL1, "https://api.openai.com")
-        XCTAssertNil(proxyPath1)
-        XCTAssertEqual(version1, "v1")
+        XCTAssertEqual(proxyPath1, "v1")
+        XCTAssertEqual(version1, "")
 
         // OpenRouter with trailing slash
         let url2 = "https://openrouter.ai/api/v1/"
         let (baseURL2, proxyPath2, version2) = OpenAIURLParser.parseServiceURL(url2)
 
         XCTAssertEqual(baseURL2, "https://openrouter.ai")
-        XCTAssertEqual(proxyPath2, "api")
-        XCTAssertEqual(version2, "v1")
+        XCTAssertEqual(proxyPath2, "api/v1")
+        XCTAssertEqual(version2, "")
+    }
+
+    func testComplexProxyPaths() {
+        // Test URLs with multiple path components that should be joined
+        let url1 = "https://workspace.databricks.com/serving-endpoints"
+        let (baseURL1, proxyPath1, version1) = OpenAIURLParser.parseServiceURL(url1)
+
+        XCTAssertEqual(baseURL1, "https://workspace.databricks.com")
+        XCTAssertEqual(proxyPath1, "serving-endpoints")
+        XCTAssertEqual(version1, "")
+
+        // Test with multiple non-version path components
+        let url2 = "https://example.com/path/to/service"
+        let (baseURL2, proxyPath2, version2) = OpenAIURLParser.parseServiceURL(url2)
+
+        XCTAssertEqual(baseURL2, "https://example.com")
+        XCTAssertEqual(proxyPath2, "path/to/service")
+        XCTAssertEqual(version2, "")
     }
 }
