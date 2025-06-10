@@ -14,12 +14,21 @@ class OpenAIService {
         return sharedService!
     }
 
+    static func createTemporary(apiKey: String, baseURL: String, model: String) -> OpenAIService {
+        return OpenAIService(apiKey: apiKey, baseURL: baseURL, model: model)
+    }
+
     private var openAIService: (any SwiftOpenAI.OpenAIService)?
     private var currentModel: String = AppConfig.defaultModel
 
     @MainActor
     private init() {
         loadOpenAIService()
+    }
+
+    private init(apiKey: String, baseURL: String, model: String) {
+        self.currentModel = model
+        loadOpenAIService(apiKey: apiKey, baseURL: baseURL, model: model)
     }
 
     @MainActor
@@ -38,6 +47,32 @@ class OpenAIService {
             } else {
                 currentModel = AppConfig.defaultModel
             }
+
+        if baseURL != AppConfig.defaultBaseURL {
+                let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
+
+                openAIService = OpenAIServiceFactory.service(
+                    apiKey: apiKey,
+                    overrideBaseURL: parsedBaseURL,
+                    proxyPath: proxyPath,
+                    overrideVersion: version,
+                    debugEnabled: true
+                )
+            } else {
+                openAIService = OpenAIServiceFactory.service(
+                    apiKey: apiKey,
+                    debugEnabled: true
+                )
+        }
+    }
+
+    private func loadOpenAIService(apiKey: String, baseURL: String, model: String) {
+        guard !apiKey.isEmpty else {
+            openAIService = nil
+            return
+        }
+
+        currentModel = model
 
         if baseURL != AppConfig.defaultBaseURL {
                 let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)

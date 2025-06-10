@@ -2,9 +2,15 @@ import SwiftUI
 import SwiftOpenAI
 
 struct ApiConnectionTester: View {
-    @Binding var apiKey: String
-    @Binding var baseURL: String
-    @Binding var model: String
+    // Configuration parameters - can be bindings or direct values
+    private let apiKeyBinding: Binding<String>?
+    private let baseURLBinding: Binding<String>?
+    private let modelBinding: Binding<String>?
+    private let apiKeyValue: String?
+    private let baseURLValue: String?
+    private let modelValue: String?
+
+
 
     @State private var apiTestStatus: ApiTestStatus = .none
     @State private var apiTestError: String = ""
@@ -16,6 +22,39 @@ struct ApiConnectionTester: View {
         case none
         case success
         case failure
+    }
+
+    // Computed properties to get current values
+    private var apiKey: String {
+        apiKeyBinding?.wrappedValue ?? apiKeyValue ?? ""
+    }
+
+    private var baseURL: String {
+        baseURLBinding?.wrappedValue ?? baseURLValue ?? ""
+    }
+
+    private var model: String {
+        modelBinding?.wrappedValue ?? modelValue ?? ""
+    }
+
+    // Initializer for bindings (existing behavior)
+    init(apiKey: Binding<String>, baseURL: Binding<String>, model: Binding<String>) {
+        self.apiKeyBinding = apiKey
+        self.baseURLBinding = baseURL
+        self.modelBinding = model
+        self.apiKeyValue = nil
+        self.baseURLValue = nil
+        self.modelValue = nil
+    }
+
+    // Initializer for direct values (new behavior)
+    init(apiKey: String, baseURL: String, model: String) {
+        self.apiKeyBinding = nil
+        self.baseURLBinding = nil
+        self.modelBinding = nil
+        self.apiKeyValue = apiKey
+        self.baseURLValue = baseURL
+        self.modelValue = model
     }
 
     var body: some View {
@@ -67,7 +106,7 @@ struct ApiConnectionTester: View {
 
             // Compact status display
             if apiTestStatus != .none {
-                HStack(alignment: .top, spacing: DesignSystem.Spacing.xs.value) {
+                HStack(alignment: .center, spacing: DesignSystem.Spacing.xs.value) {
                     SystemImage(
                         apiTestStatus == .success ? "checkmark.circle.fill" : "xmark.circle.fill",
                         size: DesignSystem.Size.iconSmall,
@@ -132,24 +171,18 @@ struct ApiConnectionTester: View {
         apiTestStatus = .none
         apiTestError = ""
 
-        // Save the configuration before testing
-        UserDefaults.standard.set(baseURL, forKey: AppConfig.baseURLKey)
-        UserDefaults.standard.set(model, forKey: AppConfig.modelKey)
-
         do {
-            try KeychainService.save(key: AppConfig.apiKeyIdentifier, value: apiKey)
+            // Create temporary service without modifying global state
+            let tempService = createTemporaryService()
 
-            // Reset the OpenAIService to use the new configuration
-            OpenAIService.shared().reload()
-
-            // Create a test message using SwiftOpenAI types
+            // Create a test message
             let testMessage = ChatCompletionParameters.Message(
                 role: .user,
                 content: .text("hi")
             )
 
-            // Try to make a chat request
-            let _ = try await OpenAIService.shared().chat(messages: [testMessage])
+            // Try to make a chat request with the temporary service
+            let _ = try await tempService.chat(messages: [testMessage])
 
             // If we reach here, the request was successful
             apiTestStatus = .success
@@ -159,5 +192,14 @@ struct ApiConnectionTester: View {
         }
 
         isTestingApi = false
+    }
+
+        private func createTemporaryService() -> OpenAIService {
+        // Create a temporary OpenAIService instance with the test configuration
+        return OpenAIService.createTemporary(
+            apiKey: apiKey,
+            baseURL: baseURL,
+            model: model
+        )
     }
 }

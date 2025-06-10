@@ -53,7 +53,7 @@ extension Provider {
             models: [
                 "gemini-2.0-flash",
                 "gemini-2.5-flash-preview-05-20",
-                "gemini-2.5-pro-preview-05-06"
+                "gemini-2.5-pro-preview-06-05"
             ],
             selectedModel: "gemini-2.0-flash"
         ),
@@ -61,7 +61,8 @@ extension Provider {
             name: "OpenRouter",
             baseURL: "https://openrouter.ai/api/v1/",
             models: [
-                "google/gemma-3-27b-it:free"
+                "google/gemma-3-27b-it:free",
+                "qwen/qwen3-32b:free"
             ],
             selectedModel: "google/gemma-3-27b-it:free"
         ),

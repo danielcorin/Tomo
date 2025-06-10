@@ -5,6 +5,7 @@ struct ProviderConfigurationView: View {
     @State private var showingAddProvider = false
     @State private var showingDeleteAlert = false
     @State private var providerToDelete: Provider?
+    @State private var providerToEdit: Provider?
     @State private var expandedProviderId: UUID?
 
     let contentPadding: CGFloat
@@ -33,6 +34,10 @@ struct ProviderConfigurationView: View {
         }
         .sheet(isPresented: $showingAddProvider) {
             AddProviderView()
+                .environmentObject(providerManager)
+        }
+        .sheet(item: $providerToEdit) { provider in
+            EditProviderView(provider: provider)
                 .environmentObject(providerManager)
         }
         .alert("Delete Provider", isPresented: $showingDeleteAlert) {
@@ -88,6 +93,9 @@ struct ProviderConfigurationView: View {
                             expandedProviderId = provider.id
                         }
                     },
+                    onEdit: {
+                        providerToEdit = provider
+                    },
                     onDelete: {
                         providerToDelete = provider
                         showingDeleteAlert = true
@@ -122,6 +130,7 @@ struct ProviderCard: View {
     let isSelected: Bool
     let isExpanded: Bool
     let onSelect: () -> Void
+    let onEdit: () -> Void
     let onDelete: () -> Void
     let onModelSelect: (String) -> Void
     let onAddModel: (String) -> Void
@@ -196,6 +205,10 @@ struct ProviderCard: View {
                                 Button("Select Provider") {
                                     onSelect()
                                 }
+                            }
+
+                            Button("Edit") {
+                                onEdit()
                             }
 
                             Button("Delete", role: .destructive) {

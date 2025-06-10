@@ -31,6 +31,32 @@ struct AddProviderView: View {
         }
     }
 
+    var canTestConnection: Bool {
+        if isCustomProvider {
+            return !apiKey.isEmpty && !customBaseURL.isEmpty && !models.isEmpty
+        } else {
+            return !selectedProviderType.isEmpty && !apiKey.isEmpty
+        }
+    }
+
+    var currentBaseURL: String {
+        if isCustomProvider {
+            return customBaseURL
+        } else if let preConfigured = Provider.preConfiguredProviders.first(where: { $0.name == selectedProviderType }) {
+            return preConfigured.baseURL
+        }
+        return ""
+    }
+
+    var currentModel: String {
+        if isCustomProvider {
+            return models.first ?? ""
+        } else if let preConfigured = Provider.preConfiguredProviders.first(where: { $0.name == selectedProviderType }) {
+            return preConfigured.selectedModel ?? preConfigured.models.first ?? ""
+        }
+        return ""
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             SheetHeaderView(title: "Add Provider", contentPadding: SheetDimensions.contentPadding) {
@@ -49,6 +75,10 @@ struct AddProviderView: View {
 
                     if isCustomProvider {
                         modelsSection
+                    }
+
+                    if canTestConnection {
+                        testConnectionSection
                     }
 
                     saveButton
@@ -286,6 +316,14 @@ struct AddProviderView: View {
                 }
             }
         }
+    }
+
+    private var testConnectionSection: some View {
+        ApiConnectionTester(
+            apiKey: apiKey,
+            baseURL: currentBaseURL,
+            model: currentModel
+        )
     }
 
     private var saveButton: some View {
