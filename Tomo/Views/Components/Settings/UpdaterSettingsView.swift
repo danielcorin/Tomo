@@ -7,12 +7,14 @@ struct UpdaterSettingsView: View {
 
     @State private var automaticallyChecksForUpdates: Bool
     @State private var automaticallyDownloadsUpdates: Bool
+    @State private var canCheckForUpdates: Bool
 
     init(updater: SPUUpdater, contentPadding: CGFloat) {
         self.updater = updater
         self.contentPadding = contentPadding
         self.automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
         self.automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
+        self.canCheckForUpdates = updater.canCheckForUpdates
     }
 
     var body: some View {
@@ -34,12 +36,42 @@ struct UpdaterSettingsView: View {
                         updater.automaticallyDownloadsUpdates = newValue
                     }
                 )
+
+                CheckForUpdatesButton(
+                    updater: updater,
+                    canCheckForUpdates: canCheckForUpdates
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onReceive(updater.publisher(for: \.canCheckForUpdates)) { newValue in
+            canCheckForUpdates = newValue
+        }
     }
 
     // MARK: - Supporting Views
+
+        struct CheckForUpdatesButton: View {
+        let updater: SPUUpdater
+        let canCheckForUpdates: Bool
+
+        var body: some View {
+            HStack {
+                Spacer()
+
+                Button("Check for Updates") {
+                    updater.checkForUpdates()
+                }
+                .disabled(!canCheckForUpdates)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+
+                Spacer()
+            }
+            .padding(DesignSystem.Spacing.medium.rawValue)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
 
     struct SettingsToggleField: View {
         let title: String
@@ -91,3 +123,5 @@ struct UpdaterSettingsView: View {
         }
     }
 }
+
+

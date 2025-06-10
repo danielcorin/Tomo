@@ -54,6 +54,7 @@ struct TomoApp: App {
 
         // Pass the shared appState to the appDelegate
         appDelegate.appState = AppState.shared // Explicitly pass the singleton
+        appDelegate.updaterController = updaterController
     }
 
     var body: some Scene {
@@ -184,6 +185,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // Add a property to hold the AppState
     weak var appState: AppState?
     private var statusBarItem: NSStatusItem?
+    weak var updaterController: SPUStandardUpdaterController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Disable window tabbing
@@ -285,6 +287,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(NSMenuItem(title: "Open Tomo", action: #selector(showWindow), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
+        menu.addItem(NSMenuItem(title: "Check for Updates...", action: #selector(checkForUpdates), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Preferences...", action: #selector(openPreferences), keyEquivalent: ","))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(quitApp), keyEquivalent: "q"))
@@ -296,6 +299,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             appState?.makeVisible()
         }
+    }
+
+    @objc private func checkForUpdates() {
+        updaterController?.updater.checkForUpdates()
     }
 
     @objc private func openPreferences() {
