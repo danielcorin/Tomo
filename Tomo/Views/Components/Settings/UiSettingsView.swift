@@ -49,14 +49,17 @@ struct UiSettingsView: View {
                     }
                 )
                 SettingsToggleField(
-                    title: "Disable window transparency",
-                    isOn: $disableFrostedGlass,
-                    onChange: { newValue in
-                        // Update UserDefaults immediately
-                        UserDefaults.standard.set(newValue, forKey: AppConfig.disableFrostedGlassKey)
-                        // Post notification for immediate UI update
-                        NotificationCenter.default.post(name: NSNotification.Name("OpacitySettingsChanged"), object: nil)
-                    }
+                    title: "Enable window transparency",
+                    isOn: Binding(
+                        get: { !disableFrostedGlass },
+                        set: { newValue in
+                            disableFrostedGlass = !newValue
+                            // Update UserDefaults immediately
+                            UserDefaults.standard.set(!newValue, forKey: AppConfig.disableFrostedGlassKey)
+                            // Post notification for immediate UI update
+                            NotificationCenter.default.post(name: NSNotification.Name("OpacitySettingsChanged"), object: nil)
+                        }
+                    )
                 )
             }
 
