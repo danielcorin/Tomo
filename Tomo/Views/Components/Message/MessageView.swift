@@ -72,7 +72,7 @@ struct MessageView: View {
             MessageContentView(
                 message: message,
                 hasDeepNesting: hasDeepNesting,
-                showRawMarkdown: showRawMarkdown
+                showRawMarkdown: $showRawMarkdown
             )
 
             // Display attachments (images and text snippets) if present

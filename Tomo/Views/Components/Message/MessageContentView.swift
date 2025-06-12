@@ -11,7 +11,7 @@ import MarkdownUI
 struct MessageContentView: View {
     let message: Message
     let hasDeepNesting: Bool
-    let showRawMarkdown: Bool
+    @Binding var showRawMarkdown: Bool
     @EnvironmentObject private var chatViewModel: ChatViewModel
     @EnvironmentObject private var appState: AppState
 
@@ -33,6 +33,11 @@ struct MessageContentView: View {
                 MarkdownView(content: message.content, role: message.role, allowTextSelection: false)
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .onTapGesture(count: 2) {
+            if !hasDeepNesting && !message.content.isEmpty {
+                showRawMarkdown.toggle()
             }
         }
     }
