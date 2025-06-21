@@ -28,11 +28,63 @@ struct MessageView: View {
         DeepNestingDetector.detectDeeplyNestedLists(in: message.content)
     }
 
+        // Context menu items for message indicators
+    private var contextMenuItems: some View {
+        Group {
+            // Deep nesting menu item
+            if hasDeepNesting && !showRawMarkdown {
+                Button {
+                    showRawMarkdown.toggle()
+                } label: {
+                    Label("Switch to Plaintext", systemImage: "list.bullet.indent")
+                }
+
+                Divider()
+            }
+
+            // Standard message actions
+            if !hasDeepNesting && !message.content.isEmpty {
+                Button {
+                    showRawMarkdown.toggle()
+                } label: {
+                    Label(showRawMarkdown ? "Show Rendered Markdown" : "Show Raw Markdown",
+                          systemImage: showRawMarkdown ? "doc.text" : "doc.plaintext")
+                }
+            }
+
+            Button {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(message.content, forType: .string)
+            } label: {
+                Label("Copy Message", systemImage: "doc.on.doc")
+            }
+
+            if message.role == .assistant {
+                Button {
+                    chatViewModel.regenerateResponse(forMessageId: message.id)
+                } label: {
+                    Label("Regenerate Response", systemImage: "arrow.clockwise")
+                }
+                .disabled(chatViewModel.isProcessing)
+            }
+
+            Button {
+                chatViewModel.deleteMessagePair(messageId: message.id)
+            } label: {
+                Label("Delete Message", systemImage: "trash")
+            }
+            .disabled(chatViewModel.isProcessing)
+        }
+    }
+
     var body: some View {
         messageContent
             .background(messageBackground)
             .overlay(errorOverlay)
             .cornerRadius(DesignSystem.Radius.medium.rawValue)
+            .contextMenu {
+                contextMenuItems
+            }
             // Using a modifier to detect hover that doesn't trigger a full redraw of the content
             .onHover { hovering in
                 if hovering != isHovered {
