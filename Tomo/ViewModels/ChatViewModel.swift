@@ -139,7 +139,7 @@ class ChatViewModel: ObservableObject {
         var openAIMessages: [ChatCompletionParameters.Message] = []
 
         // Add system prompt if available
-        let systemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
+        let systemPrompt = PersonaManager.shared.currentSystemPrompt
         if !systemPrompt.isEmpty {
             openAIMessages.append(ChatCompletionParameters.Message(
                 role: .system,

@@ -1,0 +1,133 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+class PersonaManager: ObservableObject {
+    static let shared = PersonaManager()
+
+    @Published var personas: [Persona] = []
+    @Published var selectedPersona: Persona?
+
+    private let personasKey = "tomo.personas"
+    private let selectedPersonaKey = "tomo.selectedPersona"
+
+    private init() {
+        loadPersonas()
+    }
+
+    // MARK: - Persistence
+
+    private func loadPersonas() {
+        if let data = UserDefaults.standard.data(forKey: personasKey),
+           let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
+            self.personas = decodedPersonas
+        } else {
+            // Check for existing system prompt to migrate
+            let existingSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
+            let defaultPersona = Persona(
+                name: "Default",
+                prompt: existingSystemPrompt
+            )
+            self.personas = [defaultPersona]
+            savePersonas()
+
+            // Clear the old system prompt key after migration
+            if !existingSystemPrompt.isEmpty {
+                UserDefaults.standard.removeObject(forKey: AppConfig.systemPromptKey)
+            }
+        }
+
+        // Load selected persona
+        if let selectedPersonaIdString = UserDefaults.standard.string(forKey: selectedPersonaKey),
+           let selectedPersonaId = UUID(uuidString: selectedPersonaIdString),
+           let persona = personas.first(where: { $0.id == selectedPersonaId }) {
+            self.selectedPersona = persona
+        } else {
+            // Select first available persona if any exist
+            self.selectedPersona = personas.first
+        }
+    }
+
+    private func savePersonas() {
+        if let encoded = try? JSONEncoder().encode(personas) {
+            UserDefaults.standard.set(encoded, forKey: personasKey)
+        }
+    }
+
+    private func saveSelectedPersona() {
+        if let selectedPersona = selectedPersona {
+            UserDefaults.standard.set(selectedPersona.id.uuidString, forKey: selectedPersonaKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: selectedPersonaKey)
+        }
+    }
+
+    // MARK: - CRUD Operations
+
+    func createPersona(name: String, prompt: String) {
+        let newPersona = Persona(name: name, prompt: prompt)
+        personas.append(newPersona)
+        savePersonas()
+    }
+
+    func updatePersona(_ persona: Persona, name: String, prompt: String) {
+        guard let index = personas.firstIndex(where: { $0.id == persona.id }) else { return }
+
+        personas[index].updateName(name)
+        personas[index].updatePrompt(prompt)
+
+        // Update selected persona if it's the one being edited
+        if selectedPersona?.id == persona.id {
+            selectedPersona = personas[index]
+            saveSelectedPersona()
+        }
+
+        savePersonas()
+    }
+
+            func deletePersona(_ persona: Persona) {
+        // If deleting the selected persona, clear selection
+        if selectedPersona?.id == persona.id {
+            clearSelection()
+        }
+
+        personas.removeAll { $0.id == persona.id }
+        savePersonas()
+    }
+
+    func selectPersona(_ persona: Persona) {
+        selectedPersona = persona
+        saveSelectedPersona()
+    }
+
+    func clearSelection() {
+        selectedPersona = nil
+        saveSelectedPersona()
+    }
+
+
+
+    // MARK: - Utility Methods
+
+    func suggestUniqueName(for baseName: String) -> String {
+        let existingNames = personas.map { $0.name }
+
+        if !existingNames.contains(baseName) {
+            return baseName
+        }
+
+        var counter = 2
+        var suggestedName = "\(baseName) \(counter)"
+
+        while existingNames.contains(suggestedName) {
+            counter += 1
+            suggestedName = "\(baseName) \(counter)"
+        }
+
+        return suggestedName
+    }
+
+    var currentSystemPrompt: String {
+        return selectedPersona?.prompt ?? ""
+    }
+}

@@ -59,9 +59,10 @@ struct TomoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(appState)
-                .environmentObject(providerManager)
+                    ContentView()
+            .environmentObject(appState)
+            .environmentObject(providerManager)
+            .environmentObject(PersonaManager.shared)
                 .background(SettingsLinkHandler())
         }
         .handlesExternalEvents(matching: Set(arrayLiteral: "*"))

@@ -8,8 +8,11 @@ struct AppConfig {
     // Model config
     static let modelKey = "tomo.model"  // UserDefaults key
     static let defaultModel = "gpt-4o-mini"
-    // System prompt config
+    // System prompt config (legacy - for migration)
     static let systemPromptKey = "tomo.systemprompt"  // UserDefaults key
+    // Persona config
+    static let personasKey = "tomo.personas"  // UserDefaults key
+    static let selectedPersonaKey = "tomo.selectedPersona"  // UserDefaults key
     // UI settings
     static let hideTrafficLightButtonsKey = "tomo.showTrafficLightButtons" // UserDefaults key
     static let enableWindowHoverKey = "tomo.enableWindowHover" // UserDefaults key

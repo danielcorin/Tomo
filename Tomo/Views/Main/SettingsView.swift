@@ -6,7 +6,7 @@ import Sparkle
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var systemPrompt: String = ""
+    @StateObject private var personaManager = PersonaManager.shared
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var hideInputButtons = false
@@ -52,13 +52,13 @@ struct SettingsView: View {
                 .tag("UI")
 
                 SystemPromptSettingsView(
-                    systemPrompt: $systemPrompt,
                     contentPadding: SheetDimensions.contentPadding
                 )
+                .environmentObject(personaManager)
                 .tabItem {
-                    Label("System", systemImage: "text.bubble")
+                    Label("Personas", systemImage: "person.crop.circle")
                 }
-                .tag("System")
+                .tag("Personas")
 
                 HotkeysSettingsView(
                     contentPadding: SheetDimensions.contentPadding
@@ -127,9 +127,6 @@ struct SettingsView: View {
     }
 
     private func loadSettings() {
-        // Load system prompt from UserDefaults
-        systemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
-
         // Load UI settings from UserDefaults
         hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
         hideTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
@@ -141,15 +138,6 @@ struct SettingsView: View {
     }
 
     private func saveSettings() {
-        let trimmedSystemPrompt = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        // Save system prompt
-        // For system prompt, we want to save even if empty (to clear previous prompt)
-        let currentSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
-        if currentSystemPrompt != trimmedSystemPrompt {
-            UserDefaults.standard.set(trimmedSystemPrompt, forKey: AppConfig.systemPromptKey)
-        }
-
         // Save UI settings
         let currentHideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
         if currentHideInputButtons != hideInputButtons {
