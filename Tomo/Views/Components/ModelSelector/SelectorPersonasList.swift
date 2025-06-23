@@ -45,14 +45,12 @@ struct SelectorPersonasList: View {
                 scrollToCurrentSelection(proxy: proxy)
             }
             .onChange(of: selectedIndex) { _, newIndex in
-                withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                    if shouldShowNoneOption && newIndex == 0 {
-                        proxy.scrollTo("persona-none", anchor: UnitPoint.center)
-                    } else {
-                        let adjustedIndex = shouldShowNoneOption ? newIndex : newIndex
-                        if adjustedIndex < (filteredPersonas.count + (shouldShowNoneOption ? 1 : 0)) {
-                            proxy.scrollTo("persona-\(adjustedIndex)", anchor: UnitPoint.center)
-                        }
+                if shouldShowNoneOption && newIndex == 0 {
+                    proxy.scrollTo("persona-none", anchor: UnitPoint.center)
+                } else {
+                    let adjustedIndex = shouldShowNoneOption ? newIndex : newIndex
+                    if adjustedIndex < (filteredPersonas.count + (shouldShowNoneOption ? 1 : 0)) {
+                        proxy.scrollTo("persona-\(adjustedIndex)", anchor: UnitPoint.center)
                     }
                 }
             }
@@ -63,9 +61,7 @@ struct SelectorPersonasList: View {
         let currentIndex = findCurrentlySelectedPersonaIndex()
         if currentIndex >= 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
-                withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
-                    proxy.scrollTo("persona-\(currentIndex)", anchor: UnitPoint.center)
-                }
+                proxy.scrollTo("persona-\(currentIndex)", anchor: UnitPoint.center)
             }
         }
     }

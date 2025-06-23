@@ -45,9 +45,7 @@ struct SelectorModelsList: View {
                 scrollToCurrentSelection(proxy: proxy)
             }
             .onChange(of: selectedIndex) { _, newIndex in
-                withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
-                    proxy.scrollTo("model-\(newIndex)", anchor: UnitPoint.center)
-                }
+                proxy.scrollTo("model-\(newIndex)", anchor: UnitPoint.center)
             }
         }
     }
@@ -56,9 +54,7 @@ struct SelectorModelsList: View {
         let currentIndex = findCurrentlySelectedModelIndex()
         if currentIndex > 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
-                withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
-                    proxy.scrollTo("model-\(currentIndex)", anchor: UnitPoint.center)
-                }
+                proxy.scrollTo("model-\(currentIndex)", anchor: UnitPoint.center)
             }
         }
     }
