@@ -27,6 +27,7 @@ struct SelectorModelsList: View {
                             models: models,
                             providerIndex: providerIndex,
                             selectedIndex: selectedIndex,
+                            filteredProviders: filteredProviders,
                             onModelSelected: { provider, model in
                                 let globalIndex = getGlobalIndex(for: provider, model: model)
                                 selectedIndex = globalIndex
@@ -102,6 +103,7 @@ struct SelectorProviderSection: View {
     let models: [String]
     let providerIndex: Int
     let selectedIndex: Int
+    let filteredProviders: [(Provider, [String])]
     let onModelSelected: (Provider, String) -> Void
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
 
@@ -131,7 +133,7 @@ struct SelectorProviderSection: View {
     private func getGlobalIndex(providerIndex: Int, modelIndex: Int) -> Int {
         var index = 0
         for i in 0..<providerIndex {
-            index += models.count
+            index += filteredProviders[i].1.count
         }
         return index + modelIndex
     }
