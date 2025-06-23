@@ -100,7 +100,10 @@ struct ChatView: View {
                                             colorScheme: colorScheme,
                                             onTap: {
                                                 appState.showPersonaSelector()
-                                            }
+                                            },
+                                            onClear: personaManager.selectedPersona != nil ? {
+                                                personaManager.clearSelection()
+                                            } : nil
                                         )
                                     }
                                     .padding(.horizontal, DesignSystem.Spacing.large.rawValue)
@@ -286,8 +289,10 @@ struct PersonaInfoCard: View {
     let persona: Persona?
     let colorScheme: ColorScheme
     let onTap: () -> Void
+    let onClear: (() -> Void)?
 
     @State private var isHovered = false
+    @State private var isClearButtonHovered = false
     @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
 
     var body: some View {
@@ -299,6 +304,27 @@ struct PersonaInfoCard: View {
                 .fontWeight(.medium)
                 .foregroundColor(DesignSystem.Colors.textPrimary)
             Spacer()
+
+            if let onClear = onClear, persona != nil {
+                Button(action: onClear) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: DesignSystem.Size.iconMedium))
+                        .foregroundColor(isClearButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+                .onHover { hovering in
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        isClearButtonHovered = hovering
+                    }
+                    if hovering {
+                        NSCursor.pointingHand.push()
+                    } else {
+                        NSCursor.pop()
+                    }
+                }
+                .help("Clear persona")
+            }
         }
         .font(DesignSystem.Typography.body)
         .padding(DesignSystem.Spacing.standard.rawValue)
