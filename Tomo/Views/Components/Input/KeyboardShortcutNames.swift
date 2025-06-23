@@ -29,4 +29,7 @@ extension KeyboardShortcuts.Name {
 
     /// Shortcut to move window to bottom of screen
     static let moveWindowBottom = Self("moveWindowBottom", default: .init(.downArrow, modifiers: [.control, .command]))
+
+    /// Shortcut to show persona selector
+    static let showPersonaSelector = Self("showPersonaSelector", default: .init(.p, modifiers: [.command]))
 }

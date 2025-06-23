@@ -121,21 +121,16 @@ struct SystemPromptSettingsView: View {
                                 .clipShape(Capsule())
                         }
 
-                        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs.rawValue) {
-                            Text("No system prompt will be used.")
+                        VStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                            Text("Using default model behavior")
                                 .font(.body)
                                 .foregroundColor(.secondary)
 
-                                                                                    Text("• Select a persona from the list below")
-                                .font(.caption)
-                                .foregroundColor(DesignSystem.Colors.textSecondary)
-
-                            Text("• Or create a new persona using the Add button")
+                            Text("Choose a persona below to customize how the model responds")
                                 .font(.caption)
                                 .foregroundColor(DesignSystem.Colors.textSecondary)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(maxHeight: .infinity, alignment: .top)
+                        .frame(maxHeight: .infinity, alignment: .center)
                     }
                     .padding(DesignSystem.Spacing.medium.rawValue)
                     .frame(height: 150)
@@ -278,6 +273,20 @@ struct PersonaRowView: View {
     @State private var isMenuButtonHovered = false
     @State private var isRowHovered = false
 
+    private var backgroundFill: Color {
+        if isSelected {
+            return Color.accentColor.opacity(0.1)
+        } else if isRowHovered {
+            return Color.gray.opacity(0.1)
+        } else {
+            return Color.clear
+        }
+    }
+
+    private var borderColor: Color {
+        return isSelected ? Color.accentColor.opacity(0.3) : Color.clear
+    }
+
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.medium.rawValue) {
                         HStack(spacing: DesignSystem.Spacing.small.rawValue) {
@@ -323,11 +332,11 @@ struct PersonaRowView: View {
         .padding(DesignSystem.Spacing.medium.rawValue)
         .background(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
-                .fill(isSelected ? Color.accentColor.opacity(0.1) : (isRowHovered ? Color.gray.opacity(0.1) : Color.clear))
+                .fill(backgroundFill)
         )
         .overlay(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
-                .stroke(isSelected ? Color.accentColor.opacity(0.3) : Color.clear, lineWidth: 1)
+                .stroke(borderColor, lineWidth: 1)
         )
         .contentShape(Rectangle())
         .onTapGesture {

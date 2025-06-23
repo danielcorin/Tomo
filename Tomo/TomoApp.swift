@@ -91,6 +91,11 @@ struct TomoApp: App {
                 }
                 .keyboardShortcut("k", modifiers: .command)
 
+                Button("Show Persona Selector") {
+                    appState.showPersonaSelector()
+                }
+                .keyboardShortcut("p", modifiers: .command)
+
                 Divider()
 
                 // File Operations
@@ -334,7 +339,12 @@ struct SettingsLinkHandler: View {
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenSettings"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenSettings"))) { notification in
+                // Extract tab information from notification if provided
+                if let userInfo = notification.userInfo,
+                   let tab = userInfo["tab"] as? String {
+                    AppState.shared.openSettingsTab(tab)
+                }
                 openSettings()
             }
     }

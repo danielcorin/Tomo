@@ -89,6 +89,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     @Published var searchService = SearchService()
     @Published var desiredSettingsTab: String = UserDefaults.standard.string(forKey: AppConfig.lastSelectedSettingsTabKey) ?? "Providers"
     @Published var isModelSelectorVisible = false
+    @Published var selectorMode: SelectorMode = .models
 
     private var mainWindow: NSWindow?
     private let windowPositioningService = WindowPositioningService()
@@ -155,6 +156,12 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             KeyboardShortcuts.setShortcut(.init(.f, modifiers: [.control, .option]), for: .captureFullScreen)
         }
 
+        // Set default persona selector shortcut if not already set
+        if KeyboardShortcuts.getShortcut(for: .showPersonaSelector) == nil {
+            // Command+P
+            KeyboardShortcuts.setShortcut(.init(.p, modifiers: [.command]), for: .showPersonaSelector)
+        }
+
         // Set default window positioning shortcuts if not already set
         if KeyboardShortcuts.getShortcut(for: .moveWindowLeft) == nil {
             KeyboardShortcuts.setShortcut(.init(.leftArrow, modifiers: [.control, .command]), for: .moveWindowLeft)
@@ -217,6 +224,11 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
         KeyboardShortcuts.onKeyUp(for: .moveWindowBottom) { [weak self] in
             self?.moveWindowToPosition(.bottom)
+        }
+
+        // Register persona selector action
+        KeyboardShortcuts.onKeyUp(for: .showPersonaSelector) { [weak self] in
+            self?.showPersonaSelector()
         }
     }
 
@@ -378,7 +390,31 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func toggleModelSelector() {
-        isModelSelectorVisible.toggle()
+        if isModelSelectorVisible && selectorMode == .models {
+            // Model selector is open, do nothing (don't hide)
+            return
+        } else if isModelSelectorVisible && selectorMode == .personas {
+            // Persona selector is open, switch to models
+            selectorMode = .models
+        } else {
+            // Selector is closed, open with models
+            selectorMode = .models
+            isModelSelectorVisible = true
+        }
+    }
+
+    func showPersonaSelector() {
+        if isModelSelectorVisible && selectorMode == .personas {
+            // Persona selector is open, do nothing (don't hide)
+            return
+        } else if isModelSelectorVisible && selectorMode == .models {
+            // Model selector is open, switch to personas
+            selectorMode = .personas
+        } else {
+            // Selector is closed, open with personas
+            selectorMode = .personas
+            isModelSelectorVisible = true
+        }
     }
 
     func hideModelSelector() {

@@ -13,6 +13,7 @@ struct ChatView: View {
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
+    @EnvironmentObject private var personaManager: PersonaManager
     @State private var lastMessageId: UUID?
     @State private var isWindowDropTargeted = false
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
@@ -83,16 +84,26 @@ struct ChatView: View {
                                         .foregroundColor(DesignSystem.Colors.textSecondary)
                                         .padding(.horizontal, DesignSystem.Spacing.standard.rawValue)
 
-                                    if let selectedProvider = providerManager.selectedProvider {
-                                        ProviderModelCard(
-                                            provider: selectedProvider,
+                                    VStack(spacing: DesignSystem.Spacing.medium.rawValue) {
+                                        if let selectedProvider = providerManager.selectedProvider {
+                                            ProviderModelCard(
+                                                provider: selectedProvider,
+                                                colorScheme: colorScheme,
+                                                onTap: {
+                                                    appState.toggleModelSelector()
+                                                }
+                                            )
+                                        }
+
+                                        PersonaInfoCard(
+                                            persona: personaManager.selectedPersona,
                                             colorScheme: colorScheme,
                                             onTap: {
-                                                appState.toggleModelSelector()
+                                                appState.showPersonaSelector()
                                             }
                                         )
-                                        .padding(.horizontal, DesignSystem.Spacing.large.rawValue)
                                     }
+                                    .padding(.horizontal, DesignSystem.Spacing.large.rawValue)
                                 }
 
                                 Spacer()
@@ -271,7 +282,67 @@ struct ProviderModelCard: View {
     }
 }
 
+struct PersonaInfoCard: View {
+    let persona: Persona?
+    let colorScheme: ColorScheme
+    let onTap: () -> Void
+
+    @State private var isHovered = false
+    @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
+
+    var body: some View {
+        HStack {
+            Text("Persona:")
+                .foregroundColor(DesignSystem.Colors.textSecondary)
+                .frame(width: 60, alignment: .leading)
+            Text(persona?.name ?? "None")
+                .fontWeight(.medium)
+                .foregroundColor(DesignSystem.Colors.textPrimary)
+            Spacer()
+        }
+        .font(DesignSystem.Typography.body)
+        .padding(DesignSystem.Spacing.standard.rawValue)
+        .background(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                .fill(backgroundMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                .stroke(DesignSystem.Colors.textSecondary.opacity(isHovered ? 0.4 : 0.2), lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isHovered = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .onTapGesture {
+            onTap()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in
+            disableFrostedGlass = AppConfig.isFrostedGlassDisabled
+        }
+    }
+
+    private var backgroundMaterial: AnyShapeStyle {
+        if disableFrostedGlass {
+            return AnyShapeStyle(colorScheme == .dark ?
+                Color.black.opacity(isHovered ? 0.4 : 0.3) :
+                Color.white.opacity(isHovered ? 0.9 : 0.8)
+            )
+        } else {
+            return AnyShapeStyle(Material.ultraThinMaterial)
+        }
+    }
+}
+
 #Preview {
     ChatView(viewModel: ChatViewModel())
         .environmentObject(AppState.shared)
+        .environmentObject(PersonaManager.shared)
 }

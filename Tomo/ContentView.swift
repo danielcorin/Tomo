@@ -11,6 +11,7 @@ import AppKit
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
+    @EnvironmentObject private var personaManager: PersonaManager
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
 
     var body: some View {
@@ -32,10 +33,21 @@ struct ContentView: View {
                     }
 
                 ModelSelector(
+                    selectorMode: $appState.selectorMode,
                     onModelSelected: { provider, model in
                         DispatchQueue.main.async {
                             providerManager.selectProvider(provider)
                             providerManager.selectModelForProvider(provider.id, model: model)
+                            appState.hideModelSelector()
+                        }
+                    },
+                    onPersonaSelected: { persona in
+                        DispatchQueue.main.async {
+                            if let persona = persona {
+                                personaManager.selectPersona(persona)
+                            } else {
+                                personaManager.clearSelection()
+                            }
                             appState.hideModelSelector()
                         }
                     },

@@ -133,6 +133,12 @@ struct PersonaEditView: View {
             return
         }
 
+        // Check for reserved name "None" (case-insensitive)
+        if trimmedName.lowercased() == "none" {
+            showAlert(message: "The name 'None' is reserved and cannot be used for a persona.")
+            return
+        }
+
         // Check for duplicate names (excluding current persona if editing)
         let existingNames = personaManager.personas.compactMap { existingPersona -> String? in
             if isEditing && existingPersona.id == persona!.id {
