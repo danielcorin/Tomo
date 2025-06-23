@@ -42,18 +42,18 @@ struct SelectorTabButton: View {
                 .background(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                         .fill(backgroundFill)
-                        .animation(.easeInOut(duration: 0.25), value: isSelected)
+                        .animation(.easeInOut(duration: DesignSystem.Duration.standard.value), value: isSelected)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                        .stroke(borderColor, lineWidth: 1.5)
-                        .animation(.easeInOut(duration: 0.25), value: isSelected)
+                        .stroke(borderColor, lineWidth: DesignSystem.Layout.highlightedStrokeWidth)
+                        .animation(.easeInOut(duration: DesignSystem.Duration.standard.value), value: isSelected)
                 )
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) {
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
                 isHovered = hovering
             }
         }
@@ -71,9 +71,9 @@ struct SelectorTabButton: View {
 
     private var backgroundFill: Color {
         if isSelected {
-            return Color.accentColor.opacity(0.1)
+            return Color.accentColor.opacity(DesignSystem.Opacity.ultraLight)
         } else if isHovered {
-            return DesignSystem.Colors.background.opacity(0.8)
+            return DesignSystem.Colors.background.opacity(DesignSystem.Opacity.high)
         } else {
             return Color.clear
         }
@@ -81,9 +81,9 @@ struct SelectorTabButton: View {
 
     private var borderColor: Color {
         if isSelected {
-            return Color.accentColor.opacity(0.6)
+            return Color.accentColor.opacity(DesignSystem.Opacity.medium)
         } else if isHovered {
-            return DesignSystem.Colors.border.opacity(0.3)
+            return DesignSystem.Colors.border.opacity(DesignSystem.Opacity.medium)
         } else {
             return Color.clear
         }

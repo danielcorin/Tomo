@@ -45,7 +45,7 @@ struct SelectorModelsList: View {
                 scrollToCurrentSelection(proxy: proxy)
             }
             .onChange(of: selectedIndex) { _, newIndex in
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
                     proxy.scrollTo("model-\(newIndex)", anchor: UnitPoint.center)
                 }
             }
@@ -55,8 +55,8 @@ struct SelectorModelsList: View {
     private func scrollToCurrentSelection(proxy: ScrollViewProxy) {
         let currentIndex = findCurrentlySelectedModelIndex()
         if currentIndex > 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                withAnimation(.easeInOut(duration: 0.3)) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
+                withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
                     proxy.scrollTo("model-\(currentIndex)", anchor: UnitPoint.center)
                 }
             }
@@ -155,8 +155,8 @@ struct SelectorProviderHeader: View {
                 Text("Custom")
                     .font(.caption)
                     .padding(.horizontal, DesignSystem.Spacing.xs.value)
-                    .padding(.vertical, 2)
-                    .background(.secondary.opacity(0.2))
+                    .padding(.vertical, DesignSystem.Spacing.tiny.value)
+                    .background(.secondary.opacity(DesignSystem.Opacity.light))
                     .clipShape(Capsule())
             }
 
@@ -164,8 +164,8 @@ struct SelectorProviderHeader: View {
                 Text("Active")
                     .font(.caption)
                     .padding(.horizontal, DesignSystem.Spacing.xs.value)
-                    .padding(.vertical, 2)
-                    .background(.green.opacity(0.6))
+                    .padding(.vertical, DesignSystem.Spacing.tiny.value)
+                    .background(.green.opacity(DesignSystem.Opacity.medium))
                     .foregroundColor(.primary)
                     .clipShape(Capsule())
             }
@@ -206,11 +206,11 @@ struct SelectorModelRow: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                .stroke(borderColor, lineWidth: 1)
+                .stroke(borderColor, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
         )
         .contentShape(Rectangle())
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) {
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
                 isHovered = hovering
             }
         }
@@ -218,9 +218,9 @@ struct SelectorModelRow: View {
 
     private var backgroundFill: Color {
         if isSelected {
-            return Color.accentColor.opacity(0.2)
+            return Color.accentColor.opacity(DesignSystem.Opacity.light)
         } else if isHovered {
-            return Color.accentColor.opacity(0.08)
+            return Color.accentColor.opacity(DesignSystem.Opacity.ultraLight)
         } else {
             return Color.clear
         }
@@ -230,7 +230,7 @@ struct SelectorModelRow: View {
         if isSelected {
             return Color.accentColor
         } else if isHovered {
-            return Color.accentColor.opacity(0.3)
+            return Color.accentColor.opacity(DesignSystem.Opacity.medium)
         } else {
             return Color.clear
         }

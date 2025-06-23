@@ -45,7 +45,7 @@ struct SelectorPersonasList: View {
                 scrollToCurrentSelection(proxy: proxy)
             }
             .onChange(of: selectedIndex) { _, newIndex in
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
                     if shouldShowNoneOption && newIndex == 0 {
                         proxy.scrollTo("persona-none", anchor: UnitPoint.center)
                     } else {
@@ -62,8 +62,8 @@ struct SelectorPersonasList: View {
     private func scrollToCurrentSelection(proxy: ScrollViewProxy) {
         let currentIndex = findCurrentlySelectedPersonaIndex()
         if currentIndex >= 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                withAnimation(.easeInOut(duration: 0.3)) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
+                withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
                     proxy.scrollTo("persona-\(currentIndex)", anchor: UnitPoint.center)
                 }
             }
@@ -126,11 +126,11 @@ struct SelectorPersonaRow: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                .stroke(borderColor, lineWidth: 1)
+                .stroke(borderColor, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
         )
         .contentShape(Rectangle())
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) {
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.hover.value)) {
                 isHovered = hovering
             }
         }
@@ -138,9 +138,9 @@ struct SelectorPersonaRow: View {
 
     private var backgroundFill: Color {
         if isSelected {
-            return Color.accentColor.opacity(0.2)
+            return Color.accentColor.opacity(DesignSystem.Opacity.light)
         } else if isHovered {
-            return Color.accentColor.opacity(0.08)
+            return Color.accentColor.opacity(DesignSystem.Opacity.ultraLight)
         } else {
             return Color.clear
         }
@@ -150,7 +150,7 @@ struct SelectorPersonaRow: View {
         if isSelected {
             return Color.accentColor
         } else if isHovered {
-            return Color.accentColor.opacity(0.3)
+            return Color.accentColor.opacity(DesignSystem.Opacity.medium)
         } else {
             return Color.clear
         }

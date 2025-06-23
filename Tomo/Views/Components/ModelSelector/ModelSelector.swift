@@ -164,12 +164,12 @@ struct ModelSelector: View {
         }
         .conditionalMaterial(.ultraThickMaterial)
         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
-        .shadow(color: .black.opacity(0.2), radius: 20, x: 0, y: 10)
+        .shadow(color: .black.opacity(DesignSystem.Opacity.light), radius: 20, x: 0, y: 10)
         .frame(maxWidth: 400, maxHeight: 350)
         .frame(minWidth: 280)
         .scaleEffect(isDismissing ? 0.95 : 1.0)
         .opacity(isDismissing ? 0.0 : 1.0)
-        .animation(.easeInOut(duration: 0.2), value: isDismissing)
+        .animation(.easeInOut(duration: DesignSystem.Duration.hover.value), value: isDismissing)
         .onAppear {
             isSearchFocused = true
             internalFocusState = true
@@ -250,7 +250,7 @@ struct ModelSelector: View {
 
     private func handleModelSelection(provider: Provider, model: String) {
         isDismissing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
             onModelSelected(provider, model)
             focusTextInput()
         }
@@ -258,21 +258,21 @@ struct ModelSelector: View {
 
     private func handlePersonaSelection(persona: Persona?) {
         isDismissing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
             onPersonaSelected(persona)
             focusTextInput()
         }
     }
 
     private func focusTextInput() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.value) {
             NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
         }
     }
 
     private func dismissWithAnimation() {
         isDismissing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
             onDismiss()
         }
     }
@@ -280,7 +280,7 @@ struct ModelSelector: View {
     private func switchToPersonas() {
         guard selectorMode != .personas else { return }
         animationDirection = .leftToRight
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
             selectorMode = .personas
         }
     }
@@ -288,7 +288,7 @@ struct ModelSelector: View {
     private func switchToModels() {
         guard selectorMode != .models else { return }
         animationDirection = .rightToLeft
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
             selectorMode = .models
         }
     }
@@ -363,7 +363,7 @@ struct ModelSelector: View {
 
     private func openSettings() {
         dismissWithAnimation()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.standard.value) {
             let settingsTab = selectorMode == .models ? "Providers" : "Personas"
             NotificationCenter.default.post(
                 name: NSNotification.Name("OpenSettings"),
