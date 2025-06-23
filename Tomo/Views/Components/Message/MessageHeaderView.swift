@@ -21,9 +21,19 @@ struct MessageHeaderView: View {
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
-            Text(message.role == .user ? "User" : message.modelName.isEmpty ? "Assistant" : message.modelName)
+            let displayName = message.role == .user ? "User" : message.modelName.isEmpty ? "Assistant" : message.modelName
+
+            Text(displayName)
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.Colors.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(displayName) // Show full name on hover
+
+            // Show persona indicator only for assistant messages with a persona
+            if message.role == .assistant {
+                PersonaIndicator(personaId: message.personaId)
+            }
 
             Spacer()
 

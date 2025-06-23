@@ -351,7 +351,7 @@ class ChatViewModel: ObservableObject {
     private func startStreamingResponse() async {
         guard openAIService.isConfigured else {
             isProcessing = true
-            var assistantMessage = Message(role: .assistant, content: "OpenAI API is not configured. Please add your API key in Settings.", images: [], modelName: currentModel)
+            var assistantMessage = Message(role: .assistant, content: "OpenAI API is not configured. Please add your API key in Settings.", images: [], modelName: currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
             assistantMessage.error = "API not configured"
             messages.append(assistantMessage)
             isProcessing = false
@@ -363,7 +363,7 @@ class ChatViewModel: ObservableObject {
 
         // Now add the assistant message for UI purposes
         isProcessing = true
-        let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
+        let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
         messages.append(assistantMessage)
         let assistantMessageIndex = messages.count - 1
 
