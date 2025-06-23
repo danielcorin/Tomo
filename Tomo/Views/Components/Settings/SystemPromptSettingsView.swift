@@ -345,5 +345,20 @@ struct PersonaRowView: View {
         .onHover { hovering in
             isRowHovered = hovering
         }
+        .contextMenu {
+            if !isSelected {
+                Button("Select") {
+                    onSelect()
+                }
+            }
+
+            Button("Edit") {
+                onEdit()
+            }
+
+            Button("Delete", role: .destructive) {
+                onDelete()
+            }
+        }
     }
 }
