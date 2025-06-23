@@ -323,6 +323,17 @@ struct ModelSelector: View {
     private func findCurrentlySelectedPersonaIndex() -> Int {
         guard selectorMode == .personas else { return 0 }
 
+        // If we're filtering (searchText not empty), auto-select first result
+        if !searchText.isEmpty {
+            // If "none" option is shown and matches search, select it
+            if shouldShowNoneOption {
+                return 0
+            }
+            // Otherwise select first persona if any exist
+            return filteredPersonas.isEmpty ? -1 : (shouldShowNoneOption ? 1 : 0)
+        }
+
+        // If not searching, try to find currently selected persona
         guard let selectedPersona = personaManager.selectedPersona else {
             return shouldShowNoneOption ? 0 : -1
         }
