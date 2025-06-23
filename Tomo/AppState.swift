@@ -220,15 +220,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             self?.moveWindowToPosition(.bottom)
         }
 
-        // Register persona selector action
-        KeyboardShortcuts.onKeyUp(for: .showPersonaSelector) { [weak self] in
-            self?.showPersonaSelector()
-        }
 
-        // Register model selector action
-        KeyboardShortcuts.onKeyUp(for: .showModelSelector) { [weak self] in
-            self?.toggleModelSelector()
-        }
     }
 
     @objc public func windowDidBecomeMain(_ notification: Notification) {
