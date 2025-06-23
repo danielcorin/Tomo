@@ -29,7 +29,10 @@ struct ContentView: View {
                 Color.black.opacity(0.3)
                     .ignoresSafeArea()
                     .onTapGesture {
-                        appState.hideModelSelector()
+                        // Don't call appState.hideModelSelector() directly
+                        // Let the ModelSelector handle its own animated dismissal
+                        // We'll trigger this through a notification
+                        NotificationCenter.default.post(name: NSNotification.Name("DismissModelSelector"), object: nil)
                     }
 
                 ModelSelector(

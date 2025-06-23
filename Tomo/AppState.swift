@@ -156,12 +156,6 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             KeyboardShortcuts.setShortcut(.init(.f, modifiers: [.control, .option]), for: .captureFullScreen)
         }
 
-        // Set default persona selector shortcut if not already set
-        if KeyboardShortcuts.getShortcut(for: .showPersonaSelector) == nil {
-            // Command+P
-            KeyboardShortcuts.setShortcut(.init(.p, modifiers: [.command]), for: .showPersonaSelector)
-        }
-
         // Set default window positioning shortcuts if not already set
         if KeyboardShortcuts.getShortcut(for: .moveWindowLeft) == nil {
             KeyboardShortcuts.setShortcut(.init(.leftArrow, modifiers: [.control, .command]), for: .moveWindowLeft)
@@ -229,6 +223,11 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         // Register persona selector action
         KeyboardShortcuts.onKeyUp(for: .showPersonaSelector) { [weak self] in
             self?.showPersonaSelector()
+        }
+
+        // Register model selector action
+        KeyboardShortcuts.onKeyUp(for: .showModelSelector) { [weak self] in
+            self?.toggleModelSelector()
         }
     }
 

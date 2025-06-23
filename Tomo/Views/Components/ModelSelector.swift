@@ -8,8 +8,17 @@ struct ModelSelector: View {
     @State private var selectedIndex = 0
     @State private var isClearButtonHovered = false
     @State private var isSettingsButtonHovered = false
+    @State private var isAnimatingTabSwitch = false
+    @State private var animationDirection: AnimationDirection = .none
+    @State private var isDismissing = false
     @Binding var selectorMode: SelectorMode
     @FocusState private var isSearchFocused: Bool
+
+    enum AnimationDirection {
+        case none
+        case leftToRight  // models → personas
+        case rightToLeft  // personas → models
+    }
 
     let onModelSelected: (Provider, String) -> Void
     let onPersonaSelected: (Persona?) -> Void
@@ -142,11 +151,30 @@ struct ModelSelector: View {
             if (selectorMode == .models && filteredProviders.isEmpty) || (selectorMode == .personas && filteredPersonas.isEmpty && !shouldShowNoneOption) {
                 emptyState
             } else {
-                if selectorMode == .models {
-                    modelsList
-                } else {
-                    personasList
+                ZStack {
+                    if selectorMode == .models {
+                        modelsList
+                            .transition(.asymmetric(
+                                insertion: animationDirection == .rightToLeft ?
+                                    .move(edge: .leading).combined(with: .opacity) :
+                                    .move(edge: .trailing).combined(with: .opacity),
+                                removal: animationDirection == .leftToRight ?
+                                    .move(edge: .leading).combined(with: .opacity) :
+                                    .move(edge: .trailing).combined(with: .opacity)
+                            ))
+                    } else {
+                        personasList
+                            .transition(.asymmetric(
+                                insertion: animationDirection == .leftToRight ?
+                                    .move(edge: .trailing).combined(with: .opacity) :
+                                    .move(edge: .leading).combined(with: .opacity),
+                                removal: animationDirection == .rightToLeft ?
+                                    .move(edge: .trailing).combined(with: .opacity) :
+                                    .move(edge: .leading).combined(with: .opacity)
+                            ))
+                    }
                 }
+                .clipped()
             }
         }
         .conditionalMaterial(.ultraThickMaterial)
@@ -154,9 +182,25 @@ struct ModelSelector: View {
         .shadow(color: .black.opacity(0.2), radius: 20, x: 0, y: 10)
         .frame(maxWidth: 400, maxHeight: 350)
         .frame(minWidth: 280)
+        .scaleEffect(isDismissing ? 0.95 : 1.0)
+        .opacity(isDismissing ? 0.0 : 1.0)
+        .animation(.easeInOut(duration: 0.2), value: isDismissing)
         .onAppear {
             isSearchFocused = true
             updateSelectedIndex()
+
+            // Listen for external dismiss requests (e.g., clicking outside)
+            NotificationCenter.default.addObserver(
+                forName: NSNotification.Name("DismissModelSelector"),
+                object: nil,
+                queue: .main
+            ) { _ in
+                dismissWithAnimation()
+            }
+        }
+        .onDisappear {
+            // Clean up notification observer
+            NotificationCenter.default.removeObserver(self, name: NSNotification.Name("DismissModelSelector"), object: nil)
         }
         .onKeyPress(.upArrow) {
             moveSelection(-1)
@@ -171,12 +215,52 @@ struct ModelSelector: View {
             return .handled
         }
         .onKeyPress(.escape) {
-            onDismiss()
+            dismissWithAnimation()
             return .handled
         }
-        .onChange(of: selectorMode) { _, _ in
+        .onKeyPress(keys: ["p"], action: { press in
+            if press.modifiers == .command {
+                switchToPersonas()
+                return .handled
+            }
+            return .ignored
+        })
+        .onKeyPress(keys: ["k"], action: { press in
+            if press.modifiers == .command {
+                switchToModels()
+                return .handled
+            }
+            return .ignored
+        })
+        .onChange(of: selectorMode) { oldValue, newValue in
             searchText = ""
             updateSelectedIndex()
+        }
+    }
+
+    private func dismissWithAnimation() {
+        // Start dismissal animation
+        isDismissing = true
+
+        // Delay the dismiss callback to allow the animation to complete
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            onDismiss()
+        }
+    }
+
+    private func switchToPersonas() {
+        guard selectorMode != .personas else { return }
+        animationDirection = .leftToRight
+        withAnimation(.easeInOut(duration: 0.3)) {
+            selectorMode = .personas
+        }
+    }
+
+    private func switchToModels() {
+        guard selectorMode != .models else { return }
+        animationDirection = .rightToLeft
+        withAnimation(.easeInOut(duration: 0.3)) {
+            selectorMode = .models
         }
     }
 
@@ -187,7 +271,13 @@ struct ModelSelector: View {
                     title: mode.rawValue,
                     isSelected: selectorMode == mode,
                     action: {
-                        selectorMode = mode
+                        if mode != selectorMode {
+                            if mode == .personas {
+                                switchToPersonas()
+                            } else {
+                                switchToModels()
+                            }
+                        }
                     }
                 )
             }
@@ -452,35 +542,48 @@ struct ModelSelector: View {
         guard selectedIndex < allModels.count else { return }
 
         let (provider, model) = allModels[selectedIndex]
-        onModelSelected(provider, model)
 
-        // Focus the main app's input field after selection
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+        // Start dismissal animation
+        isDismissing = true
+
+        // Delay the callback to allow the animation to complete
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            onModelSelected(provider, model)
+
+            // Focus the main app's input field after selection
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+            }
         }
     }
 
     private func selectCurrentPersona() {
-        if shouldShowNoneOption && selectedIndex == 0 {
-            // Selected "None" option
-            onPersonaSelected(nil)
-        } else {
-            let personaIndex = shouldShowNoneOption ? selectedIndex - 1 : selectedIndex
-            if personaIndex >= 0 && personaIndex < filteredPersonas.count {
-                let persona = filteredPersonas[personaIndex]
-                onPersonaSelected(persona)
-            }
-        }
+        // Start dismissal animation
+        isDismissing = true
 
-        // Focus the main app's input field after selection
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+        // Delay the callback to allow the animation to complete
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            if shouldShowNoneOption && selectedIndex == 0 {
+                // Selected "None" option
+                onPersonaSelected(nil)
+            } else {
+                let personaIndex = shouldShowNoneOption ? selectedIndex - 1 : selectedIndex
+                if personaIndex >= 0 && personaIndex < filteredPersonas.count {
+                    let persona = filteredPersonas[personaIndex]
+                    onPersonaSelected(persona)
+                }
+            }
+
+            // Focus the main app's input field after selection
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+            }
         }
     }
 
         private func openSettings() {
-        onDismiss()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+        dismissWithAnimation()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             let settingsTab = selectorMode == .models ? "Providers" : "Personas"
             NotificationCenter.default.post(
                 name: NSNotification.Name("OpenSettings"),
@@ -642,10 +745,12 @@ struct SelectorTabButton: View {
                 .background(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                         .fill(backgroundFill)
+                        .animation(.easeInOut(duration: 0.25), value: isSelected)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                         .stroke(borderColor, lineWidth: 1.5)
+                        .animation(.easeInOut(duration: 0.25), value: isSelected)
                 )
         }
         .buttonStyle(.plain)
