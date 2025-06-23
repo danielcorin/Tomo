@@ -274,6 +274,7 @@ struct ModelSelector: View {
         isDismissing = true
         DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
             onDismiss()
+            focusTextInput()
         }
     }
 

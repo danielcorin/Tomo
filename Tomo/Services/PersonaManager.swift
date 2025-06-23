@@ -43,8 +43,8 @@ class PersonaManager: ObservableObject {
            let persona = personas.first(where: { $0.id == selectedPersonaId }) {
             self.selectedPersona = persona
         } else {
-            // Select first available persona if any exist
-            self.selectedPersona = personas.first
+            // No stored selection or persona not found - keep as nil (represents "none")
+            self.selectedPersona = nil
         }
     }
 
