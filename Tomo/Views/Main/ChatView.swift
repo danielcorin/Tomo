@@ -27,14 +27,32 @@ struct ChatView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Search bar (when visible)
-                if appState.searchService.isSearchVisible {
-                    SearchBar()
-                        .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
-                        .padding(.top, DesignSystem.Spacing.base.rawValue)
-                        .padding(.bottom, DesignSystem.Spacing.small.rawValue)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                // Top bar container - constant height when search is active or persona is set
+                if appState.searchService.isSearchVisible || (personaManager.selectedPersona != nil && !viewModel.messages.isEmpty) {
+                    VStack {
+                        if appState.searchService.isSearchVisible {
+                            SearchBar()
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .top).combined(with: .opacity),
+                                    removal: .move(edge: .top).combined(with: .opacity)
+                                ))
+                        } else if let selectedPersona = personaManager.selectedPersona, !viewModel.messages.isEmpty {
+                            ActivePersonaIndicator(persona: selectedPersona)
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .top).combined(with: .opacity),
+                                    removal: .move(edge: .top).combined(with: .opacity)
+                                ))
+                        }
+                    }
+                    .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
+                    .padding(.vertical, DesignSystem.Spacing.base.rawValue)
+                    .frame(height: 42) // Fixed height container
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .top).combined(with: .opacity),
+                        removal: .move(edge: .top).combined(with: .opacity)
+                    ))
                 }
+
                 // Messages
                 ScrollViewReader { scrollProxy in
                     TransparentScrollView {
@@ -125,7 +143,8 @@ struct ChatView: View {
                                     .id("bottomAnchor")
                             }
                             .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
-                            .padding(.vertical, DesignSystem.Spacing.base.rawValue)
+                            .padding(.top, (appState.searchService.isSearchVisible || (personaManager.selectedPersona != nil && !viewModel.messages.isEmpty)) ? DesignSystem.Spacing.small.rawValue : DesignSystem.Spacing.base.rawValue)
+                            .padding(.bottom, DesignSystem.Spacing.base.rawValue)
                             .onChange(of: viewModel.messages.count) { oldVal, newVal in
                                 if let lastMessage = viewModel.messages.last {
                                     // Only scroll when a new message is added
@@ -162,6 +181,7 @@ struct ChatView: View {
             }
             .padding(.top, hideTrafficLights ? 0 : DesignSystem.Spacing.xs.value)
             .animation(.easeInOut(duration: 0.3), value: appState.searchService.isSearchVisible)
+            .animation(.easeInOut(duration: 0.3), value: personaManager.selectedPersona?.id)
         }
         .onDrop(of: [UTType.item.identifier], isTargeted: $isWindowDropTargeted) { providers, _ in
             return handleWindowDrop(providers: providers)
@@ -183,7 +203,7 @@ struct ChatView: View {
             }
             return .ignored
         }
-        .onKeyPress(keys: ["x"], action: { press in
+        .onKeyPress(keys: ["e"], action: { press in
             if press.modifiers == .command {
                 // Clear persona if a persona is set
                 if personaManager.selectedPersona != nil {

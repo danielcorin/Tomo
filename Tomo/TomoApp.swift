@@ -125,7 +125,7 @@ struct TomoApp: App {
                 Button("Clear Persona") {
                     clearPersona()
                 }
-                .keyboardShortcut("x", modifiers: .command)
+                .keyboardShortcut("e", modifiers: .command)
             }
 
             // Add a keyboard shortcut to focus on the text editor

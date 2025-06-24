@@ -400,8 +400,8 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             // Model selector is open, hide it
             hideModelSelector()
         } else if isModelSelectorVisible && selectorMode == .personas {
-            // Persona selector is open, switch to models
-            selectorMode = .models
+            // Persona selector is open, switch to models with animation
+            NotificationCenter.default.post(name: NSNotification.Name("SwitchToModels"), object: nil)
         } else {
             // Selector is closed, open with models
             selectorMode = .models
@@ -427,8 +427,8 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
             // Persona selector is open, hide it
             hideModelSelector()
         } else if isModelSelectorVisible && selectorMode == .models {
-            // Model selector is open, switch to personas
-            selectorMode = .personas
+            // Model selector is open, switch to personas with animation
+            NotificationCenter.default.post(name: NSNotification.Name("SwitchToPersonas"), object: nil)
         } else {
             // Selector is closed, open with personas
             selectorMode = .personas
@@ -452,6 +452,8 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     func hideSearch() {
         searchService.hideSearch()
+        // Refocus the text input when search is dismissed
+        NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
     }
 
     // MARK: - NSWindowDelegate

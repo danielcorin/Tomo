@@ -10,7 +10,7 @@ struct ModelSelector: View {
     @State private var isSettingsButtonHovered = false
     @State private var isAnimatingTabSwitch = false
     @State private var animationDirection: AnimationDirection = .none
-    @State private var isDismissing = false
+
     @State private var isSearchFocused = false
     @Binding var selectorMode: SelectorMode
     @FocusState private var internalFocusState: Bool
@@ -167,17 +167,11 @@ struct ModelSelector: View {
         .shadow(color: .black.opacity(DesignSystem.Opacity.light), radius: 20, x: 0, y: 10)
         .frame(maxWidth: 400, maxHeight: 350)
         .frame(minWidth: 280)
-        .scaleEffect(isDismissing ? 0.95 : 1.0)
-        .opacity(isDismissing ? 0.0 : 1.0)
-        .animation(.easeInOut(duration: DesignSystem.Duration.hover.value), value: isDismissing)
+
         .onAppear {
             isSearchFocused = true
             internalFocusState = true
             updateSelectedIndex()
-            setupNotifications()
-        }
-        .onDisappear {
-            cleanupNotifications()
         }
         .onKeyPress(.upArrow) {
             moveSelection(-1)
@@ -192,8 +186,6 @@ struct ModelSelector: View {
             return .handled
         }
         .onKeyPress(.escape) {
-            // For escape key, dismiss immediately without delay
-            isDismissing = true
             onDismiss()
             focusTextInput()
             return .handled
@@ -230,26 +222,19 @@ struct ModelSelector: View {
                 updateSelectedIndex()
             }
         }
-    }
-
-    // MARK: - Helper Methods
-
-    private func setupNotifications() {
-        NotificationCenter.default.addObserver(
-            forName: NSNotification.Name("DismissModelSelector"),
-            object: nil,
-            queue: .main
-        ) { _ in
-            // For notification-based dismissal (e.g., clicking outside), dismiss immediately
-            isDismissing = true
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("DismissModelSelector"))) { _ in
             onDismiss()
             focusTextInput()
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SwitchToModels"))) { _ in
+            switchToModels()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SwitchToPersonas"))) { _ in
+            switchToPersonas()
+        }
     }
 
-    private func cleanupNotifications() {
-        NotificationCenter.default.removeObserver(self, name: NSNotification.Name("DismissModelSelector"), object: nil)
-    }
+    // MARK: - Helper Methods
 
     private func handleModeChange(from oldMode: SelectorMode, to newMode: SelectorMode) {
         if newMode == .personas {
@@ -260,37 +245,24 @@ struct ModelSelector: View {
     }
 
     private func handleModelSelection(provider: Provider, model: String) {
-        isDismissing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
-            onModelSelected(provider, model)
-            focusTextInputDelayed()
-        }
+        onModelSelected(provider, model)
+        focusTextInput()
     }
 
     private func handlePersonaSelection(persona: Persona?) {
-        isDismissing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
-            onPersonaSelected(persona)
-            focusTextInputDelayed()
-        }
+        onPersonaSelected(persona)
+        focusTextInput()
     }
 
     private func focusTextInput() {
         NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
     }
 
-    private func focusTextInputDelayed() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.value) {
-            NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
-        }
-    }
+
 
     private func dismissWithAnimation() {
-        isDismissing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
-            onDismiss()
-            focusTextInputDelayed()
-        }
+        onDismiss()
+        focusTextInput()
     }
 
     private func switchToPersonas() {
