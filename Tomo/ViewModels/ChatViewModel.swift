@@ -509,25 +509,16 @@ class ChatViewModel: ObservableObject {
     }
 }
 
-// MARK: - NSImage Extensions
+// MARK: - NSImage Extensions for OpenAI API
 extension NSImage {
     func base64EncodedString() -> String? {
-        // Create a representation of appropriate size
-        let imageSize = self.size
-        guard let cgImage = self.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-
-        let imageRep = NSBitmapImageRep(cgImage: cgImage)
-        imageRep.size = imageSize
-
-        // Convert to JPEG with compression for faster transfer
-        guard let jpegData = imageRep.representation(using: .jpeg, properties: [.compressionFactor: 0.7]) else { return nil }
-
-        return jpegData.base64EncodedString()
+        // Use the shared compression extension with default 0.7 compression factor
+        return base64EncodedString(compressionFactor: 0.7)
     }
 
     func determineMimeType() -> String {
-        // Now using JPEG for all images
-        return "image/jpeg"
+        // Use the shared MIME type method
+        return jpegMimeType()
     }
 }
 

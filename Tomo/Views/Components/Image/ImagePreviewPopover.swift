@@ -29,6 +29,41 @@ struct ImagePreviewPopover: View {
         return formatter.string(from: timestamp)
     }
 
+    var originalSize: String {
+        guard let tiffData = image.tiffRepresentation else { return "Unknown" }
+        return ByteCountFormatter.string(fromByteCount: Int64(tiffData.count), countStyle: .file)
+    }
+
+    var compressedSize: String {
+        let sizeInBytes = image.compressedJpegSize(compressionFactor: 0.7)
+        return ByteCountFormatter.string(fromByteCount: Int64(sizeInBytes), countStyle: .file)
+    }
+
+    var compressionRatio: String {
+        guard let tiffData = image.tiffRepresentation else { return "N/A" }
+        let originalBytes = tiffData.count
+        let compressedBytes = image.compressedJpegSize(compressionFactor: 0.7)
+
+        if originalBytes > 0 {
+            let ratio = (1.0 - Double(compressedBytes) / Double(originalBytes)) * 100
+            return String(format: "%.1f%%", ratio)
+        }
+        return "N/A"
+    }
+
+    var imageDimensions: String {
+        let size = image.size
+        return "\(Int(size.width)) × \(Int(size.height))"
+    }
+
+    var compressedImage: NSImage {
+        guard let jpegData = image.jpegData(compressionFactor: 0.7),
+              let compressedNSImage = NSImage(data: jpegData) else {
+            return image // Fallback to original if compression fails
+        }
+        return compressedNSImage
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
             // Header with app metadata
@@ -66,6 +101,28 @@ struct ImagePreviewPopover: View {
                             }
                         }
                     }
+
+                    Spacer()
+                }
+
+                Divider()
+            }
+
+            // Image details section
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
+                HStack {
+                    Text("Dimensions: \(imageDimensions)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    Spacer()
+                }
+
+                HStack {
+                    Text("File size: \(compressedSize)")
+                        .font(.caption)
+                        .foregroundColor(.primary)
+                        .fontWeight(.medium)
 
                     Spacer()
                 }

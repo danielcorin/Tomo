@@ -105,6 +105,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         // Set up window notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowDidMiniaturize(_:)), name: NSWindow.didMiniaturizeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleWindowSettingsChanged(_:)), name: NSNotification.Name("WindowSettingsChanged"), object: nil)
 
         // Track when application becomes active/inactive to help sync window visibility state
@@ -256,6 +257,15 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     @objc public func windowWillClose(_ notification: Notification) {}
+
+    @objc public func windowDidMiniaturize(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window.title == "Tomo" {
+            // Clear the selector when the window is minimized
+            if isModelSelectorVisible {
+                hideModelSelector()
+            }
+        }
+    }
 
     @objc private func handleWindowSettingsChanged(_ notification: Notification) {
         for window in NSApp.windows where window.title == "Tomo" {

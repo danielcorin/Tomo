@@ -20,15 +20,7 @@ struct DraggableImageModifier: ViewModifier {
                     }
                 }
 
-                // Add TIFF as fallback for maximum compatibility
-                if let tiffData = image.tiffRepresentation {
-                    provider.registerDataRepresentation(forTypeIdentifier: UTType.tiff.identifier, visibility: .all) { completion in
-                        completion(tiffData, nil)
-                        return nil
-                    }
-                }
-
-                // Add JPEG as additional fallback
+                // Add JPEG as fallback
                 if let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
                     let bitmapRep = NSBitmapImageRep(cgImage: cgImage)
                     if let jpegData = bitmapRep.representation(using: .jpeg, properties: [:]) {
@@ -36,6 +28,14 @@ struct DraggableImageModifier: ViewModifier {
                             completion(jpegData, nil)
                             return nil
                         }
+                    }
+                }
+
+                // Add TIFF as additional fallback
+                if let tiffData = image.tiffRepresentation {
+                    provider.registerDataRepresentation(forTypeIdentifier: UTType.tiff.identifier, visibility: .all) { completion in
+                        completion(tiffData, nil)
+                        return nil
                     }
                 }
 
