@@ -329,15 +329,15 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
                 // App is active
                 let tomoWindow = self.getTomoWindow()
 
-                // If Tomo window exists and is visible on screen
+                                // If Tomo window exists and is visible on screen
                 if let currentTomoWindow = tomoWindow, currentTomoWindow.isVisible {
-                    // Clear the selector if it's open before hiding the app
+                    // App is active and its main window is visible, so hide the app
+                    NSApp.hide(nil)
+
+                    // Clear the selector if it's open after hiding the app
                     if self.isModelSelectorVisible {
                         self.hideModelSelector()
                     }
-
-                    // App is active and its main window is visible, so hide the app
-                    NSApp.hide(nil)
                 } else {
                     // App is active, but Tomo window is not visible (minimized, hidden, or doesn't exist yet)
                     // So, show and focus it (or just activate app if no Tomo window).
@@ -465,13 +465,14 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if sender.title == "Tomo" {
-            // Clear the selector if it's open
+            // Instead of closing, hide the entire app to maintain window state
+            NSApp.hide(nil)
+
+            // Clear the selector if it's open after hiding the app
             if isModelSelectorVisible {
                 hideModelSelector()
             }
 
-            // Instead of closing, hide the entire app to maintain window state
-            NSApp.hide(nil)
             return false // Prevent actual closing
         }
         return true // Allow other windows to close normally
