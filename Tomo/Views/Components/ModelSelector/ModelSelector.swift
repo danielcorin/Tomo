@@ -192,7 +192,10 @@ struct ModelSelector: View {
             return .handled
         }
         .onKeyPress(.escape) {
-            dismissWithAnimation()
+            // For escape key, dismiss immediately without delay
+            isDismissing = true
+            onDismiss()
+            focusTextInput()
             return .handled
         }
         .onKeyPress(keys: ["p"], action: { press in
@@ -232,7 +235,10 @@ struct ModelSelector: View {
             object: nil,
             queue: .main
         ) { _ in
-            dismissWithAnimation()
+            // For notification-based dismissal (e.g., clicking outside), dismiss immediately
+            isDismissing = true
+            onDismiss()
+            focusTextInput()
         }
     }
 
@@ -252,7 +258,7 @@ struct ModelSelector: View {
         isDismissing = true
         DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
             onModelSelected(provider, model)
-            focusTextInput()
+            focusTextInputDelayed()
         }
     }
 
@@ -260,11 +266,15 @@ struct ModelSelector: View {
         isDismissing = true
         DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
             onPersonaSelected(persona)
-            focusTextInput()
+            focusTextInputDelayed()
         }
     }
 
     private func focusTextInput() {
+        NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+    }
+
+    private func focusTextInputDelayed() {
         DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.value) {
             NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
         }
@@ -274,7 +284,7 @@ struct ModelSelector: View {
         isDismissing = true
         DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
             onDismiss()
-            focusTextInput()
+            focusTextInputDelayed()
         }
     }
 

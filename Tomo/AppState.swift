@@ -90,6 +90,8 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     @Published var desiredSettingsTab: String = UserDefaults.standard.string(forKey: AppConfig.lastSelectedSettingsTabKey) ?? "Providers"
     @Published var isModelSelectorVisible = false
     @Published var selectorMode: SelectorMode = .models
+    private var lastSelectorActionTime: Date = Date.distantPast
+    private var lastSelectorAction: String = ""
 
     private var mainWindow: NSWindow?
     private let windowPositioningService = WindowPositioningService()
@@ -381,9 +383,22 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func toggleModelSelector() {
-        if isModelSelectorVisible && selectorMode == .models {
-            // Model selector is open, do nothing (don't hide)
+        // Prevent rapid identical actions, but allow mode switches
+        let now = Date()
+        let timeSinceLastAction = now.timeIntervalSince(lastSelectorActionTime)
+        let currentAction = "toggleModel"
+
+        // Only debounce if it's the same action repeated rapidly
+        if timeSinceLastAction < 0.25 && lastSelectorAction == currentAction {
             return
+        }
+
+        lastSelectorActionTime = now
+        lastSelectorAction = currentAction
+
+        if isModelSelectorVisible && selectorMode == .models {
+            // Model selector is open, hide it
+            hideModelSelector()
         } else if isModelSelectorVisible && selectorMode == .personas {
             // Persona selector is open, switch to models
             selectorMode = .models
@@ -395,9 +410,22 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func showPersonaSelector() {
-        if isModelSelectorVisible && selectorMode == .personas {
-            // Persona selector is open, do nothing (don't hide)
+        // Prevent rapid identical actions, but allow mode switches
+        let now = Date()
+        let timeSinceLastAction = now.timeIntervalSince(lastSelectorActionTime)
+        let currentAction = "showPersona"
+
+        // Only debounce if it's the same action repeated rapidly
+        if timeSinceLastAction < 0.25 && lastSelectorAction == currentAction {
             return
+        }
+
+        lastSelectorActionTime = now
+        lastSelectorAction = currentAction
+
+        if isModelSelectorVisible && selectorMode == .personas {
+            // Persona selector is open, hide it
+            hideModelSelector()
         } else if isModelSelectorVisible && selectorMode == .models {
             // Model selector is open, switch to personas
             selectorMode = .personas
@@ -410,6 +438,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     func hideModelSelector() {
         isModelSelectorVisible = false
+        lastSelectorAction = "" // Reset action tracking when hiding
     }
 
     // MARK: - Text Search
