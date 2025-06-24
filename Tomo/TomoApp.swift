@@ -121,6 +121,11 @@ struct TomoApp: App {
                     deleteLastMessagePair()
                 }
                 .keyboardShortcut("d", modifiers: .command)
+
+                Button("Clear Persona") {
+                    clearPersona()
+                }
+                .keyboardShortcut("x", modifiers: .command)
             }
 
             // Add a keyboard shortcut to focus on the text editor
@@ -182,6 +187,17 @@ struct TomoApp: App {
         DispatchQueue.main.async {
             let chatViewModel = appState.chatAppState.chatViewModel
             chatViewModel.deleteLastMessagePair()
+        }
+    }
+
+        private func clearPersona() {
+        DispatchQueue.main.async {
+            let personaManager = PersonaManager.shared
+
+            // Clear persona if a persona is set
+            if personaManager.selectedPersona != nil {
+                personaManager.clearSelection()
+            }
         }
     }
 }

@@ -225,6 +225,11 @@ struct ModelSelector: View {
         .onChange(of: internalFocusState) { _, newValue in
             isSearchFocused = newValue
         }
+        .onChange(of: personaManager.selectedPersona) { _, _ in
+            if selectorMode == .personas {
+                updateSelectedIndex()
+            }
+        }
     }
 
     // MARK: - Helper Methods

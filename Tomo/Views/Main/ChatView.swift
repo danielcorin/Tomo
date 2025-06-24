@@ -183,6 +183,16 @@ struct ChatView: View {
             }
             return .ignored
         }
+        .onKeyPress(keys: ["x"], action: { press in
+            if press.modifiers == .command {
+                // Clear persona if a persona is set
+                if personaManager.selectedPersona != nil {
+                    personaManager.clearSelection()
+                    return .handled
+                }
+            }
+            return .ignored
+        })
         .onAppear {
             // Listen for traffic light setting changes
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
