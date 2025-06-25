@@ -6,33 +6,57 @@ struct SelectorPersonasList: View {
     @Binding var selectedIndex: Int
     let onPersonaSelected: (Persona?) -> Void
     @EnvironmentObject private var personaManager: PersonaManager
+    @EnvironmentObject private var appState: AppState
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: DesignSystem.Spacing.small.value) {
-                    if shouldShowNoneOption {
+                    // Show "Create personas in Settings" option when no personas exist
+                    if personaManager.personas.isEmpty && filteredPersonas.isEmpty {
                         SelectorPersonaRow(
                             persona: nil,
-                            isSelected: selectedIndex == 0
+                            isSelected: selectedIndex == 0,
+                            isCreateOption: true
                         )
-                        .id("persona-none")
+                        .id("persona-create")
                         .onTapGesture {
                             selectedIndex = 0
-                            onPersonaSelected(nil)
+                            // Defer settings opening to avoid state update conflicts
+                            DispatchQueue.main.async {
+                                // Open settings to personas tab
+                                appState.openSettingsTab("Personas")
+                                openSettings()
+                                // Dismiss the selector
+                                NotificationCenter.default.post(name: NSNotification.Name("DismissModelSelector"), object: nil)
+                            }
                         }
-                    }
+                    } else {
+                        // Show regular options when personas exist
+                        if shouldShowNoneOption {
+                            SelectorPersonaRow(
+                                persona: nil,
+                                isSelected: selectedIndex == 0
+                            )
+                            .id("persona-none")
+                            .onTapGesture {
+                                selectedIndex = 0
+                                onPersonaSelected(nil)
+                            }
+                        }
 
-                    ForEach(Array(filteredPersonas.enumerated()), id: \.offset) { index, persona in
-                        let adjustedIndex = shouldShowNoneOption ? index + 1 : index
-                        SelectorPersonaRow(
-                            persona: persona,
-                            isSelected: adjustedIndex == selectedIndex
-                        )
-                        .id("persona-\(adjustedIndex)")
-                        .onTapGesture {
-                            selectedIndex = adjustedIndex
-                            onPersonaSelected(persona)
+                        ForEach(Array(filteredPersonas.enumerated()), id: \.offset) { index, persona in
+                            let adjustedIndex = shouldShowNoneOption ? index + 1 : index
+                            SelectorPersonaRow(
+                                persona: persona,
+                                isSelected: adjustedIndex == selectedIndex
+                            )
+                            .id("persona-\(adjustedIndex)")
+                            .onTapGesture {
+                                selectedIndex = adjustedIndex
+                                onPersonaSelected(persona)
+                            }
                         }
                     }
                 }
@@ -70,35 +94,48 @@ struct SelectorPersonasList: View {
 struct SelectorPersonaRow: View {
     let persona: Persona?
     let isSelected: Bool
+    let isCreateOption: Bool
     @State private var isHovered = false
     @EnvironmentObject private var personaManager: PersonaManager
+
+    init(persona: Persona?, isSelected: Bool, isCreateOption: Bool = false) {
+        self.persona = persona
+        self.isSelected = isSelected
+        self.isCreateOption = isCreateOption
+    }
 
     var body: some View {
         HStack {
             HStack(spacing: DesignSystem.Spacing.small.value) {
-                if persona == nil {
+                if isCreateOption {
+                    Image(systemName: "plus.circle")
+                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                        .font(.system(size: DesignSystem.Size.iconMedium))
+                } else if persona == nil {
                     Image(systemName: "person.slash")
                         .foregroundColor(DesignSystem.Colors.textSecondary)
                         .font(.system(size: DesignSystem.Size.iconMedium))
                 }
 
-                Text(persona?.name ?? "None")
+                Text(displayText)
                     .font(DesignSystem.Typography.body.value)
-                    .foregroundColor(DesignSystem.Colors.textPrimary)
+                    .foregroundColor(textColor)
             }
 
             Spacer()
 
-            if let persona = persona,
-               let selectedPersona = personaManager.selectedPersona,
-               persona.id == selectedPersona.id {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.accentColor)
-                    .font(.system(size: DesignSystem.Size.iconMedium))
-            } else if persona == nil && personaManager.selectedPersona == nil {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.accentColor)
-                    .font(.system(size: DesignSystem.Size.iconMedium))
+            if !isCreateOption {
+                if let persona = persona,
+                   let selectedPersona = personaManager.selectedPersona,
+                   persona.id == selectedPersona.id {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.accentColor)
+                        .font(.system(size: DesignSystem.Size.iconMedium))
+                } else if persona == nil && personaManager.selectedPersona == nil {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.accentColor)
+                        .font(.system(size: DesignSystem.Size.iconMedium))
+                }
             }
         }
         .padding(.horizontal, DesignSystem.Spacing.medium.value)
@@ -117,6 +154,18 @@ struct SelectorPersonaRow: View {
                 isHovered = hovering
             }
         }
+    }
+
+    private var displayText: String {
+        if isCreateOption {
+            return "Create personas in Settings"
+        } else {
+            return persona?.name ?? "None"
+        }
+    }
+
+    private var textColor: Color {
+        return DesignSystem.Colors.textPrimary
     }
 
     private var backgroundFill: Color {
@@ -148,4 +197,5 @@ struct SelectorPersonaRow: View {
         onPersonaSelected: { _ in }
     )
     .environmentObject(PersonaManager.shared)
+    .environmentObject(AppState.shared)
 }

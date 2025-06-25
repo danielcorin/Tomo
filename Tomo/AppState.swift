@@ -104,6 +104,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
         // Set up window notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignMain(_:)), name: NSWindow.didResignMainNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidMiniaturize(_:)), name: NSWindow.didMiniaturizeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleWindowSettingsChanged(_:)), name: NSNotification.Name("WindowSettingsChanged"), object: nil)
@@ -253,6 +254,15 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
             // Set min size
             window.minSize = NSSize(width: DesignSystem.Size.minWindowWidth, height: DesignSystem.Size.minWindowHeight)
+        }
+    }
+
+    @objc public func windowDidResignMain(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window.title == "Tomo" {
+            // Close the selector when the Tomo window loses focus
+            if isModelSelectorVisible {
+                hideModelSelector()
+            }
         }
     }
 

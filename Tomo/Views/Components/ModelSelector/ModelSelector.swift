@@ -3,7 +3,9 @@ import SwiftUI
 struct ModelSelector: View {
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @EnvironmentObject private var personaManager: PersonaManager
+    @EnvironmentObject private var appState: AppState
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openSettings) private var openSettings
     @State private var searchText = ""
     @State private var selectedIndex = 0
     @State private var isClearButtonHovered = false
@@ -116,7 +118,7 @@ struct ModelSelector: View {
                 isClearButtonHovered: $isClearButtonHovered,
                 isSettingsButtonHovered: $isSettingsButtonHovered,
                 onSubmit: selectCurrentItem,
-                onSettingsPressed: openSettings
+                onSettingsPressed: openSettingsTab
             )
 
             Rectangle()
@@ -124,7 +126,7 @@ struct ModelSelector: View {
                 .frame(height: DesignSystem.Layout.defaultStrokeWidth)
                 .opacity(DesignSystem.Opacity.medium)
 
-            if (selectorMode == .models && filteredProviders.isEmpty) || (selectorMode == .personas && filteredPersonas.isEmpty && !shouldShowNoneOption) {
+            if (selectorMode == .models && filteredProviders.isEmpty) || (selectorMode == .personas && filteredPersonas.isEmpty && !shouldShowNoneOption && !personaManager.personas.isEmpty) {
                 SelectorEmptyState(selectorMode: selectorMode, searchText: searchText)
             } else {
                 ZStack {
@@ -306,7 +308,17 @@ struct ModelSelector: View {
     }
 
     private func moveSelection(_ direction: Int) {
-        let totalItems = selectorMode == .models ? allFilteredModels.count : (filteredPersonas.count + (shouldShowNoneOption ? 1 : 0))
+        let totalItems: Int
+        if selectorMode == .models {
+            totalItems = allFilteredModels.count
+        } else {
+            // For personas, if no personas exist, we show the create option
+            if personaManager.personas.isEmpty {
+                totalItems = 1 // Just the "Create personas in Settings" option
+            } else {
+                totalItems = filteredPersonas.count + (shouldShowNoneOption ? 1 : 0)
+            }
+        }
         guard totalItems > 0 else { return }
 
         selectedIndex = max(0, min(totalItems - 1, selectedIndex + direction))
@@ -319,28 +331,37 @@ struct ModelSelector: View {
             let (provider, model) = allModels[selectedIndex]
             handleModelSelection(provider: provider, model: model)
         } else {
-            if shouldShowNoneOption && selectedIndex == 0 {
-                handlePersonaSelection(persona: nil)
+            // Handle personas mode
+            if personaManager.personas.isEmpty {
+                // Only the "Create personas in Settings" option is available
+                if selectedIndex == 0 {
+                    openSettingsTab()
+                }
             } else {
-                let personaIndex = shouldShowNoneOption ? selectedIndex - 1 : selectedIndex
-                if personaIndex >= 0 && personaIndex < filteredPersonas.count {
-                    let persona = filteredPersonas[personaIndex]
-                    handlePersonaSelection(persona: persona)
+                // Normal persona selection logic
+                if shouldShowNoneOption && selectedIndex == 0 {
+                    handlePersonaSelection(persona: nil)
+                } else {
+                    let personaIndex = shouldShowNoneOption ? selectedIndex - 1 : selectedIndex
+                    if personaIndex >= 0 && personaIndex < filteredPersonas.count {
+                        let persona = filteredPersonas[personaIndex]
+                        handlePersonaSelection(persona: persona)
+                    }
                 }
             }
         }
     }
 
-    private func openSettings() {
-        dismissWithAnimation()
-        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.standard.value) {
-            let settingsTab = selectorMode == .models ? "Providers" : "Personas"
-            NotificationCenter.default.post(
-                name: NSNotification.Name("OpenSettings"),
-                object: nil,
-                userInfo: ["tab": settingsTab]
-            )
+        private func openSettingsTab() {
+        let settingsTab = selectorMode == .models ? "Providers" : "Personas"
+
+        // Defer settings opening to avoid state update conflicts
+        DispatchQueue.main.async {
+            appState.openSettingsTab(settingsTab)
+            openSettings()
         }
+
+        dismissWithAnimation()
     }
 }
 
@@ -353,4 +374,5 @@ struct ModelSelector: View {
     )
     .environmentObject(ProviderConfigurationManager.shared)
     .environmentObject(PersonaManager.shared)
+    .environmentObject(AppState.shared)
 }
