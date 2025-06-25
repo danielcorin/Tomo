@@ -48,13 +48,6 @@ class PersonaManager: ObservableObject {
             if let data = UserDefaults.standard.data(forKey: personasKey),
                let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
                 self.personas = decodedPersonas
-            } else {
-                let defaultPersona = Persona(
-                    name: "Default",
-                    prompt: ""
-                )
-                self.personas = [defaultPersona]
-                savePersonas()
             }
         }
 

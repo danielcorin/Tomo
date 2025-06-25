@@ -44,15 +44,9 @@ struct SystemPromptSettingsView: View {
                         editingPersona = Persona(name: "", prompt: "")
                     }) {
                         HStack {
-                            if personaManager.personas.isEmpty {
-                                Text("No personas - create one to set a system prompt")
-                                    .foregroundColor(DesignSystem.Colors.textSecondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            } else {
-                                Text("Add persona")
-                                    .foregroundColor(DesignSystem.Colors.textSecondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
+                            Text("Add persona")
+                                .foregroundColor(DesignSystem.Colors.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
 
                             SystemImage("plus.circle.fill", size: DesignSystem.Size.iconMedium, color: .accentColor)
                         }
@@ -126,7 +120,9 @@ struct SystemPromptSettingsView: View {
                                 .font(.body)
                                 .foregroundColor(.secondary)
 
-                            Text("Choose a persona below to customize how the model responds")
+                            Text(personaManager.personas.isEmpty ?
+                                "Create a persona above to customize how the model responds" :
+                                "Choose a persona below to customize how the model responds")
                                 .font(.caption)
                                 .foregroundColor(DesignSystem.Colors.textSecondary)
                         }
