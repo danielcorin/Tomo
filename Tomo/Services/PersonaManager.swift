@@ -18,22 +18,39 @@ class PersonaManager: ObservableObject {
     // MARK: - Persistence
 
     private func loadPersonas() {
-        if let data = UserDefaults.standard.data(forKey: personasKey),
-           let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
-            self.personas = decodedPersonas
-        } else {
-            // Check for existing system prompt to migrate
-            let existingSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
-            let defaultPersona = Persona(
-                name: "Default",
+        // Always check for legacy system prompt first and migrate it
+        if let existingSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey),
+           !existingSystemPrompt.isEmpty {
+            // Load existing personas if any
+            if let data = UserDefaults.standard.data(forKey: personasKey),
+               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
+                self.personas = decodedPersonas
+            } else {
+                self.personas = []
+            }
+
+            // Create migrated persona
+            let migratedPersona = Persona(
+                name: "(Migrated) Default",
                 prompt: existingSystemPrompt
             )
-            self.personas = [defaultPersona]
+            self.personas.append(migratedPersona)
             savePersonas()
 
             // Clear the old system prompt key after migration
-            if !existingSystemPrompt.isEmpty {
-                UserDefaults.standard.removeObject(forKey: AppConfig.systemPromptKey)
+            UserDefaults.standard.removeObject(forKey: AppConfig.systemPromptKey)
+        } else {
+            // No legacy prompt to migrate, load existing personas or create default
+            if let data = UserDefaults.standard.data(forKey: personasKey),
+               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
+                self.personas = decodedPersonas
+            } else {
+                let defaultPersona = Persona(
+                    name: "Default",
+                    prompt: ""
+                )
+                self.personas = [defaultPersona]
+                savePersonas()
             }
         }
 
