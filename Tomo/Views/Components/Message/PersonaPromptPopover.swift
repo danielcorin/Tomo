@@ -6,9 +6,9 @@ struct PersonaPromptPopover: View {
     @EnvironmentObject private var appState: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.value) {
             if let persona = persona {
-                                HStack {
+                HStack {
                     Image(systemName: "person.crop.circle.fill")
                         .font(.system(size: 16, weight: .medium))
                         .foregroundColor(DesignSystem.Colors.textSecondary)
@@ -40,7 +40,7 @@ struct PersonaPromptPopover: View {
 
                 Divider()
 
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.value) {
                     Text("System Prompt")
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.Colors.textSecondary)
@@ -58,7 +58,7 @@ struct PersonaPromptPopover: View {
                 }
             }
         }
-        .padding(DesignSystem.Spacing.base.rawValue)
+        .padding(DesignSystem.Spacing.base.value)
         .frame(width: 300)
     }
 }

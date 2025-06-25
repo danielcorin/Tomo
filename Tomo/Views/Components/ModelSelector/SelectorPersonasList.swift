@@ -58,25 +58,12 @@ struct SelectorPersonasList: View {
     }
 
     private func scrollToCurrentSelection(proxy: ScrollViewProxy) {
-        let currentIndex = findCurrentlySelectedPersonaIndex()
+        let currentIndex = personaManager.findSelectedPersonaIndex(in: filteredPersonas, shouldShowNoneOption: shouldShowNoneOption)
         if currentIndex >= 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
                 proxy.scrollTo("persona-\(currentIndex)", anchor: UnitPoint.center)
             }
         }
-    }
-
-    private func findCurrentlySelectedPersonaIndex() -> Int {
-        guard let selectedPersona = personaManager.selectedPersona else {
-            return shouldShowNoneOption ? 0 : -1
-        }
-
-        for (index, persona) in filteredPersonas.enumerated() {
-            if persona.id == selectedPersona.id {
-                return shouldShowNoneOption ? index + 1 : index
-            }
-        }
-        return shouldShowNoneOption ? 0 : -1
     }
 }
 

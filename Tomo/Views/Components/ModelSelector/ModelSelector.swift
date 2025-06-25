@@ -258,8 +258,6 @@ struct ModelSelector: View {
         NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
     }
 
-
-
     private func dismissWithAnimation() {
         onDismiss()
         focusTextInput()
@@ -285,7 +283,7 @@ struct ModelSelector: View {
         if selectorMode == .models {
             selectedIndex = findCurrentlySelectedModelIndex()
         } else {
-            selectedIndex = findCurrentlySelectedPersonaIndex()
+            selectedIndex = personaManager.findSelectedPersonaIndex(in: filteredPersonas, shouldShowNoneOption: shouldShowNoneOption)
         }
     }
 
@@ -305,33 +303,6 @@ struct ModelSelector: View {
             }
         }
         return 0
-    }
-
-    private func findCurrentlySelectedPersonaIndex() -> Int {
-        guard selectorMode == .personas else { return 0 }
-
-        // If we're filtering (searchText not empty), auto-select first result
-        if !searchText.isEmpty {
-            // If "none" option is shown and matches search, select it
-            if shouldShowNoneOption {
-                return 0
-            }
-            // Otherwise select first persona if any exist
-            return filteredPersonas.isEmpty ? -1 : (shouldShowNoneOption ? 1 : 0)
-        }
-
-        // If not searching, try to find currently selected persona
-        guard let selectedPersona = personaManager.selectedPersona else {
-            return shouldShowNoneOption ? 0 : -1
-        }
-
-        let personas = filteredPersonas
-        for (index, persona) in personas.enumerated() {
-            if persona.id == selectedPersona.id {
-                return shouldShowNoneOption ? index + 1 : index
-            }
-        }
-        return shouldShowNoneOption ? 0 : -1
     }
 
     private func moveSelection(_ direction: Int) {

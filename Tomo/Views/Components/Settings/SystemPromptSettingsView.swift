@@ -12,7 +12,7 @@ struct SystemPromptSettingsView: View {
     @State private var isClearButtonHovered = false
 
     var body: some View {
-        VStack(spacing: DesignSystem.Spacing.large.rawValue) {
+        VStack(spacing: DesignSystem.Spacing.large.value) {
             personaSelectionSection
             personaListSection
             helpText
@@ -38,8 +38,8 @@ struct SystemPromptSettingsView: View {
 
             private var personaSelectionSection: some View {
         FormField(label: "Personas", systemImage: "person.crop.circle.fill") {
-                        VStack(spacing: DesignSystem.Spacing.medium.rawValue) {
-                HStack(spacing: DesignSystem.Spacing.small.rawValue) {
+                        VStack(spacing: DesignSystem.Spacing.medium.value) {
+                HStack(spacing: DesignSystem.Spacing.small.value) {
                     Button(action: {
                         editingPersona = Persona(name: "", prompt: "")
                     }) {
@@ -50,15 +50,15 @@ struct SystemPromptSettingsView: View {
 
                             SystemImage("plus.circle.fill", size: DesignSystem.Size.iconMedium, color: .accentColor)
                         }
-                        .padding(DesignSystem.Spacing.base.rawValue)
+                        .padding(DesignSystem.Spacing.base.value)
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help("Create new persona")
-                    .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+                    .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
                     .overlay(
-                        RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                        RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
                             .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                     )
                     .withHoverEffectAndCursor($isAddButtonHovered)
@@ -75,15 +75,15 @@ struct SystemPromptSettingsView: View {
 
                                 SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconMedium, color: .secondary)
                             }
-                            .padding(DesignSystem.Spacing.base.rawValue)
+                            .padding(DesignSystem.Spacing.base.value)
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .help("Clear persona selection - no system prompt will be used")
-                        .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+                        .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
                         .overlay(
-                            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
                                 .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                         )
                         .withHoverEffectAndCursor($isClearButtonHovered)
@@ -96,7 +96,7 @@ struct SystemPromptSettingsView: View {
                         .frame(height: 150)
                 } else {
                     // No persona selected placeholder
-                    VStack(spacing: DesignSystem.Spacing.medium.rawValue) {
+                    VStack(spacing: DesignSystem.Spacing.medium.value) {
                         HStack {
                             Text("No Persona Selected")
                                 .font(.headline)
@@ -107,7 +107,7 @@ struct SystemPromptSettingsView: View {
                             Text("Inactive")
                                 .font(.caption)
                                 .fontWeight(.medium)
-                                .padding(.horizontal, DesignSystem.Spacing.xs.rawValue)
+                                .padding(.horizontal, DesignSystem.Spacing.xs.value)
                                 .padding(.vertical, 4)
                                 .frame(height: 20) // Fixed height to match active badge
                                 .background(.gray.opacity(0.6))
@@ -115,7 +115,7 @@ struct SystemPromptSettingsView: View {
                                 .clipShape(Capsule())
                         }
 
-                        VStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                        VStack(spacing: DesignSystem.Spacing.xs.value) {
                             Text("Using default model behavior")
                                 .font(.body)
                                 .foregroundColor(.secondary)
@@ -128,12 +128,12 @@ struct SystemPromptSettingsView: View {
                         }
                         .frame(maxHeight: .infinity, alignment: .center)
                     }
-                    .padding(DesignSystem.Spacing.medium.rawValue)
+                    .padding(DesignSystem.Spacing.medium.value)
                     .frame(height: 150)
                     .background(.quaternary.opacity(0.3))
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue))
+                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
                     .overlay(
-                        RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                        RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                             .stroke(.quaternary, lineWidth: 1)
                     )
                 }
@@ -143,7 +143,7 @@ struct SystemPromptSettingsView: View {
 
         private var personaListSection: some View {
         ScrollView {
-            LazyVStack(spacing: DesignSystem.Spacing.small.rawValue) {
+            LazyVStack(spacing: DesignSystem.Spacing.small.value) {
                 if !personaManager.personas.isEmpty {
                     ForEach(personaManager.personas) { persona in
                         PersonaRowView(
@@ -163,16 +163,16 @@ struct SystemPromptSettingsView: View {
                     Text("No personas created yet")
                         .foregroundColor(DesignSystem.Colors.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, DesignSystem.Spacing.large.rawValue)
+                        .padding(.vertical, DesignSystem.Spacing.large.value)
                 }
             }
-            .padding(DesignSystem.Spacing.small.rawValue)
+            .padding(DesignSystem.Spacing.small.value)
         }
         .frame(maxHeight: 300)
         .background(.quaternary.opacity(0.3))
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue))
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
         .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                 .stroke(.quaternary, lineWidth: 1)
         )
     }
@@ -182,7 +182,7 @@ struct SystemPromptSettingsView: View {
             .font(DesignSystem.Typography.caption)
             .foregroundStyle(DesignSystem.Colors.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
+            .padding(.horizontal, DesignSystem.Spacing.base.value)
     }
 }
 
@@ -191,8 +191,8 @@ struct SelectedPersonaCard: View {
     @EnvironmentObject private var personaManager: PersonaManager
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
-                        // Fixed header with name and active badge
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.value) {
+            // Fixed header with name and active badge
             HStack {
                 Text(persona.name)
                     .font(.headline)
@@ -200,8 +200,8 @@ struct SelectedPersonaCard: View {
 
                 Spacer()
 
-                                // Active badge with integrated clear button
-                HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+                // Active badge with integrated clear button
+                HStack(spacing: DesignSystem.Spacing.xs.value) {
                     Text("Active")
                         .font(.caption)
                         .fontWeight(.medium)
@@ -216,7 +216,7 @@ struct SelectedPersonaCard: View {
                     .help("Clear this persona")
                     .contentShape(Circle())
                 }
-                .padding(.horizontal, DesignSystem.Spacing.xs.rawValue)
+                .padding(.horizontal, DesignSystem.Spacing.xs.value)
                 .padding(.vertical, 4)
                 .frame(height: 20) // Fixed height to match inactive badge
                 .background(.green.opacity(0.6))
@@ -226,7 +226,7 @@ struct SelectedPersonaCard: View {
 
             // Scrollable system prompt area
             if !persona.prompt.isEmpty {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs.rawValue) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs.value) {
                     Text("System Prompt:")
                         .font(.caption)
                         .fontWeight(.medium)
@@ -249,11 +249,11 @@ struct SelectedPersonaCard: View {
                     .frame(maxHeight: .infinity, alignment: .top)
             }
         }
-        .padding(DesignSystem.Spacing.medium.rawValue)
+        .padding(DesignSystem.Spacing.medium.value)
         .background(.quaternary.opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue))
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
         .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                 .stroke(.quaternary, lineWidth: 1)
         )
     }
@@ -284,8 +284,8 @@ struct PersonaRowView: View {
     }
 
     var body: some View {
-        HStack(spacing: DesignSystem.Spacing.medium.rawValue) {
-                        HStack(spacing: DesignSystem.Spacing.small.rawValue) {
+        HStack(spacing: DesignSystem.Spacing.medium.value) {
+            HStack(spacing: DesignSystem.Spacing.small.value) {
                 // Selection indicator
                 SystemImage(
                     isSelected ? "checkmark.circle.fill" : "circle",
@@ -301,7 +301,7 @@ struct PersonaRowView: View {
 
             Spacer()
 
-                        Menu {
+            Menu {
                 if !isSelected {
                     Button("Select") {
                         onSelect()
@@ -325,13 +325,13 @@ struct PersonaRowView: View {
             .buttonStyle(.plain)
             .withHoverEffectAndCursor($isMenuButtonHovered)
         }
-        .padding(DesignSystem.Spacing.medium.rawValue)
+        .padding(DesignSystem.Spacing.medium.value)
         .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                 .fill(backgroundFill)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                 .stroke(borderColor, lineWidth: 1)
         )
         .contentShape(Rectangle())

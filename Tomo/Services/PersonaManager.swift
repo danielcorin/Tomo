@@ -8,9 +8,6 @@ class PersonaManager: ObservableObject {
     @Published var personas: [Persona] = []
     @Published var selectedPersona: Persona?
 
-    private let personasKey = "tomo.personas"
-    private let selectedPersonaKey = "tomo.selectedPersona"
-
     private init() {
         loadPersonas()
     }
@@ -22,7 +19,7 @@ class PersonaManager: ObservableObject {
         if let existingSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey),
            !existingSystemPrompt.isEmpty {
             // Load existing personas if any
-            if let data = UserDefaults.standard.data(forKey: personasKey),
+            if let data = UserDefaults.standard.data(forKey: AppConfig.personasKey),
                let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
                 self.personas = decodedPersonas
             } else {
@@ -45,14 +42,14 @@ class PersonaManager: ObservableObject {
             UserDefaults.standard.removeObject(forKey: AppConfig.systemPromptKey)
         } else {
             // No legacy prompt to migrate, load existing personas or create default
-            if let data = UserDefaults.standard.data(forKey: personasKey),
+            if let data = UserDefaults.standard.data(forKey: AppConfig.personasKey),
                let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
                 self.personas = decodedPersonas
             }
         }
 
         // Load selected persona
-        if let selectedPersonaIdString = UserDefaults.standard.string(forKey: selectedPersonaKey),
+        if let selectedPersonaIdString = UserDefaults.standard.string(forKey: AppConfig.selectedPersonaKey),
            let selectedPersonaId = UUID(uuidString: selectedPersonaIdString),
            let persona = personas.first(where: { $0.id == selectedPersonaId }) {
             self.selectedPersona = persona
@@ -64,15 +61,15 @@ class PersonaManager: ObservableObject {
 
     private func savePersonas() {
         if let encoded = try? JSONEncoder().encode(personas) {
-            UserDefaults.standard.set(encoded, forKey: personasKey)
+            UserDefaults.standard.set(encoded, forKey: AppConfig.personasKey)
         }
     }
 
     private func saveSelectedPersona() {
         if let selectedPersona = selectedPersona {
-            UserDefaults.standard.set(selectedPersona.id.uuidString, forKey: selectedPersonaKey)
+            UserDefaults.standard.set(selectedPersona.id.uuidString, forKey: AppConfig.selectedPersonaKey)
         } else {
-            UserDefaults.standard.removeObject(forKey: selectedPersonaKey)
+            UserDefaults.standard.removeObject(forKey: AppConfig.selectedPersonaKey)
         }
     }
 
@@ -99,7 +96,7 @@ class PersonaManager: ObservableObject {
         savePersonas()
     }
 
-            func deletePersona(_ persona: Persona) {
+    func deletePersona(_ persona: Persona) {
         // If deleting the selected persona, clear selection
         if selectedPersona?.id == persona.id {
             clearSelection()
@@ -119,8 +116,6 @@ class PersonaManager: ObservableObject {
         saveSelectedPersona()
     }
 
-
-
     // MARK: - Utility Methods
 
     func suggestUniqueName(for baseName: String) -> String {
@@ -139,6 +134,24 @@ class PersonaManager: ObservableObject {
         }
 
         return suggestedName
+    }
+
+    /// Finds the index of the currently selected persona in a given list
+    /// - Parameters:
+    ///   - personas: The list of personas to search in
+    ///   - shouldShowNoneOption: Whether the "None" option is included at index 0
+    /// - Returns: The index of the selected persona, or the appropriate fallback index
+    func findSelectedPersonaIndex(in personas: [Persona], shouldShowNoneOption: Bool) -> Int {
+        guard let selectedPersona = selectedPersona else {
+            return shouldShowNoneOption ? 0 : -1
+        }
+
+        for (index, persona) in personas.enumerated() {
+            if persona.id == selectedPersona.id {
+                return shouldShowNoneOption ? index + 1 : index
+            }
+        }
+        return shouldShowNoneOption ? 0 : -1
     }
 
     var currentSystemPrompt: String {

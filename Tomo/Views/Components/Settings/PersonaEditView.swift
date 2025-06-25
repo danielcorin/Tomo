@@ -31,7 +31,7 @@ struct PersonaEditView: View {
     }
 
     var body: some View {
-        VStack(spacing: DesignSystem.Spacing.large.rawValue) {
+        VStack(spacing: DesignSystem.Spacing.large.value) {
             SheetHeaderView(
                 title: title,
                 contentPadding: contentPadding,
@@ -39,7 +39,7 @@ struct PersonaEditView: View {
             )
 
             ScrollView {
-                VStack(spacing: DesignSystem.Spacing.large.rawValue) {
+                VStack(spacing: DesignSystem.Spacing.large.value) {
                     nameSection
                     promptSection
                     actionButtons
@@ -95,7 +95,7 @@ struct PersonaEditView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: DesignSystem.Spacing.medium.rawValue) {
+        HStack(spacing: DesignSystem.Spacing.medium.value) {
             Button("Cancel") {
                 dismiss()
             }
@@ -111,7 +111,7 @@ struct PersonaEditView: View {
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.return, modifiers: [.command])
         }
-        .padding(.top, DesignSystem.Spacing.medium.rawValue)
+        .padding(.top, DesignSystem.Spacing.medium.value)
     }
 
     private func loadPersonaData() {

@@ -12,7 +12,7 @@ struct PersonaIndicator: View {
 
     var body: some View {
         if let persona = persona {
-            HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+            HStack(spacing: DesignSystem.Spacing.xs.value) {
                 Image(systemName: "person.crop.circle.fill")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(DesignSystem.Colors.textSecondary.opacity(0.7))
@@ -56,8 +56,8 @@ struct ActivePersonaIndicator: View {
     @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
 
     var body: some View {
-        HStack(spacing: DesignSystem.Spacing.small.rawValue) {
-            HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
+        HStack(spacing: DesignSystem.Spacing.small.value) {
+            HStack(spacing: DesignSystem.Spacing.xs.value) {
                 Image(systemName: "person.crop.circle.fill")
                     .font(.system(size: DesignSystem.Size.iconSmall, weight: .medium))
                     .foregroundColor(DesignSystem.Colors.textSecondary.opacity(0.8))
@@ -82,14 +82,14 @@ struct ActivePersonaIndicator: View {
             .contentShape(Circle())
             .help("Clear persona")
         }
-        .padding(.horizontal, DesignSystem.Spacing.medium.rawValue)
-        .padding(.vertical, DesignSystem.Spacing.xs.rawValue)
+        .padding(.horizontal, DesignSystem.Spacing.medium.value)
+        .padding(.vertical, DesignSystem.Spacing.xs.value)
         .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                 .fill(backgroundMaterial)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
                 .stroke(DesignSystem.Colors.textSecondary.opacity(0.15), lineWidth: 1)
         )
         .contentShape(Rectangle())
