@@ -29,15 +29,19 @@ class PersonaManager: ObservableObject {
                 self.personas = []
             }
 
-            // Create migrated persona
-            let migratedPersona = Persona(
-                name: "(Migrated) Default",
-                prompt: existingSystemPrompt
-            )
-            self.personas.append(migratedPersona)
-            savePersonas()
+            // Check for name collision before migrating
+            let migrationName = "(Migrated) Default"
+            if !self.personas.contains(where: { $0.name == migrationName }) {
+                // Create migrated persona only if no name collision
+                let migratedPersona = Persona(
+                    name: migrationName,
+                    prompt: existingSystemPrompt
+                )
+                self.personas.append(migratedPersona)
+                savePersonas()
+            }
 
-            // Clear the old system prompt key after migration
+            // Clear the old system prompt key after migration attempt
             UserDefaults.standard.removeObject(forKey: AppConfig.systemPromptKey)
         } else {
             // No legacy prompt to migrate, load existing personas or create default
