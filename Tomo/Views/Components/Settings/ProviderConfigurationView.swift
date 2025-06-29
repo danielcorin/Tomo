@@ -255,6 +255,21 @@ struct ProviderCard: View {
                 onSelect()
             }
         }
+        .contextMenu {
+            if !isSelected {
+                Button("Select Provider") {
+                    onSelect()
+                }
+            }
+
+            Button("Edit") {
+                onEdit()
+            }
+
+            Button("Delete", role: .destructive) {
+                onDelete()
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
     }
 

@@ -11,6 +11,7 @@ import AppKit
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
+    @EnvironmentObject private var personaManager: PersonaManager
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
 
     var body: some View {
@@ -27,15 +28,30 @@ struct ContentView: View {
             if appState.isModelSelectorVisible {
                 Color.black.opacity(0.3)
                     .ignoresSafeArea()
+                    .transition(.opacity)
                     .onTapGesture {
-                        appState.hideModelSelector()
+                        // Don't call appState.hideModelSelector() directly
+                        // Let the ModelSelector handle its own animated dismissal
+                        // We'll trigger this through a notification
+                        NotificationCenter.default.post(name: NSNotification.Name("DismissModelSelector"), object: nil)
                     }
 
                 ModelSelector(
+                    selectorMode: $appState.selectorMode,
                     onModelSelected: { provider, model in
                         DispatchQueue.main.async {
                             providerManager.selectProvider(provider)
                             providerManager.selectModelForProvider(provider.id, model: model)
+                            appState.hideModelSelector()
+                        }
+                    },
+                    onPersonaSelected: { persona in
+                        DispatchQueue.main.async {
+                            if let persona = persona {
+                                personaManager.selectPersona(persona)
+                            } else {
+                                personaManager.clearSelection()
+                            }
                             appState.hideModelSelector()
                         }
                     },
@@ -46,15 +62,12 @@ struct ContentView: View {
                     }
                 )
                 .padding(DesignSystem.Spacing.medium.value)
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .scale(scale: 0.95)),
-                    removal: .opacity.combined(with: .scale(scale: 0.95))
-                ))
+                .transition(.scale(scale: 0.95).combined(with: .opacity))
             }
         }
         .frame(minWidth: DesignSystem.Size.minWindowWidth, minHeight: DesignSystem.Size.minWindowHeight)
         .background(DesignSystem.Colors.clear)
-        .animation(.easeInOut(duration: 0.2), value: appState.isModelSelectorVisible)
+        .animation(.easeInOut(duration: DesignSystem.Duration.standard.value), value: appState.isModelSelectorVisible)
         .onAppear {
             // Initial check
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false

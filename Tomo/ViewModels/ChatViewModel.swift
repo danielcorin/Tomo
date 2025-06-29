@@ -139,7 +139,7 @@ class ChatViewModel: ObservableObject {
         var openAIMessages: [ChatCompletionParameters.Message] = []
 
         // Add system prompt if available
-        let systemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey) ?? ""
+        let systemPrompt = PersonaManager.shared.currentSystemPrompt
         if !systemPrompt.isEmpty {
             openAIMessages.append(ChatCompletionParameters.Message(
                 role: .system,
@@ -351,7 +351,7 @@ class ChatViewModel: ObservableObject {
     private func startStreamingResponse() async {
         guard openAIService.isConfigured else {
             isProcessing = true
-            var assistantMessage = Message(role: .assistant, content: "OpenAI API is not configured. Please add your API key in Settings.", images: [], modelName: currentModel)
+            var assistantMessage = Message(role: .assistant, content: "OpenAI API is not configured. Please add your API key in Settings.", images: [], modelName: currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
             assistantMessage.error = "API not configured"
             messages.append(assistantMessage)
             isProcessing = false
@@ -363,7 +363,7 @@ class ChatViewModel: ObservableObject {
 
         // Now add the assistant message for UI purposes
         isProcessing = true
-        let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel)
+        let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
         messages.append(assistantMessage)
         let assistantMessageIndex = messages.count - 1
 
@@ -509,25 +509,16 @@ class ChatViewModel: ObservableObject {
     }
 }
 
-// MARK: - NSImage Extensions
+// MARK: - NSImage Extensions for OpenAI API
 extension NSImage {
     func base64EncodedString() -> String? {
-        // Create a representation of appropriate size
-        let imageSize = self.size
-        guard let cgImage = self.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-
-        let imageRep = NSBitmapImageRep(cgImage: cgImage)
-        imageRep.size = imageSize
-
-        // Convert to JPEG with compression for faster transfer
-        guard let jpegData = imageRep.representation(using: .jpeg, properties: [.compressionFactor: 0.7]) else { return nil }
-
-        return jpegData.base64EncodedString()
+        // Use the shared compression extension with default 0.7 compression factor
+        return base64EncodedString(compressionFactor: 0.7)
     }
 
     func determineMimeType() -> String {
-        // Now using JPEG for all images
-        return "image/jpeg"
+        // Use the shared MIME type method
+        return jpegMimeType()
     }
 }
 

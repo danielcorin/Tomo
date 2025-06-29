@@ -89,6 +89,9 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     @Published var searchService = SearchService()
     @Published var desiredSettingsTab: String = UserDefaults.standard.string(forKey: AppConfig.lastSelectedSettingsTabKey) ?? "Providers"
     @Published var isModelSelectorVisible = false
+    @Published var selectorMode: SelectorMode = .models
+    private var lastSelectorActionTime: Date = Date.distantPast
+    private var lastSelectorAction: String = ""
 
     private var mainWindow: NSWindow?
     private let windowPositioningService = WindowPositioningService()
@@ -101,7 +104,9 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
         // Set up window notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignMain(_:)), name: NSWindow.didResignMainNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)), name: NSWindow.willCloseNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowDidMiniaturize(_:)), name: NSWindow.didMiniaturizeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleWindowSettingsChanged(_:)), name: NSNotification.Name("WindowSettingsChanged"), object: nil)
 
         // Track when application becomes active/inactive to help sync window visibility state
@@ -218,6 +223,8 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         KeyboardShortcuts.onKeyUp(for: .moveWindowBottom) { [weak self] in
             self?.moveWindowToPosition(.bottom)
         }
+
+
     }
 
     @objc public func windowDidBecomeMain(_ notification: Notification) {
@@ -250,7 +257,25 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         }
     }
 
+    @objc public func windowDidResignMain(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window.title == "Tomo" {
+            // Close the selector when the Tomo window loses focus
+            if isModelSelectorVisible {
+                hideModelSelector()
+            }
+        }
+    }
+
     @objc public func windowWillClose(_ notification: Notification) {}
+
+    @objc public func windowDidMiniaturize(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window.title == "Tomo" {
+            // Clear the selector when the window is minimized
+            if isModelSelectorVisible {
+                hideModelSelector()
+            }
+        }
+    }
 
     @objc private func handleWindowSettingsChanged(_ notification: Notification) {
         for window in NSApp.windows where window.title == "Tomo" {
@@ -324,10 +349,15 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
                 // App is active
                 let tomoWindow = self.getTomoWindow()
 
-                // If Tomo window exists and is visible on screen
+                                // If Tomo window exists and is visible on screen
                 if let currentTomoWindow = tomoWindow, currentTomoWindow.isVisible {
                     // App is active and its main window is visible, so hide the app
                     NSApp.hide(nil)
+
+                    // Clear the selector if it's open after hiding the app
+                    if self.isModelSelectorVisible {
+                        self.hideModelSelector()
+                    }
                 } else {
                     // App is active, but Tomo window is not visible (minimized, hidden, or doesn't exist yet)
                     // So, show and focus it (or just activate app if no Tomo window).
@@ -378,11 +408,62 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func toggleModelSelector() {
-        isModelSelectorVisible.toggle()
+        // Prevent rapid identical actions, but allow mode switches
+        let now = Date()
+        let timeSinceLastAction = now.timeIntervalSince(lastSelectorActionTime)
+        let currentAction = "toggleModel"
+
+        // Only debounce if it's the same action repeated rapidly
+        if timeSinceLastAction < 0.25 && lastSelectorAction == currentAction {
+            return
+        }
+
+        lastSelectorActionTime = now
+        lastSelectorAction = currentAction
+
+        if isModelSelectorVisible && selectorMode == .models {
+            // Model selector is open, hide it
+            hideModelSelector()
+        } else if isModelSelectorVisible && selectorMode == .personas {
+            // Persona selector is open, switch to models with animation
+            NotificationCenter.default.post(name: NSNotification.Name("SwitchToModels"), object: nil)
+        } else {
+            // Selector is closed, open with models
+            selectorMode = .models
+            isModelSelectorVisible = true
+        }
+    }
+
+    func showPersonaSelector() {
+        // Prevent rapid identical actions, but allow mode switches
+        let now = Date()
+        let timeSinceLastAction = now.timeIntervalSince(lastSelectorActionTime)
+        let currentAction = "showPersona"
+
+        // Only debounce if it's the same action repeated rapidly
+        if timeSinceLastAction < 0.25 && lastSelectorAction == currentAction {
+            return
+        }
+
+        lastSelectorActionTime = now
+        lastSelectorAction = currentAction
+
+        if isModelSelectorVisible && selectorMode == .personas {
+            // Persona selector is open, hide it
+            hideModelSelector()
+        } else if isModelSelectorVisible && selectorMode == .models {
+            // Model selector is open, switch to personas with animation
+            NotificationCenter.default.post(name: NSNotification.Name("SwitchToPersonas"), object: nil)
+        } else {
+            // Selector is closed, open with personas
+            selectorMode = .personas
+            isModelSelectorVisible = true
+        }
     }
 
     func hideModelSelector() {
         isModelSelectorVisible = false
+        lastSelectorAction = "" // Reset action tracking when hiding
     }
 
     // MARK: - Text Search
@@ -396,6 +477,8 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     func hideSearch() {
         searchService.hideSearch()
+        // Refocus the text input when search is dismissed
+        NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
     }
 
     // MARK: - NSWindowDelegate
@@ -404,6 +487,12 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         if sender.title == "Tomo" {
             // Instead of closing, hide the entire app to maintain window state
             NSApp.hide(nil)
+
+            // Clear the selector if it's open after hiding the app
+            if isModelSelectorVisible {
+                hideModelSelector()
+            }
+
             return false // Prevent actual closing
         }
         return true // Allow other windows to close normally

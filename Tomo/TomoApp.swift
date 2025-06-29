@@ -59,9 +59,10 @@ struct TomoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(appState)
-                .environmentObject(providerManager)
+                    ContentView()
+            .environmentObject(appState)
+            .environmentObject(providerManager)
+            .environmentObject(PersonaManager.shared)
                 .background(SettingsLinkHandler())
         }
         .handlesExternalEvents(matching: Set(arrayLiteral: "*"))
@@ -90,6 +91,11 @@ struct TomoApp: App {
                 }
                 .keyboardShortcut("k", modifiers: .command)
 
+                Button("Show Persona Selector") {
+                    appState.showPersonaSelector()
+                }
+                .keyboardShortcut("p", modifiers: .command)
+
                 Divider()
 
                 // File Operations
@@ -115,6 +121,11 @@ struct TomoApp: App {
                     deleteLastMessagePair()
                 }
                 .keyboardShortcut("d", modifiers: .command)
+
+                Button("Clear Persona") {
+                    clearPersona()
+                }
+                .keyboardShortcut("e", modifiers: .command)
             }
 
             // Add a keyboard shortcut to focus on the text editor
@@ -176,6 +187,17 @@ struct TomoApp: App {
         DispatchQueue.main.async {
             let chatViewModel = appState.chatAppState.chatViewModel
             chatViewModel.deleteLastMessagePair()
+        }
+    }
+
+        private func clearPersona() {
+        DispatchQueue.main.async {
+            let personaManager = PersonaManager.shared
+
+            // Clear persona if a persona is set
+            if personaManager.selectedPersona != nil {
+                personaManager.clearSelection()
+            }
         }
     }
 }
@@ -333,7 +355,12 @@ struct SettingsLinkHandler: View {
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenSettings"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenSettings"))) { notification in
+                // Extract tab information from notification if provided
+                if let userInfo = notification.userInfo,
+                   let tab = userInfo["tab"] as? String {
+                    AppState.shared.openSettingsTab(tab)
+                }
                 openSettings()
             }
     }

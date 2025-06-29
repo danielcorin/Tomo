@@ -13,6 +13,7 @@ struct ChatView: View {
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
+    @EnvironmentObject private var personaManager: PersonaManager
     @State private var lastMessageId: UUID?
     @State private var isWindowDropTargeted = false
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
@@ -26,14 +27,32 @@ struct ChatView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Search bar (when visible)
-                if appState.searchService.isSearchVisible {
-                    SearchBar()
-                        .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
-                        .padding(.top, DesignSystem.Spacing.base.rawValue)
-                        .padding(.bottom, DesignSystem.Spacing.small.rawValue)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                // Top bar container - constant height when search is active or persona is set
+                if appState.searchService.isSearchVisible || (personaManager.selectedPersona != nil && !viewModel.messages.isEmpty) {
+                    VStack {
+                        if appState.searchService.isSearchVisible {
+                            SearchBar()
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .top).combined(with: .opacity),
+                                    removal: .move(edge: .top).combined(with: .opacity)
+                                ))
+                        } else if let selectedPersona = personaManager.selectedPersona, !viewModel.messages.isEmpty {
+                            ActivePersonaIndicator(persona: selectedPersona)
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .top).combined(with: .opacity),
+                                    removal: .move(edge: .top).combined(with: .opacity)
+                                ))
+                        }
+                    }
+                    .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
+                    .padding(.vertical, DesignSystem.Spacing.base.rawValue)
+                    .frame(height: 42) // Fixed height container
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .top).combined(with: .opacity),
+                        removal: .move(edge: .top).combined(with: .opacity)
+                    ))
                 }
+
                 // Messages
                 ScrollViewReader { scrollProxy in
                     TransparentScrollView {
@@ -83,16 +102,29 @@ struct ChatView: View {
                                         .foregroundColor(DesignSystem.Colors.textSecondary)
                                         .padding(.horizontal, DesignSystem.Spacing.standard.rawValue)
 
-                                    if let selectedProvider = providerManager.selectedProvider {
-                                        ProviderModelCard(
-                                            provider: selectedProvider,
+                                    VStack(spacing: DesignSystem.Spacing.medium.rawValue) {
+                                        if let selectedProvider = providerManager.selectedProvider {
+                                            ProviderModelCard(
+                                                provider: selectedProvider,
+                                                colorScheme: colorScheme,
+                                                onTap: {
+                                                    appState.toggleModelSelector()
+                                                }
+                                            )
+                                        }
+
+                                        PersonaInfoCard(
+                                            persona: personaManager.selectedPersona,
                                             colorScheme: colorScheme,
                                             onTap: {
-                                                appState.toggleModelSelector()
-                                            }
+                                                appState.showPersonaSelector()
+                                            },
+                                            onClear: personaManager.selectedPersona != nil ? {
+                                                personaManager.clearSelection()
+                                            } : nil
                                         )
-                                        .padding(.horizontal, DesignSystem.Spacing.large.rawValue)
                                     }
+                                    .padding(.horizontal, DesignSystem.Spacing.large.rawValue)
                                 }
 
                                 Spacer()
@@ -111,7 +143,8 @@ struct ChatView: View {
                                     .id("bottomAnchor")
                             }
                             .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
-                            .padding(.vertical, DesignSystem.Spacing.base.rawValue)
+                            .padding(.top, (appState.searchService.isSearchVisible || (personaManager.selectedPersona != nil && !viewModel.messages.isEmpty)) ? DesignSystem.Spacing.small.rawValue : DesignSystem.Spacing.base.rawValue)
+                            .padding(.bottom, DesignSystem.Spacing.base.rawValue)
                             .onChange(of: viewModel.messages.count) { oldVal, newVal in
                                 if let lastMessage = viewModel.messages.last {
                                     // Only scroll when a new message is added
@@ -148,6 +181,7 @@ struct ChatView: View {
             }
             .padding(.top, hideTrafficLights ? 0 : DesignSystem.Spacing.xs.value)
             .animation(.easeInOut(duration: 0.3), value: appState.searchService.isSearchVisible)
+            .animation(.easeInOut(duration: 0.3), value: personaManager.selectedPersona?.id)
         }
         .onDrop(of: [UTType.item.identifier], isTargeted: $isWindowDropTargeted) { providers, _ in
             return handleWindowDrop(providers: providers)
@@ -169,6 +203,16 @@ struct ChatView: View {
             }
             return .ignored
         }
+        .onKeyPress(keys: ["e"], action: { press in
+            if press.modifiers == .command {
+                // Clear persona if a persona is set
+                if personaManager.selectedPersona != nil {
+                    personaManager.clearSelection()
+                    return .handled
+                }
+            }
+            return .ignored
+        })
         .onAppear {
             // Listen for traffic light setting changes
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
@@ -271,7 +315,90 @@ struct ProviderModelCard: View {
     }
 }
 
+struct PersonaInfoCard: View {
+    let persona: Persona?
+    let colorScheme: ColorScheme
+    let onTap: () -> Void
+    let onClear: (() -> Void)?
+
+    @State private var isHovered = false
+    @State private var isClearButtonHovered = false
+    @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
+
+    var body: some View {
+        HStack {
+            Text("Persona:")
+                .foregroundColor(DesignSystem.Colors.textSecondary)
+                .frame(width: 60, alignment: .leading)
+            Text(persona?.name ?? "None")
+                .fontWeight(.medium)
+                .foregroundColor(DesignSystem.Colors.textPrimary)
+            Spacer()
+
+            if let onClear = onClear, persona != nil {
+                Button(action: onClear) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: DesignSystem.Size.iconMedium))
+                        .foregroundColor(isClearButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+                .onHover { hovering in
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        isClearButtonHovered = hovering
+                    }
+                    if hovering {
+                        NSCursor.pointingHand.push()
+                    } else {
+                        NSCursor.pop()
+                    }
+                }
+                .help("Clear persona")
+            }
+        }
+        .font(DesignSystem.Typography.body)
+        .padding(DesignSystem.Spacing.standard.rawValue)
+        .background(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                .fill(backgroundMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                .stroke(DesignSystem.Colors.textSecondary.opacity(isHovered ? 0.4 : 0.2), lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isHovered = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .onTapGesture {
+            onTap()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in
+            disableFrostedGlass = AppConfig.isFrostedGlassDisabled
+        }
+    }
+
+    private var backgroundMaterial: AnyShapeStyle {
+        if disableFrostedGlass {
+            return AnyShapeStyle(colorScheme == .dark ?
+                Color.black.opacity(isHovered ? 0.4 : 0.3) :
+                Color.white.opacity(isHovered ? 0.9 : 0.8)
+            )
+        } else {
+            return AnyShapeStyle(Material.ultraThinMaterial)
+        }
+    }
+}
+
 #Preview {
     ChatView(viewModel: ChatViewModel())
         .environmentObject(AppState.shared)
+        .environmentObject(PersonaManager.shared)
 }

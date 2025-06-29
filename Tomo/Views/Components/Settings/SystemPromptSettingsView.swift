@@ -2,101 +2,359 @@ import SwiftUI
 import AppKit
 
 struct SystemPromptSettingsView: View {
-    @Binding var systemPrompt: String
     let contentPadding: CGFloat
 
-    var body: some View {
-        VStack(spacing: DesignSystem.Spacing.large.rawValue) {
-            FormField(label: "System Prompt", systemImage: "text.bubble") {
-                NativeTextEditor(
-                    text: $systemPrompt,
-                    placeholder: "Enter instructions for the AI assistant...",
-                    minHeight: 120,
-                    onChange: { newText in
-                        let trimmedText = newText.trimmingCharacters(in: .whitespacesAndNewlines)
-                        UserDefaults.standard.set(trimmedText, forKey: AppConfig.systemPromptKey)
-                    }
-                )
-                .frame(minHeight: 120, maxHeight: 200)
-                .padding(8)
-                .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
-                .overlay(
-                    RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                        .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
-                )
-            }
+    @EnvironmentObject private var personaManager: PersonaManager
+    @State private var editingPersona: Persona?
+    @State private var showingDeleteAlert = false
+    @State private var personaToDelete: Persona?
+    @State private var isAddButtonHovered = false
+    @State private var isClearButtonHovered = false
 
-            Text("The system prompt provides initial instructions to the AI model and helps guide its responses.")
-                .font(DesignSystem.Typography.caption)
-                .foregroundStyle(DesignSystem.Colors.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
+    var body: some View {
+        VStack(spacing: DesignSystem.Spacing.large.value) {
+            personaSelectionSection
+            personaListSection
+            helpText
         }
         .frame(maxWidth: .infinity)
+        .sheet(item: $editingPersona) { persona in
+            PersonaEditView(persona: persona, contentPadding: contentPadding)
+                .environmentObject(personaManager)
+        }
+        .alert("Delete Persona", isPresented: $showingDeleteAlert) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) {
+                if let persona = personaToDelete {
+                    personaManager.deletePersona(persona)
+                }
+            }
+        } message: {
+            if let persona = personaToDelete {
+                Text("Are you sure you want to delete the persona '\(persona.name)'? This action cannot be undone.")
+            }
+        }
+    }
+
+            private var personaSelectionSection: some View {
+        FormField(label: "Personas", systemImage: "person.crop.circle.fill") {
+                        VStack(spacing: DesignSystem.Spacing.medium.value) {
+                HStack(spacing: DesignSystem.Spacing.small.value) {
+                    Button(action: {
+                        editingPersona = Persona(name: "", prompt: "")
+                    }) {
+                        HStack {
+                            Text("Add persona")
+                                .foregroundColor(DesignSystem.Colors.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+
+                            SystemImage("plus.circle.fill", size: DesignSystem.Size.iconMedium, color: .accentColor)
+                        }
+                        .padding(DesignSystem.Spacing.base.value)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Create new persona")
+                    .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
+                            .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                    )
+                    .withHoverEffectAndCursor($isAddButtonHovered)
+
+                    // Only show clear button when there's an active persona
+                    if personaManager.selectedPersona != nil {
+                        Button(action: {
+                            personaManager.clearSelection()
+                        }) {
+                            HStack {
+                                Text("Clear selected persona")
+                                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                                SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconMedium, color: .secondary)
+                            }
+                            .padding(DesignSystem.Spacing.base.value)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Clear persona selection - no system prompt will be used")
+                        .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
+                                .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                        )
+                        .withHoverEffectAndCursor($isClearButtonHovered)
+                        .transition(.asymmetric(insertion: .scale.combined(with: .opacity), removal: .opacity))
+                    }
+                }
+
+                if let selectedPersona = personaManager.selectedPersona {
+                    SelectedPersonaCard(persona: selectedPersona)
+                        .frame(height: 150)
+                } else {
+                    // No persona selected placeholder
+                    VStack(spacing: DesignSystem.Spacing.medium.value) {
+                        HStack {
+                            Text("No Persona Selected")
+                                .font(.headline)
+                                .foregroundColor(.secondary)
+
+                            Spacer()
+
+                            Text("Inactive")
+                                .font(.caption)
+                                .fontWeight(.medium)
+                                .padding(.horizontal, DesignSystem.Spacing.xs.value)
+                                .padding(.vertical, 4)
+                                .frame(height: 20) // Fixed height to match active badge
+                                .background(.gray.opacity(0.6))
+                                .foregroundColor(.primary)
+                                .clipShape(Capsule())
+                        }
+
+                        VStack(spacing: DesignSystem.Spacing.xs.value) {
+                            Text("Using default model behavior")
+                                .font(.body)
+                                .foregroundColor(.secondary)
+
+                            Text(personaManager.personas.isEmpty ?
+                                "Create a persona above to customize how the model responds" :
+                                "Choose a persona below to customize how the model responds")
+                                .font(.caption)
+                                .foregroundColor(DesignSystem.Colors.textSecondary)
+                        }
+                        .frame(maxHeight: .infinity, alignment: .center)
+                    }
+                    .padding(DesignSystem.Spacing.medium.value)
+                    .frame(height: 150)
+                    .background(.quaternary.opacity(0.3))
+                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
+                            .stroke(.quaternary, lineWidth: 1)
+                    )
+                }
+            }
+        }
+    }
+
+        private var personaListSection: some View {
+        ScrollView {
+            LazyVStack(spacing: DesignSystem.Spacing.small.value) {
+                if !personaManager.personas.isEmpty {
+                    ForEach(personaManager.personas) { persona in
+                        PersonaRowView(
+                            persona: persona,
+                            isSelected: personaManager.selectedPersona?.id == persona.id,
+                            onSelect: { personaManager.selectPersona(persona) },
+                            onEdit: {
+                                editingPersona = persona
+                            },
+                            onDelete: {
+                                personaToDelete = persona
+                                showingDeleteAlert = true
+                            }
+                        )
+                    }
+                } else {
+                    Text("No personas created yet")
+                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, DesignSystem.Spacing.large.value)
+                }
+            }
+            .padding(DesignSystem.Spacing.small.value)
+        }
+        .frame(maxHeight: 300)
+        .background(.quaternary.opacity(0.3))
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
+                .stroke(.quaternary, lineWidth: 1)
+        )
+    }
+
+    private var helpText: some View {
+        Text("Personas are named system prompts that provide initial instructions to the language model. Create different personas for different use cases or conversation styles.")
+            .font(DesignSystem.Typography.caption)
+            .foregroundStyle(DesignSystem.Colors.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DesignSystem.Spacing.base.value)
     }
 }
 
-// Simple NSViewRepresentable that wraps NSTextView with placeholder support
-struct NativeTextEditor: NSViewRepresentable {
-    @Binding var text: String
-    var placeholder: String
-    var minHeight: CGFloat = 80
-    var onChange: ((String) -> Void)?
+struct SelectedPersonaCard: View {
+    let persona: Persona
+    @EnvironmentObject private var personaManager: PersonaManager
 
-    func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSTextView.scrollableTextView()
-        let textView = scrollView.documentView as! NSTextView
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.value) {
+            // Fixed header with name and active badge
+            HStack {
+                Text(persona.name)
+                    .font(.headline)
+                    .foregroundColor(.primary)
 
-        // Configure scroll view to hide scroll bars when not needed
-        scrollView.autohidesScrollers = true
-        scrollView.hasVerticalScroller = true
-        scrollView.hasHorizontalScroller = false
-        scrollView.scrollerStyle = .overlay
+                Spacer()
 
-        // Configure text view
-        textView.delegate = context.coordinator
-        textView.isEditable = true
-        textView.isSelectable = true
-        textView.allowsUndo = true
-        textView.drawsBackground = false
-        textView.isVerticallyResizable = true
-        textView.isHorizontallyResizable = false
-        textView.textContainer?.widthTracksTextView = true
-        textView.textContainer?.containerSize = CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
+                // Active badge with integrated clear button
+                HStack(spacing: DesignSystem.Spacing.xs.value) {
+                    Text("Active")
+                        .font(.caption)
+                        .fontWeight(.medium)
 
-        // Hide gutter/line numbers
-        textView.isRulerVisible = false
-        scrollView.hasVerticalRuler = false
-        scrollView.hasHorizontalRuler = false
+                    Button(action: {
+                        personaManager.clearSelection()
+                    }) {
+                        SystemImage("xmark", size: 10, color: .primary)
+                            .opacity(0.8)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Clear this persona")
+                    .contentShape(Circle())
+                }
+                .padding(.horizontal, DesignSystem.Spacing.xs.value)
+                .padding(.vertical, 4)
+                .frame(height: 20) // Fixed height to match inactive badge
+                .background(.green.opacity(0.6))
+                .foregroundColor(.primary)
+                .clipShape(Capsule())
+            }
 
-        textView.string = text
+            // Scrollable system prompt area
+            if !persona.prompt.isEmpty {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs.value) {
+                    Text("System Prompt:")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.secondary)
 
-        return scrollView
+                    ScrollView {
+                        Text(persona.prompt)
+                            .font(.body)
+                            .foregroundColor(.primary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: .infinity)
+                }
+            } else {
+                Text("No system prompt set")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .italic()
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
+        .padding(DesignSystem.Spacing.medium.value)
+        .background(.quaternary.opacity(0.5))
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
+                .stroke(.quaternary, lineWidth: 1)
+        )
     }
+}
 
-    func updateNSView(_ scrollView: NSScrollView, context: Context) {
-        let textView = scrollView.documentView as! NSTextView
+struct PersonaRowView: View {
+    let persona: Persona
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
 
-        if textView.string != text {
-            textView.string = text
+    @State private var isMenuButtonHovered = false
+    @State private var isRowHovered = false
+
+    private var backgroundFill: Color {
+        if isSelected {
+            return Color.accentColor.opacity(0.1)
+        } else if isRowHovered {
+            return Color.gray.opacity(0.1)
+        } else {
+            return Color.clear
         }
     }
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
+    private var borderColor: Color {
+        return isSelected ? Color.accentColor.opacity(0.3) : Color.clear
     }
 
-    class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: NativeTextEditor
+    var body: some View {
+        HStack(spacing: DesignSystem.Spacing.medium.value) {
+            HStack(spacing: DesignSystem.Spacing.small.value) {
+                // Selection indicator
+                SystemImage(
+                    isSelected ? "checkmark.circle.fill" : "circle",
+                    size: DesignSystem.Size.iconMedium,
+                    color: isSelected ? .accentColor : DesignSystem.Colors.textSecondary
+                )
 
-        init(_ parent: NativeTextEditor) {
-            self.parent = parent
+                Text(persona.name)
+                    .font(.body)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .foregroundColor(isSelected ? .primary : .secondary)
+            }
+
+            Spacer()
+
+            Menu {
+                if !isSelected {
+                    Button("Select") {
+                        onSelect()
+                    }
+                }
+
+                Button("Edit") {
+                    onEdit()
+                }
+
+                Button("Delete", role: .destructive) {
+                    onDelete()
+                }
+            } label: {
+                SystemImage(
+                    "ellipsis.circle",
+                    size: DesignSystem.Size.iconMedium,
+                    color: isMenuButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary
+                )
+            }
+            .buttonStyle(.plain)
+            .withHoverEffectAndCursor($isMenuButtonHovered)
         }
+        .padding(DesignSystem.Spacing.medium.value)
+        .background(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
+                .fill(backgroundFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
+                .stroke(borderColor, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onSelect()
+        }
+        .onHover { hovering in
+            isRowHovered = hovering
+        }
+        .contextMenu {
+            if !isSelected {
+                Button("Select") {
+                    onSelect()
+                }
+            }
 
-        func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
-            parent.text = textView.string
-            parent.onChange?(textView.string)
+            Button("Edit") {
+                onEdit()
+            }
+
+            Button("Delete", role: .destructive) {
+                onDelete()
+            }
         }
     }
 }
