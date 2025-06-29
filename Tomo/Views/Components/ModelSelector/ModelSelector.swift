@@ -285,7 +285,7 @@ struct ModelSelector: View {
         if selectorMode == .models {
             selectedIndex = findCurrentlySelectedModelIndex()
         } else {
-            selectedIndex = personaManager.findSelectedPersonaIndex(in: filteredPersonas, shouldShowNoneOption: shouldShowNoneOption)
+            selectedIndex = findCurrentlySelectedPersonaIndex()
         }
     }
 
@@ -305,6 +305,23 @@ struct ModelSelector: View {
             }
         }
         return 0
+    }
+
+    private func findCurrentlySelectedPersonaIndex() -> Int {
+        guard selectorMode == .personas else { return 0 }
+
+        // If no personas exist, return 0 for the "Create personas in Settings" option
+        if personaManager.personas.isEmpty {
+            return 0
+        }
+
+        // If we have a search query, automatically select the first match (like models do)
+        if !searchText.isEmpty && !filteredPersonas.isEmpty {
+            return shouldShowNoneOption ? 1 : 0
+        }
+
+        // If no search query, try to find the currently selected persona
+        return personaManager.findSelectedPersonaIndex(in: filteredPersonas, shouldShowNoneOption: shouldShowNoneOption)
     }
 
     private func moveSelection(_ direction: Int) {
