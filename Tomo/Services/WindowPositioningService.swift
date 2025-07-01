@@ -108,7 +108,9 @@ final class WindowPositioningService: ObservableObject {
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             window.animator().setFrame(targetFrame, display: true)
         } completionHandler: { [weak self] in
-            self?.resetAnimationState()
+            Task { @MainActor in
+                self?.resetAnimationState()
+            }
         }
     }
 
@@ -143,7 +145,9 @@ final class WindowPositioningService: ObservableObject {
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             window.animator().setFrame(newTargetFrame, display: true)
         } completionHandler: { [weak self] in
-            self?.resetAnimationState()
+            Task { @MainActor in
+                self?.resetAnimationState()
+            }
         }
     }
 

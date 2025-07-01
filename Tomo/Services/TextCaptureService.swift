@@ -16,6 +16,7 @@ struct CapturedText {
     }
 }
 
+@MainActor
 class TextCaptureService {
     private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "TextCaptureService")
 
@@ -82,9 +83,7 @@ class TextCaptureService {
         // Check if accessibility is enabled
         if !TextCaptureService.isAccessibilityPermissionGranted() {
             // First try to request accessibility permission
-            await MainActor.run {
-                requestAccessibilityPermission()
-            }
+            requestAccessibilityPermission()
 
             // Give user time to approve permission
             try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
@@ -95,39 +94,31 @@ class TextCaptureService {
             }
         }
 
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                do {
-                    // Get the frontmost application
-                    guard let frontmostApp = NSWorkspace.shared.frontmostApplication else {
-                        throw TextCaptureError.noFrontmostApp
-                    }
-
-                    let appName = frontmostApp.localizedName ?? "Unknown App"
-                    let bundleIdentifier = frontmostApp.bundleIdentifier
-
-                    // Use accessibility API to get selected text
-                    guard let selectedText = self.getSelectedText() else {
-                        throw TextCaptureError.noTextSelected
-                    }
-
-                    if selectedText.isEmpty {
-                        throw TextCaptureError.noTextSelected
-                    }
-
-                    let capturedText = CapturedText(
-                        text: selectedText,
-                        sourceApp: appName,
-                        bundleIdentifier: bundleIdentifier,
-                        timestamp: Date()
-                    )
-
-                    continuation.resume(returning: capturedText)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
+        // Get the frontmost application
+        guard let frontmostApp = NSWorkspace.shared.frontmostApplication else {
+            throw TextCaptureError.noFrontmostApp
         }
+
+        let appName = frontmostApp.localizedName ?? "Unknown App"
+        let bundleIdentifier = frontmostApp.bundleIdentifier
+
+        // Use accessibility API to get selected text
+        guard let selectedText = getSelectedText() else {
+            throw TextCaptureError.noTextSelected
+        }
+
+        if selectedText.isEmpty {
+            throw TextCaptureError.noTextSelected
+        }
+
+        let capturedText = CapturedText(
+            text: selectedText,
+            sourceApp: appName,
+            bundleIdentifier: bundleIdentifier,
+            timestamp: Date()
+        )
+
+        return capturedText
     }
 
     private func getSelectedText() -> String? {
