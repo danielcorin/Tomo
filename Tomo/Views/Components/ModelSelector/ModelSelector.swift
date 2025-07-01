@@ -169,10 +169,13 @@ struct ModelSelector: View {
         .shadow(color: .black.opacity(DesignSystem.Opacity.light), radius: 20, x: 0, y: 10)
         .frame(maxWidth: 400, maxHeight: 350)
         .frame(minWidth: 280)
-
+        .focused($internalFocusState)
         .onAppear {
-            isSearchFocused = true
-            internalFocusState = true
+            // Delay focus slightly to ensure view is fully rendered
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isSearchFocused = true
+                internalFocusState = true
+            }
             updateSelectedIndex()
         }
         .onKeyPress(.upArrow) {

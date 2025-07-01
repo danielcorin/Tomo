@@ -23,6 +23,10 @@ struct SelectorSearchField: View {
                     .font(DesignSystem.Typography.body.value)
                     .foregroundColor(DesignSystem.Colors.textPrimary)
                     .onSubmit(onSubmit)
+                    .onAppear {
+                        // Sync focus state on appear
+                        internalFocusState = isSearchFocused
+                    }
                     .onChange(of: isSearchFocused) { _, newValue in
                         internalFocusState = newValue
                     }
