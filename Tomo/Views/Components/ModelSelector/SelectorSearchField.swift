@@ -24,11 +24,16 @@ struct SelectorSearchField: View {
                     .foregroundColor(DesignSystem.Colors.textPrimary)
                     .onSubmit(onSubmit)
                     .onAppear {
-                        // Sync focus state on appear
-                        internalFocusState = isSearchFocused
+                        // Sync focus state on appear and ensure focus if needed
+                        DispatchQueue.main.async {
+                            internalFocusState = isSearchFocused
+                        }
                     }
                     .onChange(of: isSearchFocused) { _, newValue in
-                        internalFocusState = newValue
+                        // Use main async queue to ensure focus change happens after view updates
+                        DispatchQueue.main.async {
+                            internalFocusState = newValue
+                        }
                     }
                     .onChange(of: internalFocusState) { _, newValue in
                         isSearchFocused = newValue

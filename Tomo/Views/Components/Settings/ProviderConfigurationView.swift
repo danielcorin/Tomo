@@ -437,5 +437,23 @@ struct ModelRow: View {
         .onTapGesture {
             onSelect()
         }
+        .contextMenu {
+            if !isSelected {
+                Button("Select Model") {
+                    onSelect()
+                }
+            }
+
+            Button("Copy Model Name") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(model, forType: .string)
+            }
+
+            if let onRemove = onRemove {
+                Button("Delete Model", role: .destructive) {
+                    onRemove()
+                }
+            }
+        }
     }
 }

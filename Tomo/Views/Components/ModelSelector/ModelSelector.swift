@@ -171,8 +171,8 @@ struct ModelSelector: View {
         .frame(minWidth: 280)
         .focused($internalFocusState)
         .onAppear {
-            // Delay focus slightly to ensure view is fully rendered
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            // Focus immediately after view is rendered using main async queue
+            DispatchQueue.main.async {
                 isSearchFocused = true
                 internalFocusState = true
             }
@@ -212,6 +212,11 @@ struct ModelSelector: View {
         .onChange(of: selectorMode) { oldValue, newValue in
             searchText = ""
             updateSelectedIndex()
+            // Ensure focus is maintained when switching modes using main async queue
+            DispatchQueue.main.async {
+                isSearchFocused = true
+                internalFocusState = true
+            }
         }
         .onChange(of: searchText) { _, _ in
             updateSelectedIndex()
@@ -274,6 +279,11 @@ struct ModelSelector: View {
         withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
             selectorMode = .personas
         }
+        // Focus search field immediately after mode switch using main async queue
+        DispatchQueue.main.async {
+            isSearchFocused = true
+            internalFocusState = true
+        }
     }
 
     private func switchToModels() {
@@ -281,6 +291,11 @@ struct ModelSelector: View {
         animationDirection = .rightToLeft
         withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.value)) {
             selectorMode = .models
+        }
+        // Focus search field immediately after mode switch using main async queue
+        DispatchQueue.main.async {
+            isSearchFocused = true
+            internalFocusState = true
         }
     }
 

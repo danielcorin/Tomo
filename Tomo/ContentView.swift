@@ -62,12 +62,12 @@ struct ContentView: View {
                     }
                 )
                 .padding(DesignSystem.Spacing.medium.value)
-                .transition(.scale(scale: 0.95).combined(with: .opacity))
+                .transition(.scale(scale: 0.98).combined(with: .opacity))
             }
         }
         .frame(minWidth: DesignSystem.Size.minWindowWidth, minHeight: DesignSystem.Size.minWindowHeight)
         .background(DesignSystem.Colors.clear)
-        .animation(.easeInOut(duration: DesignSystem.Duration.standard.value), value: appState.isModelSelectorVisible)
+        .animation(.easeInOut(duration: DesignSystem.Duration.fast.value), value: appState.isModelSelectorVisible)
         .onAppear {
             // Initial check
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
