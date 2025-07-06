@@ -98,7 +98,14 @@ struct SearchBar: View {
             isSearchFocused = true
         }
         .onKeyPress(.escape) {
-            appState.hideSearch()
+            if !appState.searchService.searchQuery.isEmpty {
+                // If there's a search query, clear it first (like the clear button)
+                appState.searchService.clearSearch()
+                isSearchFocused = true
+            } else {
+                // If no search query, hide the search bar
+                appState.hideSearch()
+            }
             return .handled
         }
     }
