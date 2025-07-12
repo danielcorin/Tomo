@@ -81,11 +81,10 @@ struct CodeBlockTopBar: View {
                     .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
                     .background(
                         Circle()
-                            .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : (isCopyButtonHovered ? DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear))
+                            .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
                     )
                     .help(showCopied ? "Copied to clipboard" : "Copy code")
                     .withHoverEffectAndCursor($isCopyButtonHovered)
-                    .transition(.opacity)
                 }
             }
             .padding(.trailing, DesignSystem.Spacing.base.rawValue)
@@ -275,9 +274,7 @@ struct CodeBlockTopBarContainer: View {
     var body: some View {
         CodeBlockTopBar(language: language, codeText: codeText, isHovered: $isHovered)
             .onHover { hovering in
-                withAnimation(.easeInOut(duration: DesignSystem.Duration.fast.rawValue)) {
-                    isHovered = hovering
-                }
+                isHovered = hovering
             }
     }
 }
