@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var hideDockIcon = false
     @State private var launchAtLogin = false
     @State private var disableFrostedGlass = false
+    @State private var followBetweenSpaces = false
     @State private var selectedTab: String = "Providers"
     @Environment(\.colorScheme) private var colorScheme
 
@@ -44,6 +45,7 @@ struct SettingsView: View {
                     hideDockIcon: $hideDockIcon,
                     launchAtLogin: $launchAtLogin,
                     disableFrostedGlass: $disableFrostedGlass,
+                    followBetweenSpaces: $followBetweenSpaces,
                     contentPadding: SheetDimensions.contentPadding
                 )
                 .tabItem {
@@ -135,6 +137,7 @@ struct SettingsView: View {
         hideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
         launchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
         disableFrostedGlass = UserDefaults.standard.bool(forKey: AppConfig.disableFrostedGlassKey)
+        followBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
     }
 
     private func saveSettings() {
@@ -185,6 +188,13 @@ struct SettingsView: View {
             UserDefaults.standard.set(disableFrostedGlass, forKey: AppConfig.disableFrostedGlassKey)
             // Post a notification for the UI to update
             NotificationCenter.default.post(name: NSNotification.Name("OpacitySettingsChanged"), object: nil)
+        }
+
+        let currentFollowBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
+        if currentFollowBetweenSpaces != followBetweenSpaces {
+            UserDefaults.standard.set(followBetweenSpaces, forKey: AppConfig.followBetweenSpacesKey)
+            // Post a notification for the window to update
+            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
         }
 
         // Provider configuration is now handled by ProviderConfigurationManager

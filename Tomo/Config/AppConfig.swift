@@ -20,6 +20,7 @@ struct AppConfig {
     static let hideDockIconKey = "tomo.hideDockIcon" // UserDefaults key
     static let launchAtLoginKey = "tomo.launchAtLogin" // UserDefaults key
     static let disableFrostedGlassKey = "tomo.disableFrostedGlass" // UserDefaults key
+    static let followBetweenSpacesKey = "tomo.followBetweenSpaces" // UserDefaults key
     // Settings tab persistence
     static let lastSelectedSettingsTabKey = "tomo.lastSelectedSettingsTab" // UserDefaults key
 

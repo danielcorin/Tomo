@@ -8,12 +8,14 @@ struct UiSettingsView: View {
     @Binding var hideDockIcon: Bool
     @Binding var launchAtLogin: Bool
     @Binding var disableFrostedGlass: Bool
+    @Binding var followBetweenSpaces: Bool
     let contentPadding: CGFloat
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.large.rawValue) {
-            // Input area settings
-            FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.large.rawValue) {
+                // Input area settings
+                FormField(label: "Chat Input", systemImage: "bubble.left.and.text.bubble.right") {
                 SettingsToggleField(
                     title: "Hide input buttons (full-width text editor)",
                     isOn: $hideInputButtons,
@@ -61,6 +63,16 @@ struct UiSettingsView: View {
                         }
                     )
                 )
+                SettingsToggleField(
+                    title: "Follow between spaces",
+                    isOn: $followBetweenSpaces,
+                    onChange: { newValue in
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: AppConfig.followBetweenSpacesKey)
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+                    }
+                )
             }
 
             // App settings
@@ -95,6 +107,7 @@ struct UiSettingsView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     // MARK: - Supporting Views

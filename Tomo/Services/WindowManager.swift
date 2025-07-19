@@ -98,6 +98,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         for window in NSApp.windows where window.title == "Tomo" {
             applyTrafficLightButtonSetting(to: window)
             applyWindowHoverSetting(to: window)
+            applySpaceFollowingSetting(to: window)
         }
     }
 
@@ -116,6 +117,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
 
         applyTrafficLightButtonSetting(to: window)
         applyWindowHoverSetting(to: window)
+        applySpaceFollowingSetting(to: window)
     }
 
     private func applyTrafficLightButtonSetting(to window: NSWindow) {
@@ -128,6 +130,15 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
     private func applyWindowHoverSetting(to window: NSWindow) {
         let enableHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
         window.level = enableHover ? NSWindow.Level.floating : NSWindow.Level.normal
+    }
+    
+    private func applySpaceFollowingSetting(to window: NSWindow) {
+        let followBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
+        if followBetweenSpaces {
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        } else {
+            window.collectionBehavior = []
+        }
     }
 
     func getTomoWindow() -> NSWindow? {
