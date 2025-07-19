@@ -17,24 +17,26 @@ class PersonaManager: ObservableObject {
     private func loadPersonas() {
         // Always check for legacy system prompt first and migrate it
         if let existingSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey),
-           !existingSystemPrompt.isEmpty {
+           !existingSystemPrompt.isEmpty
+        {
             // Load existing personas if any
             if let data = UserDefaults.standard.data(forKey: AppConfig.personasKey),
-               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
-                self.personas = decodedPersonas
+               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data)
+            {
+                personas = decodedPersonas
             } else {
-                self.personas = []
+                personas = []
             }
 
             // Check for name collision before migrating
             let migrationName = "(Migrated) Default"
-            if !self.personas.contains(where: { $0.name == migrationName }) {
+            if !personas.contains(where: { $0.name == migrationName }) {
                 // Create migrated persona only if no name collision
                 let migratedPersona = Persona(
                     name: migrationName,
                     prompt: existingSystemPrompt
                 )
-                self.personas.append(migratedPersona)
+                personas.append(migratedPersona)
                 savePersonas()
             }
 
@@ -43,19 +45,21 @@ class PersonaManager: ObservableObject {
         } else {
             // No legacy prompt to migrate, load existing personas or create default
             if let data = UserDefaults.standard.data(forKey: AppConfig.personasKey),
-               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data) {
-                self.personas = decodedPersonas
+               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data)
+            {
+                personas = decodedPersonas
             }
         }
 
         // Load selected persona
         if let selectedPersonaIdString = UserDefaults.standard.string(forKey: AppConfig.selectedPersonaKey),
            let selectedPersonaId = UUID(uuidString: selectedPersonaIdString),
-           let persona = personas.first(where: { $0.id == selectedPersonaId }) {
-            self.selectedPersona = persona
+           let persona = personas.first(where: { $0.id == selectedPersonaId })
+        {
+            selectedPersona = persona
         } else {
             // No stored selection or persona not found - keep as nil (represents "none")
-            self.selectedPersona = nil
+            selectedPersona = nil
         }
     }
 

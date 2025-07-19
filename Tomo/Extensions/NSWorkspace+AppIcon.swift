@@ -7,7 +7,7 @@ extension NSWorkspace {
         let variations = [
             applicationName,
             "\(applicationName).app",
-            applicationName.replacingOccurrences(of: " ", with: "")
+            applicationName.replacingOccurrences(of: " ", with: ""),
         ]
 
         for variation in variations {

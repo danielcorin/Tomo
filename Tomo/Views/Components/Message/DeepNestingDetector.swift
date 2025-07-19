@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct DeepNestingDetector {
+enum DeepNestingDetector {
     static func detectDeeplyNestedLists(in content: String) -> Bool {
         let lines = content.components(separatedBy: .newlines)
         let maxAllowedDepth = 5 // More aggressive threshold for performance
@@ -25,7 +25,7 @@ struct DeepNestingDetector {
 
             // Check if this is a list item
             let isListItem = trimmedLine.hasPrefix("- ") || trimmedLine.hasPrefix("* ") ||
-                           trimmedLine.hasPrefix("+ ") || isNumberedListItem(trimmedLine)
+                trimmedLine.hasPrefix("+ ") || isNumberedListItem(trimmedLine)
 
             if isListItem {
                 // Count leading spaces to determine nesting depth

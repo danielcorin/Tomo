@@ -8,7 +8,7 @@ struct AccessibilitySettingsView: View {
 
     init(contentPadding: CGFloat, isTabSelected: Binding<Bool> = .constant(true)) {
         self.contentPadding = contentPadding
-        self._isTabSelected = isTabSelected
+        _isTabSelected = isTabSelected
     }
 
     var body: some View {
@@ -36,14 +36,14 @@ struct AccessibilitySettingsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, DesignSystem.Spacing.small.rawValue)
                     }
-                        Button(action: openAccessibilitySettings) {
-                            Text("Open System Settings")
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.regular)
-                        .padding(.top, DesignSystem.Spacing.small.rawValue)
+                    Button(action: openAccessibilitySettings) {
+                        Text("Open System Settings")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+                    .padding(.top, DesignSystem.Spacing.small.rawValue)
                 }
                 .padding(DesignSystem.Spacing.medium.rawValue)
                 .background(
@@ -66,7 +66,7 @@ struct AccessibilitySettingsView: View {
         .onDisappear {
             stopPermissionCheckTimer()
         }
-        .onChange(of: isTabSelected) { oldValue, newValue in
+        .onChange(of: isTabSelected) { _, newValue in
             if newValue {
                 // Tab is now selected
                 startPermissionCheckTimer()

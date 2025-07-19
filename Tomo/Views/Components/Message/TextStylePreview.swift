@@ -1,5 +1,5 @@
-import SwiftUI
 import MarkdownUI
+import SwiftUI
 
 // Preview for text styling options
 struct TextStylePreview: View {
@@ -32,9 +32,9 @@ struct TextStylePreview: View {
             let code = "formatted"
             ```
             """)
-                .padding()
-                .background(DesignSystem.Colors.info.opacity(0.1))
-                .cornerRadius(DesignSystem.Radius.small.rawValue)
+            .padding()
+            .background(DesignSystem.Colors.info.opacity(0.1))
+            .cornerRadius(DesignSystem.Radius.small.rawValue)
         }
         .padding()
     }

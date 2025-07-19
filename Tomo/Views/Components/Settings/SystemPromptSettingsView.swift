@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 struct SystemPromptSettingsView: View {
     let contentPadding: CGFloat
@@ -36,9 +36,9 @@ struct SystemPromptSettingsView: View {
         }
     }
 
-            private var personaSelectionSection: some View {
+    private var personaSelectionSection: some View {
         FormField(label: "Personas", systemImage: "person.crop.circle.fill") {
-                        VStack(spacing: DesignSystem.Spacing.medium.value) {
+            VStack(spacing: DesignSystem.Spacing.medium.value) {
                 HStack(spacing: DesignSystem.Spacing.small.value) {
                     Button(action: {
                         editingPersona = Persona(name: "", prompt: "")
@@ -141,7 +141,7 @@ struct SystemPromptSettingsView: View {
         }
     }
 
-        private var personaListSection: some View {
+    private var personaListSection: some View {
         ScrollView {
             LazyVStack(spacing: DesignSystem.Spacing.small.value) {
                 if !personaManager.personas.isEmpty {

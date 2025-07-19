@@ -1,5 +1,5 @@
-import SwiftUI
 import Sparkle
+import SwiftUI
 
 struct UpdaterSettingsView: View {
     private let updater: SPUUpdater
@@ -12,9 +12,9 @@ struct UpdaterSettingsView: View {
     init(updater: SPUUpdater, contentPadding: CGFloat) {
         self.updater = updater
         self.contentPadding = contentPadding
-        self.automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
-        self.automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
-        self.canCheckForUpdates = updater.canCheckForUpdates
+        automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
+        automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
+        canCheckForUpdates = updater.canCheckForUpdates
     }
 
     var body: some View {
@@ -51,7 +51,7 @@ struct UpdaterSettingsView: View {
 
     // MARK: - Supporting Views
 
-        struct CheckForUpdatesButton: View {
+    struct CheckForUpdatesButton: View {
         let updater: SPUUpdater
         let canCheckForUpdates: Bool
 
@@ -83,17 +83,17 @@ struct UpdaterSettingsView: View {
 
         init(title: String, isOn: Binding<Bool>, isDisabled: Bool = false, onChange: ((Bool) -> Void)? = nil) {
             self.title = title
-            self._isOn = isOn
+            _isOn = isOn
             self.isDisabled = isDisabled
             self.onChange = onChange
-            self._localIsOn = State(initialValue: isOn.wrappedValue)
+            _localIsOn = State(initialValue: isOn.wrappedValue)
         }
 
         var body: some View {
             HStack {
                 Toggle(title, isOn: $localIsOn)
                     .disabled(isDisabled)
-                    .onChange(of: localIsOn) { oldVal, newVal in
+                    .onChange(of: localIsOn) { _, newVal in
                         isOn = newVal
                         onChange?(newVal)
                     }
@@ -115,7 +115,7 @@ struct UpdaterSettingsView: View {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
                     .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
             )
-            .onChange(of: isOn) { oldVal, newVal in
+            .onChange(of: isOn) { _, newVal in
                 if localIsOn != newVal {
                     localIsOn = newVal
                 }
@@ -123,5 +123,3 @@ struct UpdaterSettingsView: View {
         }
     }
 }
-
-

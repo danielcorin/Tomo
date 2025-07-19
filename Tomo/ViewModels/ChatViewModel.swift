@@ -6,8 +6,8 @@
 //
 
 import Foundation
-import SwiftUI
 import SwiftOpenAI
+import SwiftUI
 
 // Create a struct to hold both the image and its timestamp
 struct ImageWithTimestamp {
@@ -21,9 +21,9 @@ class ChatViewModel: ObservableObject {
     @Published var newMessageText: String = ""
     @Published var isProcessing = false
     @Published var selectedImages: [NSImage] = []
-    @Published var selectedImageTimestamps: [Date] = []  // To track when each image was added
-    @Published var selectedSourceApps: [String] = []  // To track which app each image came from
-    @Published var selectedBundleIdentifiers: [String?] = []  // To track bundle identifier for each image
+    @Published var selectedImageTimestamps: [Date] = [] // To track when each image was added
+    @Published var selectedSourceApps: [String] = [] // To track which app each image came from
+    @Published var selectedBundleIdentifiers: [String?] = [] // To track bundle identifier for each image
     @Published var selectedTexts: [CapturedText] = []
     @Published var errorMessage: String? = nil
 
@@ -104,7 +104,7 @@ class ChatViewModel: ObservableObject {
             }
 
             let messageTexts: [MessageText] = currentTexts.map { capturedText in
-                return MessageText(
+                MessageText(
                     text: capturedText.text,
                     sourceApp: capturedText.sourceApp,
                     bundleIdentifier: capturedText.bundleIdentifier,
@@ -226,7 +226,8 @@ class ChatViewModel: ObservableObject {
         // Set the wasTruncated flag if this is the last message and it's from the assistant
         guard !messages.isEmpty,
               let lastMessage = messages.last,
-              lastMessage.role == .assistant else {
+              lastMessage.role == .assistant
+        else {
             isProcessing = false
             return
         }
@@ -283,6 +284,7 @@ class ChatViewModel: ObservableObject {
     }
 
     // MARK: - Image Handling
+
     func addImage(_ image: NSImage, sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App") {
         let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         Task { @MainActor in
@@ -329,6 +331,7 @@ class ChatViewModel: ObservableObject {
     }
 
     // MARK: - Regeneration Functions
+
     func regenerateResponse(forMessageId messageId: UUID) {
         guard let assistantIndex = messages.firstIndex(where: { $0.id == messageId && $0.role == .assistant }),
               assistantIndex > 0,
@@ -341,7 +344,7 @@ class ChatViewModel: ObservableObject {
         streamingTask = nil
 
         Task { @MainActor in
-            let messagesToKeep = messages[0..<assistantIndex]
+            let messagesToKeep = messages[0 ..< assistantIndex]
             messages = Array(messagesToKeep)
 
             await startStreamingResponse()
@@ -410,6 +413,7 @@ class ChatViewModel: ObservableObject {
     }
 
     // MARK: - Delete Message Pair
+
     func deleteMessagePair(messageId: UUID) {
         Task { @MainActor in
             // Find the message with the given ID inside the Task to avoid stale indices
@@ -510,6 +514,7 @@ class ChatViewModel: ObservableObject {
 }
 
 // MARK: - NSImage Extensions for OpenAI API
+
 extension NSImage {
     func base64EncodedString() -> String? {
         // Use the shared compression extension with default 0.7 compression factor
@@ -523,6 +528,7 @@ extension NSImage {
 }
 
 // MARK: - Preview Elements
+
 enum PreviewElementType {
     case image
     case text

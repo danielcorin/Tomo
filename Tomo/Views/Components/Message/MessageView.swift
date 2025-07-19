@@ -5,8 +5,8 @@
 //  Created by AI on 4/15/25.
 //
 
-import SwiftUI
 import MarkdownUI
+import SwiftUI
 
 struct MessageView: View {
     let message: Message
@@ -28,7 +28,7 @@ struct MessageView: View {
         DeepNestingDetector.detectDeeplyNestedLists(in: message.content)
     }
 
-        // Context menu items for message indicators
+    // Context menu items for message indicators
     private var contextMenuItems: some View {
         Group {
             // Deep nesting menu item
@@ -239,6 +239,7 @@ struct MessageView: View {
 }
 
 // MARK: - Attachment Element Types
+
 private enum AttachmentType {
     case image
     case text
@@ -252,6 +253,7 @@ private struct AttachmentElement {
 }
 
 // MARK: - Previews
+
 #Preview("Markdown Modifier Usage") {
     VStack(spacing: DesignSystem.Spacing.large.rawValue) {
         MessageView(message: Message(role: .user, content: """

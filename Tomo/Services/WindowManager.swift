@@ -1,7 +1,7 @@
-import Foundation
-import SwiftUI
 import AppKit
+import Foundation
 import OSLog
+import SwiftUI
 
 @MainActor
 class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
@@ -61,7 +61,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         )
     }
 
-        @objc public func windowDidBecomeMain(_ notification: Notification) {
+    @objc public func windowDidBecomeMain(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
 
         mainWindow = window
@@ -85,7 +85,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         appState?.hideModelSelector()
     }
 
-    @objc public func windowWillClose(_ notification: Notification) {}
+    @objc public func windowWillClose(_: Notification) {}
 
     @objc public func windowDidMiniaturize(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
@@ -94,7 +94,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         appState?.hideModelSelector()
     }
 
-    @objc private func handleWindowSettingsChanged(_ notification: Notification) {
+    @objc private func handleWindowSettingsChanged(_: Notification) {
         for window in NSApp.windows where window.title == "Tomo" {
             applyTrafficLightButtonSetting(to: window)
             applyWindowHoverSetting(to: window)
@@ -102,9 +102,9 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         }
     }
 
-    @objc private func applicationDidBecomeActive(_ notification: Notification) {}
+    @objc private func applicationDidBecomeActive(_: Notification) {}
 
-    @objc private func applicationDidResignActive(_ notification: Notification) {}
+    @objc private func applicationDidResignActive(_: Notification) {}
 
     private func configureTomoWindow(_ window: NSWindow) {
         window.titlebarAppearsTransparent = true
@@ -131,7 +131,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         let enableHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
         window.level = enableHover ? NSWindow.Level.floating : NSWindow.Level.normal
     }
-    
+
     private func applySpaceFollowingSetting(to window: NSWindow) {
         let followBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
         if followBetweenSpaces {
@@ -142,7 +142,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func getTomoWindow() -> NSWindow? {
-        if let mainWindow = self.mainWindow, mainWindow.title == "Tomo" {
+        if let mainWindow = mainWindow, mainWindow.title == "Tomo" {
             return mainWindow
         }
         return NSApp.windows.first { $0.title == "Tomo" }

@@ -2,7 +2,6 @@ import Foundation
 
 /// A utility class for parsing OpenAI-compatible service URLs
 class OpenAIURLParser {
-
     /// Parse an OpenAI-compatible URL to determine the appropriate parameters for service creation
     /// - Parameter urlString: The base URL string entered by the user
     /// - Returns: A tuple containing the required parameters for OpenAIServiceFactory.service

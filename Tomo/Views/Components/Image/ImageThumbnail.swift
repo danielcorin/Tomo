@@ -7,16 +7,16 @@ struct ImageThumbnail: View {
     private var messageImage: MessageImage?
 
     // Default initializer for NSImage
-    init(image: NSImage) {
-        self.sourceApp = nil
-        self.timestamp = nil
-        self.messageImage = nil
+    init(image _: NSImage) {
+        sourceApp = nil
+        timestamp = nil
+        messageImage = nil
     }
 
     // Convenience initializer for MessageImage
     init(messageImage: MessageImage) {
-        self.sourceApp = messageImage.sourceApp
-        self.timestamp = messageImage.timestamp
+        sourceApp = messageImage.sourceApp
+        timestamp = messageImage.timestamp
         self.messageImage = messageImage
     }
 
@@ -28,10 +28,10 @@ struct ImageThumbnail: View {
             // Background and border for entire cell
             RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
                 .fill(DesignSystem.Colors.background)
-            .overlay(
-                RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
-                    .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
-            )
+                .overlay(
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
+                        .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                )
                 .frame(width: 80, height: 80)
 
             VStack(alignment: .leading, spacing: 0) {

@@ -62,7 +62,7 @@ struct InputTextEditorView: View {
                     if press.modifiers.contains(.shift) {
                         return .ignored
                     } else {
-                        if (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasImages) && !isProcessing {
+                        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasImages, !isProcessing {
                             onSend()
                         }
                         return .handled
@@ -87,7 +87,7 @@ struct InputTextEditorView: View {
 
                     if press.modifiers.contains(.command) {
                         // Only handle Command+C if the text field is empty and focused
-                        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isFocused {
+                        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, isFocused {
                             if let onCopyLastMessage = onCopyLastMessage {
                                 onCopyLastMessage()
                                 return .handled

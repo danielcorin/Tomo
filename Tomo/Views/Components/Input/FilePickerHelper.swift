@@ -57,7 +57,7 @@ struct FilePickerHelper: View {
 
         // Process each image provider
         for provider in imageProviders {
-            _ = provider.loadObject(ofClass: NSImage.self) { image, error in
+            _ = provider.loadObject(ofClass: NSImage.self) { image, _ in
                 if let image = image as? NSImage {
                     Task { @MainActor in
                         withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {

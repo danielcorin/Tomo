@@ -6,8 +6,8 @@
 //
 
 import Foundation
-import SwiftUI
 import OSLog
+import SwiftUI
 
 @MainActor
 class ScreenshotService: ObservableObject {
@@ -35,7 +35,7 @@ class ScreenshotService: ObservableObject {
 
         let success = await withTaskCancellationHandler {
             // The actual screenshot operation
-            return await executeScreenshotCommand(type: type)
+            await executeScreenshotCommand(type: type)
         } onCancel: {
             // This will be called if the task gets cancelled
             logger.info("Screenshot capture cancelled")
@@ -127,7 +127,7 @@ class ScreenshotService: ObservableObject {
             case .interactive:
                 return ["-ci"] // -c = to clipboard, -i = interactive mode
             case .fullScreen:
-                return ["-c"]  // -c = to clipboard (captures full screen by default)
+                return ["-c"] // -c = to clipboard (captures full screen by default)
             }
         }
     }
@@ -152,4 +152,3 @@ class ScreenshotService: ObservableObject {
         }
     }
 }
-

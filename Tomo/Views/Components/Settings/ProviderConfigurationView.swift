@@ -18,7 +18,7 @@ struct ProviderConfigurationView: View {
                 ScrollView {
                     ScrollViewReader { proxy in
                         providersListView
-                            .onChange(of: expandedProviderId) { oldValue, newValue in
+                            .onChange(of: expandedProviderId) { _, newValue in
                                 if let expandedId = newValue {
                                     withAnimation(.easeInOut(duration: 0.3)) {
                                         proxy.scrollTo(expandedId, anchor: .center)
@@ -41,7 +41,7 @@ struct ProviderConfigurationView: View {
                 .environmentObject(providerManager)
         }
         .alert("Delete Provider", isPresented: $showingDeleteAlert) {
-            Button("Cancel", role: .cancel) { }
+            Button("Cancel", role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
             Button("Delete", role: .destructive) {
                 if let provider = providerToDelete {
@@ -422,7 +422,6 @@ struct ModelRow: View {
                 }
                 .buttonStyle(.plain)
                 .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
-
                 .contentShape(Circle())
                 .withHoverEffectAndCursor($isHovered)
             }

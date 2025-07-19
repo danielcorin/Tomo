@@ -8,8 +8,8 @@
 import SwiftUI
 
 // MARK: - View Extensions
-extension View {
 
+extension View {
     // MARK: - Padding
 
     /// Applies uniform padding of the specified size
@@ -78,8 +78,7 @@ extension View {
         let baseColor = tint ?? DesignSystem.Colors.textSecondary
         let activeColor = tint ?? DesignSystem.Colors.accent
 
-        return self
-            .foregroundColor(isActive ? activeColor : baseColor.opacity(DesignSystem.Opacity.high))
+        return foregroundColor(isActive ? activeColor : baseColor.opacity(DesignSystem.Opacity.high))
             .opacity(isHovered ? DesignSystem.Opacity.full : DesignSystem.Opacity.high)
     }
 
@@ -87,7 +86,7 @@ extension View {
     /// - Parameter isHovered: Binding to a boolean that tracks hover state
     /// - Returns: A view with hover tracking capabilities
     func withHoverEffect(_ isHovered: Binding<Bool>) -> some View {
-        self.onHover { hovering in
+        onHover { hovering in
             isHovered.wrappedValue = hovering
         }
     }
@@ -96,7 +95,7 @@ extension View {
     /// - Parameter isHovered: Binding to a boolean that tracks hover state
     /// - Returns: A view with hover tracking capabilities and pointer cursor
     func withHoverEffectAndCursor(_ isHovered: Binding<Bool>) -> some View {
-        self.onHover { hovering in
+        onHover { hovering in
             if hovering {
                 NSCursor.pointingHand.push()
             } else {
@@ -109,15 +108,14 @@ extension View {
     /// Adds standard button container styling
     /// - Returns: A view with standard button container styling
     func asButtonContainer() -> some View {
-        self
-            .buttonStyle(PlainButtonStyle())
+        buttonStyle(PlainButtonStyle())
             .transition(.opacity)
     }
 
     /// Applies a standardized frame for icon buttons
     /// - Returns: A view with a standardized frame
     func asIconButtonFrame() -> some View {
-        self.frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+        frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
     }
 }
 

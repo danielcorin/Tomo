@@ -6,7 +6,7 @@ enum ProviderError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .duplicateProviderName(let name):
+        case let .duplicateProviderName(name):
             return "A provider with the name '\(name)' already exists. Please choose a unique name."
         }
     }
@@ -34,14 +34,16 @@ class ProviderConfigurationManager: ObservableObject {
 
     func loadProviders() {
         if let data = userDefaults.data(forKey: providersKey),
-           let decodedProviders = try? JSONDecoder().decode([Provider].self, from: data) {
+           let decodedProviders = try? JSONDecoder().decode([Provider].self, from: data)
+        {
             providers = decodedProviders
         } else {
             providers = []
         }
 
         if let selectedIdString = userDefaults.string(forKey: selectedProviderKey),
-           let selectedId = UUID(uuidString: selectedIdString) {
+           let selectedId = UUID(uuidString: selectedIdString)
+        {
             selectedProviderId = selectedId
         }
     }
@@ -180,13 +182,15 @@ class ProviderConfigurationManager: ObservableObject {
     nonisolated func getCurrentConfiguration() -> (apiKey: String?, baseURL: String?, model: String?) {
         let selectedIdString = UserDefaults.standard.string(forKey: selectedProviderKey)
         guard let selectedIdString = selectedIdString,
-              let selectedId = UUID(uuidString: selectedIdString) else {
+              let selectedId = UUID(uuidString: selectedIdString)
+        else {
             return (nil, nil, nil)
         }
 
         guard let data = UserDefaults.standard.data(forKey: providersKey),
               let providers = try? JSONDecoder().decode([Provider].self, from: data),
-              let selectedProvider = providers.first(where: { $0.id == selectedId }) else {
+              let selectedProvider = providers.first(where: { $0.id == selectedId })
+        else {
             return (nil, nil, nil)
         }
 

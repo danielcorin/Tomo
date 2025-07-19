@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 struct PersonaEditView: View {
     @Environment(\.dismiss) private var dismiss
@@ -207,7 +207,7 @@ struct NativeTextEditor: NSViewRepresentable {
         return scrollView
     }
 
-    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+    func updateNSView(_ scrollView: NSScrollView, context _: Context) {
         let textView = scrollView.documentView as! NSTextView
 
         if textView.string != text {

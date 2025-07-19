@@ -22,7 +22,7 @@ struct ImagePreviewCell: View {
     // Overloaded initializer without onRemove function (for message view)
     init(image: NSImage, sourceApp: String? = nil, bundleIdentifier: String? = nil, timestamp: Date? = nil) {
         self.image = image
-        self.onRemove = nil
+        onRemove = nil
         self.sourceApp = sourceApp
         self.bundleIdentifier = bundleIdentifier
         self.timestamp = timestamp
@@ -77,13 +77,13 @@ struct ImagePreviewCell: View {
 
                     // Remove button (only shown if onRemove is provided)
                     if let onRemove = onRemove {
-                    Button(action: onRemove) {
-                        SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
-                            .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(BorderlessButtonStyle())
-                    .withHoverEffectAndCursor($isRemoveButtonHovered)
+                        Button(action: onRemove) {
+                            SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
+                                .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(BorderlessButtonStyle())
+                        .withHoverEffectAndCursor($isRemoveButtonHovered)
                     }
                 }
                 .paddingHorizontal(DesignSystem.Spacing.xs)

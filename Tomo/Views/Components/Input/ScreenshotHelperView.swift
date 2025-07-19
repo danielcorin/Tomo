@@ -5,8 +5,8 @@
 //  Created by AI on 4/15/25.
 //
 
-import SwiftUI
 import OSLog
+import SwiftUI
 
 struct ScreenshotHelperView: View {
     @ObservedObject var viewModel: ChatViewModel
@@ -133,9 +133,9 @@ struct ScreenshotHelperView: View {
 
     // Helper enum for screenshot types
     private enum ScreenshotType: String, CaseIterable {
-        case window = "window"
-        case interactive = "interactive"
-        case fullScreen = "fullScreen"
+        case window
+        case interactive
+        case fullScreen
 
         var displayName: String {
             switch self {

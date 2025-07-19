@@ -145,7 +145,7 @@ struct ChatView: View {
                             .padding(.horizontal, DesignSystem.Spacing.base.rawValue)
                             .padding(.top, (appState.searchService.isSearchVisible || (personaManager.selectedPersona != nil && !viewModel.messages.isEmpty)) ? DesignSystem.Spacing.small.rawValue : DesignSystem.Spacing.base.rawValue)
                             .padding(.bottom, DesignSystem.Spacing.base.rawValue)
-                            .onChange(of: viewModel.messages.count) { oldVal, newVal in
+                            .onChange(of: viewModel.messages.count) { _, _ in
                                 if let lastMessage = viewModel.messages.last {
                                     // Only scroll when a new message is added
                                     if lastMessage.id != lastMessageId {
@@ -184,17 +184,17 @@ struct ChatView: View {
             .animation(.easeInOut(duration: 0.3), value: personaManager.selectedPersona?.id)
         }
         .onDrop(of: [UTType.item.identifier], isTargeted: $isWindowDropTargeted) { providers, _ in
-            return handleWindowDrop(providers: providers)
+            handleWindowDrop(providers: providers)
         }
         .overlay(
             // Drop indicator overlay
             isWindowDropTargeted ?
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
                 .stroke(DesignSystem.Colors.info, lineWidth: 3)
                 .background(DesignSystem.Colors.info.opacity(0.1))
                 .padding(DesignSystem.Spacing.xs.rawValue)
                 .allowsHitTesting(false)
-            : nil
+                : nil
         )
         .onKeyPress(.escape) {
             if viewModel.isInDeletionConfirmationMode {
@@ -237,8 +237,6 @@ struct ChatView: View {
     private func handleWindowDrop(providers: [NSItemProvider]) -> Bool {
         return FilePickerHelper(viewModel: viewModel).handleDrop(providers: providers)
     }
-
-
 }
 
 struct ProviderModelCard: View {

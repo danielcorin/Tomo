@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftOpenAI
+import SwiftUI
 
 struct ApiConnectionTester: View {
     // Configuration parameters - can be bindings or direct values
@@ -9,8 +9,6 @@ struct ApiConnectionTester: View {
     private let apiKeyValue: String?
     private let baseURLValue: String?
     private let modelValue: String?
-
-
 
     @State private var apiTestStatus: ApiTestStatus = .none
     @State private var apiTestError: String = ""
@@ -39,22 +37,22 @@ struct ApiConnectionTester: View {
 
     // Initializer for bindings (existing behavior)
     init(apiKey: Binding<String>, baseURL: Binding<String>, model: Binding<String>) {
-        self.apiKeyBinding = apiKey
-        self.baseURLBinding = baseURL
-        self.modelBinding = model
-        self.apiKeyValue = nil
-        self.baseURLValue = nil
-        self.modelValue = nil
+        apiKeyBinding = apiKey
+        baseURLBinding = baseURL
+        modelBinding = model
+        apiKeyValue = nil
+        baseURLValue = nil
+        modelValue = nil
     }
 
     // Initializer for direct values (new behavior)
     init(apiKey: String, baseURL: String, model: String) {
-        self.apiKeyBinding = nil
-        self.baseURLBinding = nil
-        self.modelBinding = nil
-        self.apiKeyValue = apiKey
-        self.baseURLValue = baseURL
-        self.modelValue = model
+        apiKeyBinding = nil
+        baseURLBinding = nil
+        modelBinding = nil
+        apiKeyValue = apiKey
+        baseURLValue = baseURL
+        modelValue = model
     }
 
     var body: some View {
@@ -152,14 +150,14 @@ struct ApiConnectionTester: View {
                 .background(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
                         .fill(apiTestStatus == .success
-                              ? DesignSystem.Colors.success.opacity(0.1)
-                              : DesignSystem.Colors.error.opacity(0.1))
+                            ? DesignSystem.Colors.success.opacity(0.1)
+                            : DesignSystem.Colors.error.opacity(0.1))
                         .overlay(
                             RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
                                 .stroke(apiTestStatus == .success
-                                        ? DesignSystem.Colors.success.opacity(0.2)
-                                        : DesignSystem.Colors.error.opacity(0.2),
-                                        lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                                    ? DesignSystem.Colors.success.opacity(0.2)
+                                    : DesignSystem.Colors.error.opacity(0.2),
+                                    lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                         )
                 )
             }
@@ -194,7 +192,7 @@ struct ApiConnectionTester: View {
         isTestingApi = false
     }
 
-        private func createTemporaryService() -> OpenAIService {
+    private func createTemporaryService() -> OpenAIService {
         // Create a temporary OpenAIService instance with the test configuration
         return OpenAIService.createTemporary(
             apiKey: apiKey,

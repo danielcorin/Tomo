@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Define preferred sheet dimensions
-struct SheetDimensions {
+enum SheetDimensions {
     static let width: CGFloat = 500
     static let height: CGFloat = 600
     static let contentPadding: CGFloat = DesignSystem.Spacing.large.rawValue

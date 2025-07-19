@@ -73,7 +73,7 @@ struct TransparentScrollView<Content: View>: View {
 #Preview {
     TransparentScrollView {
         VStack(spacing: 20) {
-            ForEach(0..<50, id: \.self) { i in
+            ForEach(0 ..< 50, id: \.self) { i in
                 Text("Item \(i)")
                     .frame(maxWidth: .infinity)
                     .padding()

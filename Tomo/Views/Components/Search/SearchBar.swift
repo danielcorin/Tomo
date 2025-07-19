@@ -25,11 +25,11 @@ struct SearchBar: View {
                     }
                     return .ignored
                 })
-                .onChange(of: appState.searchService.searchQuery) { _, newValue in
+                .onChange(of: appState.searchService.searchQuery) { _, _ in
                     appState.searchService.performSearch()
                 }
 
-                        // Match counter
+            // Match counter
             if !appState.searchService.searchMatches.isEmpty {
                 let matchInfo = appState.searchService.getCurrentMatchInfo()
                 Text("\(matchInfo.current)/\(matchInfo.total)")

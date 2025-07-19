@@ -27,7 +27,7 @@ class OpenAIService {
     }
 
     private init(apiKey: String, baseURL: String, model: String) {
-        self.currentModel = model
+        currentModel = model
         loadOpenAIService(apiKey: apiKey, baseURL: baseURL, model: model)
     }
 
@@ -37,32 +37,33 @@ class OpenAIService {
 
         guard let apiKey = configuration.apiKey,
               let baseURL = configuration.baseURL,
-              !apiKey.isEmpty else {
+              !apiKey.isEmpty
+        else {
             openAIService = nil
             return
         }
 
         if let model = configuration.model {
             currentModel = model
-            } else {
-                currentModel = AppConfig.defaultModel
-            }
+        } else {
+            currentModel = AppConfig.defaultModel
+        }
 
         if baseURL != AppConfig.defaultBaseURL {
-                let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
+            let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
 
-                openAIService = OpenAIServiceFactory.service(
-                    apiKey: apiKey,
-                    overrideBaseURL: parsedBaseURL,
-                    proxyPath: proxyPath,
-                    overrideVersion: version,
-                    debugEnabled: true
-                )
-            } else {
-                openAIService = OpenAIServiceFactory.service(
-                    apiKey: apiKey,
-                    debugEnabled: true
-                )
+            openAIService = OpenAIServiceFactory.service(
+                apiKey: apiKey,
+                overrideBaseURL: parsedBaseURL,
+                proxyPath: proxyPath,
+                overrideVersion: version,
+                debugEnabled: true
+            )
+        } else {
+            openAIService = OpenAIServiceFactory.service(
+                apiKey: apiKey,
+                debugEnabled: true
+            )
         }
     }
 
@@ -75,20 +76,20 @@ class OpenAIService {
         currentModel = model
 
         if baseURL != AppConfig.defaultBaseURL {
-                let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
+            let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
 
-                openAIService = OpenAIServiceFactory.service(
-                    apiKey: apiKey,
-                    overrideBaseURL: parsedBaseURL,
-                    proxyPath: proxyPath,
-                    overrideVersion: version,
-                    debugEnabled: true
-                )
-            } else {
-                openAIService = OpenAIServiceFactory.service(
-                    apiKey: apiKey,
-                    debugEnabled: true
-                )
+            openAIService = OpenAIServiceFactory.service(
+                apiKey: apiKey,
+                overrideBaseURL: parsedBaseURL,
+                proxyPath: proxyPath,
+                overrideVersion: version,
+                debugEnabled: true
+            )
+        } else {
+            openAIService = OpenAIServiceFactory.service(
+                apiKey: apiKey,
+                debugEnabled: true
+            )
         }
     }
 
@@ -129,7 +130,7 @@ class OpenAIService {
 
         // Determine which model to use
         let modelToUse: Model
-        if case .custom(let value) = model, value.isEmpty {
+        if case let .custom(value) = model, value.isEmpty {
             modelToUse = .custom(currentModel)
         } else {
             modelToUse = model
@@ -175,7 +176,7 @@ class OpenAIService {
 
         // Determine which model to use
         let modelToUse: Model
-        if case .custom(let value) = model, value.isEmpty {
+        if case let .custom(value) = model, value.isEmpty {
             modelToUse = .custom(currentModel)
         } else {
             modelToUse = model

@@ -5,18 +5,18 @@
 //  Created by AI on 1/15/25.
 //
 
-import Foundation
 import AppKit
+import Foundation
 
 extension NSImage {
     /// Converts the image to JPEG format with specified compression factor
     /// - Parameter compressionFactor: Compression quality from 0.0 (lowest) to 1.0 (highest). Default is 0.7
     /// - Returns: JPEG data or nil if conversion fails
     func jpegData(compressionFactor: CGFloat = 0.7) -> Data? {
-        guard let cgImage = self.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        guard let cgImage = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
 
         let imageRep = NSBitmapImageRep(cgImage: cgImage)
-        imageRep.size = self.size
+        imageRep.size = size
 
         return imageRep.representation(using: .jpeg, properties: [.compressionFactor: compressionFactor])
     }

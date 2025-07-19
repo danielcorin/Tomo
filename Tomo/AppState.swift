@@ -5,13 +5,13 @@
 //  Created by AI on 4/15/25.
 //
 
-import Foundation
-import SwiftUI
-import HotKey
 import AppKit
+import Combine
+import Foundation
+import HotKey
 import KeyboardShortcuts
 import OSLog
-import Combine
+import SwiftUI
 
 @MainActor
 class ChatAppState: ObservableObject {
@@ -62,7 +62,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
 
     private var cancellables = Set<AnyCancellable>()
 
-    private override init() {
+    override private init() {
         super.init()
         setupManagers()
         setupMessageObserver()

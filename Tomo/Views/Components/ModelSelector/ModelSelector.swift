@@ -19,8 +19,8 @@ struct ModelSelector: View {
 
     enum AnimationDirection {
         case none
-        case leftToRight  // models → personas
-        case rightToLeft  // personas → models
+        case leftToRight // models → personas
+        case rightToLeft // personas → models
     }
 
     let onModelSelected: (Provider, String) -> Void
@@ -33,7 +33,7 @@ struct ModelSelector: View {
         onPersonaSelected: @escaping (Persona?) -> Void,
         onDismiss: @escaping () -> Void
     ) {
-        self._selectorMode = selectorMode
+        _selectorMode = selectorMode
         self.onModelSelected = onModelSelected
         self.onPersonaSelected = onPersonaSelected
         self.onDismiss = onDismiss
@@ -209,7 +209,7 @@ struct ModelSelector: View {
             }
             return .ignored
         })
-        .onChange(of: selectorMode) { oldValue, newValue in
+        .onChange(of: selectorMode) { _, _ in
             searchText = ""
             updateSelectedIndex()
             // Ensure focus is maintained when switching modes using main async queue
@@ -246,7 +246,7 @@ struct ModelSelector: View {
 
     // MARK: - Helper Methods
 
-    private func handleModeChange(from oldMode: SelectorMode, to newMode: SelectorMode) {
+    private func handleModeChange(from _: SelectorMode, to newMode: SelectorMode) {
         if newMode == .personas {
             switchToPersonas()
         } else {
@@ -312,7 +312,8 @@ struct ModelSelector: View {
 
         guard let selectedProviderId = providerManager.selectedProviderId,
               let selectedProvider = providerManager.providers.first(where: { $0.id == selectedProviderId }),
-              let selectedModel = selectedProvider.selectedModel else {
+              let selectedModel = selectedProvider.selectedModel
+        else {
             return 0
         }
 
@@ -387,7 +388,7 @@ struct ModelSelector: View {
         }
     }
 
-        private func openSettingsTab() {
+    private func openSettingsTab() {
         let settingsTab = selectorMode == .models ? "Providers" : "Personas"
 
         // Defer settings opening to avoid state update conflicts
@@ -405,7 +406,7 @@ struct ModelSelector: View {
         selectorMode: .constant(.models),
         onModelSelected: { _, _ in },
         onPersonaSelected: { _ in },
-        onDismiss: { }
+        onDismiss: {}
     )
     .environmentObject(ProviderConfigurationManager.shared)
     .environmentObject(PersonaManager.shared)

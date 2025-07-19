@@ -5,9 +5,9 @@
 //  Created by AI on 4/15/25.
 //
 
+import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
-import OSLog
 
 struct ChatInputView: View {
     @ObservedObject var viewModel: ChatViewModel

@@ -16,7 +16,7 @@ struct TextPreviewCell: View {
     // Overloaded initializer without onRemove function (for message view)
     init(capturedText: CapturedText) {
         self.capturedText = capturedText
-        self.onRemove = nil
+        onRemove = nil
     }
 
     var body: some View {
@@ -65,13 +65,13 @@ struct TextPreviewCell: View {
 
                     // Remove button (only shown if onRemove is provided)
                     if let onRemove = onRemove {
-                    Button(action: onRemove) {
-                        SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
-                            .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(BorderlessButtonStyle())
-                    .withHoverEffectAndCursor($isRemoveButtonHovered)
+                        Button(action: onRemove) {
+                            SystemImage("xmark.circle.fill", size: DesignSystem.Size.iconSmall, color: DesignSystem.Colors.textPrimary)
+                                .background(DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high))
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(BorderlessButtonStyle())
+                        .withHoverEffectAndCursor($isRemoveButtonHovered)
                     }
                 }
                 .paddingHorizontal(DesignSystem.Spacing.xs)

@@ -1,5 +1,5 @@
-import SwiftUI
 import KeyboardShortcuts
+import SwiftUI
 
 // Extend KeyboardShortcuts.Name with our custom shortcut names
 extension KeyboardShortcuts.Name {

@@ -5,8 +5,8 @@
 //  Created by AI on 4/16/25.
 //
 
-import SwiftUI
 import MarkdownUI
+import SwiftUI
 
 // Dedicated Markdown View component
 struct MarkdownView: View {
@@ -28,7 +28,7 @@ struct MarkdownView: View {
 
 extension View {
     func markdownStyle(for role: MessageRole = .assistant, allowTextSelection: Bool = true) -> some View {
-        self.modifier(MarkdownStyleModifier(role: role, allowTextSelection: allowTextSelection))
+        modifier(MarkdownStyleModifier(role: role, allowTextSelection: allowTextSelection))
     }
 }
 
@@ -124,15 +124,15 @@ struct MarkdownStyleModifier: ViewModifier {
                 FontSize(.em(0.85))
                 ForegroundColor(DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.high))
                 BackgroundColor(colorScheme == .dark ?
-                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
-                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3))
+                    DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                    DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3))
             }
             .codeBlock { configuration in
                 let codeText = configuration.content
                 let language = configuration.language ?? ""
                 let backgroundColor = colorScheme == .dark ?
-                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
-                  DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3)
+                    DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                    DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3)
 
                 VStack(spacing: 0) {
                     CodeBlockTopBarContainer(language: language, codeText: codeText)
@@ -153,9 +153,9 @@ struct MarkdownStyleModifier: ViewModifier {
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
                         .stroke(colorScheme == .dark ?
-                          DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
-                          DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight),
-                          lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                            DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                            DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight),
+                            lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
                 .markdownMargin(top: .em(0.8), bottom: .em(1))
             }
@@ -191,15 +191,15 @@ struct MarkdownStyleModifier: ViewModifier {
                         Rectangle()
                             .frame(width: DesignSystem.Spacing.xs.rawValue)
                             .foregroundColor(role == .user ?
-                                            (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.medium + 0.1) :
-                                                                   DesignSystem.Colors.info.opacity(DesignSystem.Opacity.medium - 0.1)) :
-                                            (colorScheme == .dark ? DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.medium + 0.1) :
-                                                                   DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.medium - 0.1))),
+                                (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.medium + 0.1) :
+                                    DesignSystem.Colors.info.opacity(DesignSystem.Opacity.medium - 0.1)) :
+                                (colorScheme == .dark ? DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.medium + 0.1) :
+                                    DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.medium - 0.1))),
                         alignment: .leading
                     )
                     .background(colorScheme == .dark ?
-                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3) :
-                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 5))
+                        DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3) :
+                        DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 5))
                     .cornerRadius(DesignSystem.Radius.small.rawValue)
             }
             .table { configuration in
@@ -207,27 +207,27 @@ struct MarkdownStyleModifier: ViewModifier {
                     .markdownTableBorderStyle(
                         TableBorderStyle(
                             color: colorScheme == .dark ?
-                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light + 0.1) :
-                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light),
+                                DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light + 0.1) :
+                                DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light),
                             width: DesignSystem.Layout.defaultStrokeWidth
                         )
                     )
                     .markdownTableBackgroundStyle(
                         .alternatingRows(
                             colorScheme == .dark ?
-                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight - 0.03) :
-                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3),
+                                DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight - 0.03) :
+                                DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight / 3),
                             DesignSystem.Colors.clear,
                             header: colorScheme == .dark ?
-                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
-                              DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight - 0.03)
+                                DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
+                                DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight - 0.03)
                         )
                     )
             }
             .link {
                 let linkColor = role == .user ?
-                                (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.info) :
-                                (colorScheme == .dark ? Color.cyan.opacity(DesignSystem.Opacity.high + 0.2) : Color.cyan)
+                    (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.info) :
+                    (colorScheme == .dark ? Color.cyan.opacity(DesignSystem.Opacity.high + 0.2) : Color.cyan)
                 ForegroundColor(linkColor)
                 UnderlineStyle(.single)
             }
@@ -240,14 +240,14 @@ struct MarkdownStyleModifier: ViewModifier {
             .thematicBreak {
                 Divider()
                     .background(colorScheme == .dark ?
-                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light + 0.1) :
-                      DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light))
+                        DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light + 0.1) :
+                        DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.light))
                     .markdownMargin(top: .em(1), bottom: .em(1))
             }
             .taskListMarker { configuration in
                 let color = role == .user ?
-                          (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.info) :
-                          (colorScheme == .dark ? DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.textTertiary)
+                    (colorScheme == .dark ? DesignSystem.Colors.info.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.info) :
+                    (colorScheme == .dark ? DesignSystem.Colors.textTertiary.opacity(DesignSystem.Opacity.high + 0.2) : DesignSystem.Colors.textTertiary)
                 Image(systemName: configuration.isCompleted ? "checkmark.square.fill" : "square")
                     .foregroundColor(color)
                     .imageScale(.small)
@@ -297,9 +297,9 @@ struct CodeBlockTopBarContainer: View {
 
         > Blockquotes look like this
         """, role: .assistant)
-        .padding()
-        .background(Color.gray.opacity(0.1))
-        .cornerRadius(8)
+            .padding()
+            .background(Color.gray.opacity(0.1))
+            .cornerRadius(8)
 
         // User style
         MarkdownView(content: """
@@ -311,9 +311,9 @@ struct CodeBlockTopBarContainer: View {
         2. Second item
            - Nested item
         """, role: .user)
-        .padding()
-        .background(Color.blue.opacity(0.1))
-        .cornerRadius(8)
+            .padding()
+            .background(Color.blue.opacity(0.1))
+            .cornerRadius(8)
     }
     .padding()
 }

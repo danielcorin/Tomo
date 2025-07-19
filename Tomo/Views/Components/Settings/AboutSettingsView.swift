@@ -93,8 +93,7 @@ struct AboutSettingsView: View {
             // Try to find where the files actually are
             do {
                 let _ = try FileManager.default.contentsOfDirectory(atPath: resourcePath)
-            } catch {
-            }
+            } catch {}
             return
         }
 
@@ -134,10 +133,9 @@ struct AboutSettingsView: View {
             // Sort alphabetically by name (case-insensitive)
             let sortedLicenses = loadedLicenses.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
-            self.licenses = sortedLicenses
+            licenses = sortedLicenses
 
-        } catch {
-        }
+        } catch {}
     }
 
     private func loadLibraryResults(resourcePath: String) -> [LibraryResult] {
@@ -221,7 +219,7 @@ struct AboutSettingsView: View {
             "SwiftOpenAI": "OpenAI API client library for Swift",
             "HotKey": "Simple global shortcuts in macOS",
             "NetworkImage": "Async image loading for SwiftUI",
-            "cmark-gfm": "GitHub's fork of the cmark Markdown parser"
+            "cmark-gfm": "GitHub's fork of the cmark Markdown parser",
         ]
 
         if let description = descriptions[name] {

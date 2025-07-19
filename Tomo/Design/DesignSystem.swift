@@ -10,8 +10,8 @@ import SwiftUI
 /// Design system for Tomo app
 /// Contains centralized constants for spacing, colors, typography, and other UI elements
 enum DesignSystem {
-
     // MARK: - Spacing
+
     enum Spacing {
         // One spacing
         case one
@@ -52,6 +52,7 @@ enum DesignSystem {
     }
 
     // MARK: - Radius
+
     enum Radius {
         /// Small corner radius (4pt)
         case small
@@ -80,6 +81,7 @@ enum DesignSystem {
     }
 
     // MARK: - Opacity
+
     enum Opacity {
         /// Very low opacity (10%)
         static let ultraLight: Double = 0.1
@@ -97,6 +99,7 @@ enum DesignSystem {
     }
 
     // MARK: - Size
+
     enum Size {
         /// Icon tiny size (8pt)
         static let iconTiny: CGFloat = 8
@@ -126,6 +129,7 @@ enum DesignSystem {
     }
 
     // MARK: - Typography
+
     enum Typography {
         /// Caption font style
         case caption
@@ -144,6 +148,7 @@ enum DesignSystem {
     }
 
     // MARK: - Duration
+
     enum Duration {
         /// Fast animation (0.1s)
         case fast
@@ -172,6 +177,7 @@ enum DesignSystem {
     }
 
     // MARK: - Colors
+
     enum Colors {
         // System color variants with semantic naming
 
@@ -213,6 +219,7 @@ enum DesignSystem {
     }
 
     // MARK: - Layout
+
     enum Layout {
         /// Default stroke width for borders
         static let defaultStrokeWidth: CGFloat = 1

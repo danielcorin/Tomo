@@ -1,13 +1,13 @@
 import Foundation
-import SwiftUI
 import OSLog
+import SwiftUI
 
 @MainActor
 class SelectorManager: ObservableObject {
     @Published var isModelSelectorVisible = false
     @Published var selectorMode: SelectorMode = .models
 
-    private var lastSelectorActionTime: Date = Date.distantPast
+    private var lastSelectorActionTime: Date = .distantPast
     private var lastSelectorAction: String = ""
     private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "SelectorManager")
 
@@ -24,7 +24,7 @@ class SelectorManager: ObservableObject {
         )
     }
 
-    @objc private func handleShowModelSelector(_ notification: Notification) {
+    @objc private func handleShowModelSelector(_: Notification) {
         toggleModelSelector()
     }
 

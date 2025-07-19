@@ -127,7 +127,8 @@ struct SelectorPersonaRow: View {
             if !isCreateOption {
                 if let persona = persona,
                    let selectedPersona = personaManager.selectedPersona,
-                   persona.id == selectedPersona.id {
+                   persona.id == selectedPersona.id
+                {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(.accentColor)
                         .font(.system(size: DesignSystem.Size.iconMedium))

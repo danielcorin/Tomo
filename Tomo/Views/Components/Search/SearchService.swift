@@ -96,7 +96,8 @@ class SearchService: ObservableObject {
         guard let message = messages.first(where: { $0.id == matchInfo.messageId }),
               let matchData = searchMatches.first(where: { $0.messageId == matchInfo.messageId }),
               matchInfo.rangeIndex >= 0,
-              matchInfo.rangeIndex < matchData.ranges.count else {
+              matchInfo.rangeIndex < matchData.ranges.count
+        else {
             // Fallback to simple center positioning if validation fails
             NotificationCenter.default.post(
                 name: NSNotification.Name("ScrollToSearchMatch"),
@@ -116,7 +117,8 @@ class SearchService: ObservableObject {
 
         // Validate match range against message content
         guard matchRange.location >= 0,
-              matchRange.location + matchRange.length <= message.content.count else {
+              matchRange.location + matchRange.length <= message.content.count
+        else {
             // Invalid range, use fallback positioning
             NotificationCenter.default.post(
                 name: NSNotification.Name("ScrollToSearchMatch"),

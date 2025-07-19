@@ -8,8 +8,7 @@
 import SwiftUI
 
 /// Handles search result scrolling and positioning logic
-struct SearchScrollHandler {
-
+enum SearchScrollHandler {
     /// Handles scroll to search match notifications and performs the scrolling
     /// - Parameter scrollProxy: The ScrollViewReader proxy for scrolling
     /// - Returns: A view modifier that handles the scroll notification
@@ -45,7 +44,8 @@ struct SearchScrollHandler {
 
                 // Validate match range before calculating text position
                 guard scrollInfo.matchRange.location >= 0,
-                      scrollInfo.matchRange.location <= scrollInfo.messageContent.count else {
+                      scrollInfo.matchRange.location <= scrollInfo.messageContent.count
+                else {
                     scrollProxy.scrollTo(scrollInfo.messageId, anchor: .center)
                     return
                 }
@@ -85,7 +85,8 @@ struct SearchScrollHandler {
     private static func calculatePreciseAnchor(matchLineNumber: Int, totalLines: Int, containerWidth: CGFloat, viewportHeight: CGFloat) -> UnitPoint {
         // Input validation
         guard totalLines > 0, matchLineNumber >= 0, matchLineNumber < totalLines,
-              containerWidth > 0, viewportHeight > 0 else {
+              containerWidth > 0, viewportHeight > 0
+        else {
             return .center
         }
 

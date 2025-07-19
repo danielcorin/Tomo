@@ -48,7 +48,7 @@ struct Message: Identifiable, Equatable {
         self.content = content
         self.timestamp = timestamp
         self.wasTruncated = wasTruncated
-        self.images = messageImages
+        images = messageImages
         self.texts = texts
         self.modelName = modelName
         self.error = error

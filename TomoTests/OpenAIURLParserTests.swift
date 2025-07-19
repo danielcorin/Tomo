@@ -1,8 +1,7 @@
-import XCTest
 @testable import Tomo
+import XCTest
 
 final class OpenAIURLParserTests: XCTestCase {
-
     func testOllama() {
         let url = "http://localhost:11434"
         let (baseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(url)

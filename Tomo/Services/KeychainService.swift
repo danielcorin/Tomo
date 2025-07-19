@@ -1,6 +1,6 @@
 import Foundation
-import Security
 import LocalAuthentication
+import Security
 
 enum KeychainError: Error, LocalizedError {
     case itemNotFound
@@ -16,13 +16,13 @@ enum KeychainError: Error, LocalizedError {
             return "The item already exists in the keychain"
         case .invalidItemFormat:
             return "The data retrieved from the keychain was in an unexpected format"
-        case .unexpectedStatus(let status):
+        case let .unexpectedStatus(status):
             return "Operation failed with status: \(status)"
         }
     }
 }
 
-struct KeychainService {
+enum KeychainService {
     private static let service = Bundle.main.bundleIdentifier ?? "com.Tomo.app"
 
     // Save string value to keychain
@@ -50,7 +50,7 @@ struct KeychainService {
             kSecAttrAccount as String: key,
             kSecValueData as String: data,
             kSecAttrAccessControl as String: access as Any,
-            kSecUseAuthenticationContext as String: authContext
+            kSecUseAuthenticationContext as String: authContext,
         ]
 
         // Delete any existing item
@@ -71,7 +71,7 @@ struct KeychainService {
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
             kSecMatchLimit as String: kSecMatchLimitOne,
-            kSecReturnData as String: true
+            kSecReturnData as String: true,
         ]
 
         var item: CFTypeRef?
@@ -86,7 +86,8 @@ struct KeychainService {
         }
 
         guard let data = item as? Data,
-              let value = String(data: data, encoding: .utf8) else {
+              let value = String(data: data, encoding: .utf8)
+        else {
             throw KeychainError.invalidItemFormat
         }
 
@@ -102,11 +103,11 @@ struct KeychainService {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: key
+            kSecAttrAccount as String: key,
         ]
 
         let attributes: [String: Any] = [
-            kSecValueData as String: data
+            kSecValueData as String: data,
         ]
 
         let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
@@ -125,7 +126,7 @@ struct KeychainService {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: key
+            kSecAttrAccount as String: key,
         ]
 
         let status = SecItemDelete(query as CFDictionary)

@@ -1,9 +1,8 @@
-import Foundation
 import AppKit
+import Foundation
 
 @MainActor
 final class WindowPositioningService: ObservableObject {
-
     // MARK: - Types
 
     enum WindowPosition {
@@ -20,9 +19,9 @@ final class WindowPositioningService: ObservableObject {
 
     // MARK: - Animation Configuration
 
-    private struct AnimationConfig {
-        static let horizontalVelocity: CGFloat = 4500.0  // Faster for left/right
-        static let verticalVelocity: CGFloat = 2500.0    // Slightly slower for up/down
+    private enum AnimationConfig {
+        static let horizontalVelocity: CGFloat = 4500.0 // Faster for left/right
+        static let verticalVelocity: CGFloat = 2500.0 // Slightly slower for up/down
         static let minDuration: TimeInterval = 0.12
         static let maxDuration: TimeInterval = 0.4
     }

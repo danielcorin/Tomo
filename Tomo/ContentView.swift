@@ -5,8 +5,8 @@
 //  Created by Daniel Corin on 4/15/25.
 //
 
-import SwiftUI
 import AppKit
+import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
@@ -85,7 +85,7 @@ extension ContentView {
         let material: NSVisualEffectView.Material
         let blendingMode: NSVisualEffectView.BlendingMode
 
-        func makeNSView(context: Context) -> NSVisualEffectView {
+        func makeNSView(context _: Context) -> NSVisualEffectView {
             let view = NSVisualEffectView()
             view.material = material
             view.blendingMode = blendingMode
@@ -93,7 +93,7 @@ extension ContentView {
             return view
         }
 
-        func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        func updateNSView(_ nsView: NSVisualEffectView, context _: Context) {
             nsView.material = material
             nsView.blendingMode = blendingMode
         }

@@ -1,5 +1,5 @@
-import SwiftUI
 import KeyboardShortcuts
+import SwiftUI
 
 struct HotkeysSettingsView: View {
     let contentPadding: CGFloat

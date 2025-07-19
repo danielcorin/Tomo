@@ -1,6 +1,6 @@
 import Foundation
-import SwiftUI
 import OSLog
+import SwiftUI
 
 @MainActor
 class TextCaptureManager: ObservableObject {
@@ -58,7 +58,8 @@ class TextCaptureManager: ObservableObject {
 
                 // Only show the app for errors that might need user attention
                 if let captureError = error as? TextCaptureService.TextCaptureError,
-                   captureError == .accessibilityPermissionDenied {
+                   captureError == .accessibilityPermissionDenied
+                {
                     windowManager?.makeVisible()
 
                     // Focus the chat input

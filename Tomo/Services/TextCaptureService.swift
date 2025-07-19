@@ -1,5 +1,5 @@
-import Foundation
 import Cocoa
+import Foundation
 import OSLog
 
 struct CapturedText {
@@ -157,8 +157,8 @@ class TextCaptureService {
 
         var selectedTextValue: CFTypeRef?
         let selectedTextResult = AXUIElementCopyAttributeValue(unsafeBitCast(element, to: AXUIElement.self),
-                                                              kAXSelectedTextAttribute as CFString,
-                                                              &selectedTextValue)
+                                                               kAXSelectedTextAttribute as CFString,
+                                                               &selectedTextValue)
 
         if selectedTextResult != .success {
             logger.debug("Failed to get selected text: \(selectedTextResult.rawValue)")

@@ -1,8 +1,6 @@
-import SwiftUI
 import KeyboardShortcuts
 import Sparkle
-
-
+import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState

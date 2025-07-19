@@ -49,7 +49,7 @@ struct EditProviderView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.windowBackgroundColor))
         .alert("Error", isPresented: $showingError) {
-            Button("OK") { }
+            Button("OK") {}
         } message: {
             Text(errorMessage)
         }
@@ -139,8 +139,8 @@ struct EditProviderView: View {
 
             // API Key URL link for supported providers
             if !provider.isCustom && provider.name != "Ollama",
-               let keyUrl = ProviderURLs.apiKeyUrls[provider.baseURL] {
-
+               let keyUrl = ProviderURLs.apiKeyUrls[provider.baseURL]
+            {
                 HStack(spacing: DesignSystem.Spacing.small.value) {
                     SystemImage(
                         "link",

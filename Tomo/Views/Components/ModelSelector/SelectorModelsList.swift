@@ -62,7 +62,8 @@ struct SelectorModelsList: View {
     private func findCurrentlySelectedModelIndex() -> Int {
         guard let selectedProviderId = providerManager.selectedProviderId,
               let selectedProvider = providerManager.providers.first(where: { $0.id == selectedProviderId }),
-              let selectedModel = selectedProvider.selectedModel else {
+              let selectedModel = selectedProvider.selectedModel
+        else {
             return 0
         }
 
@@ -128,7 +129,7 @@ struct SelectorProviderSection: View {
 
     private func getGlobalIndex(providerIndex: Int, modelIndex: Int) -> Int {
         var index = 0
-        for i in 0..<providerIndex {
+        for i in 0 ..< providerIndex {
             index += filteredProviders[i].1.count
         }
         return index + modelIndex

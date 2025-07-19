@@ -25,7 +25,7 @@ struct HighlightedText: View {
         // Apply highlighting to all matches
         for range in matchRanges {
             if let swiftRange = Range(range, in: text) {
-                let attributedRange = AttributedString.Index(swiftRange.lowerBound, within: attributedString)!..<AttributedString.Index(swiftRange.upperBound, within: attributedString)!
+                let attributedRange = AttributedString.Index(swiftRange.lowerBound, within: attributedString)! ..< AttributedString.Index(swiftRange.upperBound, within: attributedString)!
 
                 // Use yellow for current match, system highlight color for other matches
                 let isCurrentMatchRange = (currentMatchRange == range && isCurrentMatch)

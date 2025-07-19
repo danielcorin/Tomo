@@ -8,20 +8,20 @@ struct Persona: Identifiable, Codable, Equatable {
     var updatedAt: Date
 
     init(name: String, prompt: String) {
-        self.id = UUID()
+        id = UUID()
         self.name = name
         self.prompt = prompt
-        self.createdAt = Date()
-        self.updatedAt = Date()
+        createdAt = Date()
+        updatedAt = Date()
     }
 
     mutating func updatePrompt(_ newPrompt: String) {
-        self.prompt = newPrompt
-        self.updatedAt = Date()
+        prompt = newPrompt
+        updatedAt = Date()
     }
 
     mutating func updateName(_ newName: String) {
-        self.name = newName
-        self.updatedAt = Date()
+        name = newName
+        updatedAt = Date()
     }
 }

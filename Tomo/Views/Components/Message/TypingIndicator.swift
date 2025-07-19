@@ -13,7 +13,7 @@ struct TypingIndicator: View {
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.xs.value) {
-            ForEach(0..<3, id: \.self) { index in
+            ForEach(0 ..< 3, id: \.self) { index in
                 Circle()
                     .fill(Color.secondary)
                     .frame(width: 6, height: 6)

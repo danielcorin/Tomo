@@ -5,8 +5,8 @@
 //  Created by AI on 4/15/25.
 //
 
-import SwiftUI
 import MarkdownUI
+import SwiftUI
 
 struct MessageContentView: View {
     let message: Message

@@ -58,7 +58,8 @@ struct ImagePreviewPopover: View {
 
     var compressedImage: NSImage {
         guard let jpegData = image.jpegData(compressionFactor: 0.7),
-              let compressedNSImage = NSImage(data: jpegData) else {
+              let compressedNSImage = NSImage(data: jpegData)
+        else {
             return image // Fallback to original if compression fails
         }
         return compressedNSImage

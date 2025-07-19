@@ -5,11 +5,11 @@
 //  Created by Daniel Corin on 4/15/25.
 //
 
-import SwiftUI
-import HotKey
 import AppKit
-import SwiftOpenAI
+import HotKey
 import Sparkle
+import SwiftOpenAI
+import SwiftUI
 
 // This view model class publishes when new updates can be checked by the user
 final class CheckForUpdatesViewModel: ObservableObject {
@@ -28,7 +28,7 @@ struct CheckForUpdatesView: View {
 
     init(updater: SPUUpdater) {
         self.updater = updater
-        self.checkForUpdatesViewModel = CheckForUpdatesViewModel(updater: updater)
+        checkForUpdatesViewModel = CheckForUpdatesViewModel(updater: updater)
     }
 
     var body: some View {
@@ -59,10 +59,10 @@ struct TomoApp: App {
 
     var body: some Scene {
         WindowGroup {
-                    ContentView()
-            .environmentObject(appState)
-            .environmentObject(providerManager)
-            .environmentObject(PersonaManager.shared)
+            ContentView()
+                .environmentObject(appState)
+                .environmentObject(providerManager)
+                .environmentObject(PersonaManager.shared)
                 .background(SettingsLinkHandler())
         }
         .handlesExternalEvents(matching: Set(arrayLiteral: "*"))
@@ -190,7 +190,7 @@ struct TomoApp: App {
         }
     }
 
-        private func clearPersona() {
+    private func clearPersona() {
         DispatchQueue.main.async {
             let personaManager = PersonaManager.shared
 
@@ -209,7 +209,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarItem: NSStatusItem?
     weak var updaterController: SPUStandardUpdaterController?
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
+    func applicationDidFinishLaunching(_: Notification) {
         // Disable window tabbing
         NSWindow.allowsAutomaticWindowTabbing = false
 
@@ -259,7 +259,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Check if settings window is currently open
         let settingsWindow = NSApp.windows.first { window in
             window.title == "Settings" ||
-            window.contentViewController?.view.subviews.contains { $0 is NSHostingView<SettingsView> } == true
+                window.contentViewController?.view.subviews.contains { $0 is NSHostingView<SettingsView> } == true
         }
         let wasSettingsOpen = settingsWindow != nil
 
@@ -335,7 +335,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
 
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         // Always try to show the main window when app icon is clicked
         Task { @MainActor in
             appState?.makeVisible()
@@ -358,7 +358,8 @@ struct SettingsLinkHandler: View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenSettings"))) { notification in
                 // Extract tab information from notification if provided
                 if let userInfo = notification.userInfo,
-                   let tab = userInfo["tab"] as? String {
+                   let tab = userInfo["tab"] as? String
+                {
                     AppState.shared.openSettingsTab(tab)
                 }
                 openSettings()

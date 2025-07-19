@@ -90,7 +90,7 @@ struct AddProviderView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.windowBackgroundColor))
         .alert("Error", isPresented: $showingError) {
-            Button("OK") { }
+            Button("OK") {}
         } message: {
             Text(errorMessage)
         }
@@ -121,8 +121,8 @@ struct AddProviderView: View {
 
                     ForEach(preConfiguredTypes, id: \.self) { providerType in
                         Text(providerManager.isProviderTypeConfigured(providerType)
-                             ? "\(providerType) (Already configured)"
-                             : providerType)
+                            ? "\(providerType) (Already configured)"
+                            : providerType)
                             .tag(providerType)
                     }
 
@@ -247,8 +247,8 @@ struct AddProviderView: View {
             // API Key URL link for supported providers
             if !selectedProviderType.isEmpty && !isCustomProvider && selectedProviderType != "Ollama",
                let preConfigured = Provider.preConfiguredProviders.first(where: { $0.name == selectedProviderType }),
-               let keyUrl = ProviderURLs.apiKeyUrls[preConfigured.baseURL] {
-
+               let keyUrl = ProviderURLs.apiKeyUrls[preConfigured.baseURL]
+            {
                 HStack(spacing: DesignSystem.Spacing.small.value) {
                     SystemImage(
                         "link",
@@ -298,7 +298,7 @@ struct AddProviderView: View {
 
                 if !models.isEmpty {
                     VStack(spacing: DesignSystem.Spacing.small.value) {
-                        ForEach(Array(models.enumerated()), id: \.offset) { index, model in
+                        ForEach(Array(models.enumerated()), id: \.offset) { _, model in
                             ModelRemoveRow(
                                 model: model,
                                 isHovered: hoveredModelButtons.contains(model),
