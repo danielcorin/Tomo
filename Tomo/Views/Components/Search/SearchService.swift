@@ -148,7 +148,7 @@ class SearchService: ObservableObject {
         let windowHeight = window?.frame.height ?? defaultWindowHeight
 
         // Validate window dimensions
-        guard windowWidth > 0 && windowHeight > 0 else {
+        guard windowWidth > 0, windowHeight > 0 else {
             // Use fallback if window dimensions are invalid
             NotificationCenter.default.post(
                 name: NSNotification.Name("ScrollToSearchMatch"),
@@ -220,7 +220,7 @@ class SearchService: ObservableObject {
 
     func updateMessages(_ messages: [Message]) {
         self.messages = messages
-        if isSearchVisible && !searchQuery.isEmpty {
+        if isSearchVisible, !searchQuery.isEmpty {
             performSearch()
         }
     }

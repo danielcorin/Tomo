@@ -141,7 +141,7 @@ struct PersonaEditView: View {
 
         // Check for duplicate names (excluding current persona if editing)
         let existingNames = personaManager.personas.compactMap { existingPersona -> String? in
-            if isEditing && existingPersona.id == persona!.id {
+            if isEditing, existingPersona.id == persona!.id {
                 return nil // Exclude current persona when editing
             }
             return existingPersona.name

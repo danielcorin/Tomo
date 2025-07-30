@@ -77,7 +77,7 @@ struct UpdaterSettingsView: View {
         let title: String
         @Binding var isOn: Bool
         let isDisabled: Bool
-        var onChange: ((Bool) -> Void)? = nil
+        var onChange: ((Bool) -> Void)?
 
         @State private var localIsOn: Bool
 

@@ -375,11 +375,11 @@ struct ModelSelector: View {
                 }
             } else {
                 // Normal persona selection logic
-                if shouldShowNoneOption && selectedIndex == 0 {
+                if shouldShowNoneOption, selectedIndex == 0 {
                     handlePersonaSelection(persona: nil)
                 } else {
                     let personaIndex = shouldShowNoneOption ? selectedIndex - 1 : selectedIndex
-                    if personaIndex >= 0 && personaIndex < filteredPersonas.count {
+                    if personaIndex >= 0, personaIndex < filteredPersonas.count {
                         let persona = filteredPersonas[personaIndex]
                         handlePersonaSelection(persona: persona)
                     }

@@ -339,7 +339,7 @@ struct AddProviderView: View {
 
     private func addModel() {
         let trimmedModel = newModel.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedModel.isEmpty && !models.contains(trimmedModel) {
+        if !trimmedModel.isEmpty, !models.contains(trimmedModel) {
             models.append(trimmedModel)
             newModel = ""
         }

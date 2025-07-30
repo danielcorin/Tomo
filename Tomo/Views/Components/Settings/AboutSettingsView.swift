@@ -92,7 +92,7 @@ struct AboutSettingsView: View {
         if !fileExists {
             // Try to find where the files actually are
             do {
-                let _ = try FileManager.default.contentsOfDirectory(atPath: resourcePath)
+                _ = try FileManager.default.contentsOfDirectory(atPath: resourcePath)
             } catch {}
             return
         }

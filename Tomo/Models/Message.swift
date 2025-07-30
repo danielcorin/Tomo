@@ -23,8 +23,8 @@ struct Message: Identifiable, Equatable {
     var images: [MessageImage] = []
     var texts: [MessageText] = []
     var modelName: String = ""
-    var error: String? = nil
-    var personaId: UUID? = nil
+    var error: String?
+    var personaId: UUID?
 
     init(id: UUID = UUID(), role: MessageRole, content: String, timestamp: Date = Date(), wasTruncated: Bool = false, images: [NSImage] = [], texts: [MessageText] = [], modelName: String = "", error: String? = nil, personaId: UUID? = nil) {
         self.id = id

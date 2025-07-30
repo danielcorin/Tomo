@@ -1,1 +1,1 @@
-Read the rules in .curso/rules
+Read the rules in .cursor/rules

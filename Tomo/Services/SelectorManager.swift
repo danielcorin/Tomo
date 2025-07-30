@@ -35,17 +35,17 @@ class SelectorManager: ObservableObject {
         let currentAction = "toggleModel"
 
         // Only debounce if it's the same action repeated rapidly
-        if timeSinceLastAction < 0.25 && lastSelectorAction == currentAction {
+        if timeSinceLastAction < 0.25, lastSelectorAction == currentAction {
             return
         }
 
         lastSelectorActionTime = now
         lastSelectorAction = currentAction
 
-        if isModelSelectorVisible && selectorMode == .models {
+        if isModelSelectorVisible, selectorMode == .models {
             // Model selector is open, hide it
             hideModelSelector()
-        } else if isModelSelectorVisible && selectorMode == .personas {
+        } else if isModelSelectorVisible, selectorMode == .personas {
             // Persona selector is open, switch to models with animation
             NotificationCenter.default.post(name: NSNotification.Name("SwitchToModels"), object: nil)
         } else {
@@ -62,17 +62,17 @@ class SelectorManager: ObservableObject {
         let currentAction = "showPersona"
 
         // Only debounce if it's the same action repeated rapidly
-        if timeSinceLastAction < 0.25 && lastSelectorAction == currentAction {
+        if timeSinceLastAction < 0.25, lastSelectorAction == currentAction {
             return
         }
 
         lastSelectorActionTime = now
         lastSelectorAction = currentAction
 
-        if isModelSelectorVisible && selectorMode == .personas {
+        if isModelSelectorVisible, selectorMode == .personas {
             // Persona selector is open, hide it
             hideModelSelector()
-        } else if isModelSelectorVisible && selectorMode == .models {
+        } else if isModelSelectorVisible, selectorMode == .models {
             // Model selector is open, switch to personas with animation
             NotificationCenter.default.post(name: NSNotification.Name("SwitchToPersonas"), object: nil)
         } else {

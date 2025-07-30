@@ -10,6 +10,11 @@ import SwiftUI
 struct AttachmentsPreviewView: View {
     @ObservedObject var viewModel: ChatViewModel
 
+    // Create a computed property that only depends on attachment data
+    private var hasAttachments: Bool {
+        !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty
+    }
+
     var body: some View {
         if !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {

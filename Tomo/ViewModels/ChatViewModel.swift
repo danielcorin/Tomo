@@ -164,7 +164,7 @@ class ChatViewModel: ObservableObject {
             var messageContent = message.content
 
             // If this is a user message with texts, append them to the content
-            if role == .user && !message.texts.isEmpty {
+            if role == .user, !message.texts.isEmpty {
                 // Add a separator if there's already content
                 if !messageContent.isEmpty {
                     messageContent += "\n\n"
@@ -237,7 +237,7 @@ class ChatViewModel: ObservableObject {
             messages.removeLast() // Remove assistant message
 
             // Also remove the preceding user message if it exists and repopulate input
-            if !messages.isEmpty && messages.last?.role == .user {
+            if !messages.isEmpty, messages.last?.role == .user {
                 let userMessage = messages.removeLast()
 
                 // Repopulate the input fields with the deleted user message
@@ -439,7 +439,7 @@ class ChatViewModel: ObservableObject {
         var pairIds: [UUID] = []
 
         // Add bounds checking to prevent crashes
-        guard messageIndex >= 0 && messageIndex < messages.count else {
+        guard messageIndex >= 0, messageIndex < messages.count else {
             return pairIds
         }
 
@@ -460,7 +460,7 @@ class ChatViewModel: ObservableObject {
 
     private func performDeletion(for messageIndex: Int) {
         // Add bounds checking to prevent crashes
-        guard messageIndex >= 0 && messageIndex < messages.count else {
+        guard messageIndex >= 0, messageIndex < messages.count else {
             cancelDeletionConfirmation()
             return
         }
@@ -483,11 +483,11 @@ class ChatViewModel: ObservableObject {
             }
         } else { // Odd index
             // Make sure there's a message before this one to delete
-            if messageIndex > 0 && messageIndex < messages.count {
+            if messageIndex > 0, messageIndex < messages.count {
                 // Delete the current message first, then the previous one
                 messages.remove(at: messageIndex)
                 let previousIndex = messageIndex - 1
-                if previousIndex >= 0 && previousIndex < messages.count { // Re-check bounds
+                if previousIndex >= 0, previousIndex < messages.count { // Re-check bounds
                     messages.remove(at: previousIndex)
                 }
             } else if messageIndex < messages.count {

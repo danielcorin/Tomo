@@ -180,7 +180,7 @@ struct ApiConnectionTester: View {
             )
 
             // Try to make a chat request with the temporary service
-            let _ = try await tempService.chat(messages: [testMessage])
+            _ = try await tempService.chat(messages: [testMessage])
 
             // If we reach here, the request was successful
             apiTestStatus = .success

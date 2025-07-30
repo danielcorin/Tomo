@@ -115,7 +115,7 @@ struct UiSettingsView: View {
     struct SettingsToggleField: View {
         let title: String
         @Binding var isOn: Bool
-        var onChange: ((Bool) -> Void)? = nil
+        var onChange: ((Bool) -> Void)?
 
         // Use a local state that is initialized from the binding
         @State private var localIsOn: Bool

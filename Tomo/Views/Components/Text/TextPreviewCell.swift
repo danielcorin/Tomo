@@ -83,16 +83,16 @@ struct TextPreviewCell: View {
                 Divider()
                     .paddingHorizontal(DesignSystem.Spacing.tiny)
 
-                // Scrollable text area
-                ScrollView(.vertical, showsIndicators: false) {
-                    Text(capturedText.text)
+                // Text preview with truncated content for performance
+                GeometryReader { geometry in
+                    Text(String(capturedText.text.prefix(200))) // Only show first 200 characters
                         .font(.system(size: 9))
-                        .lineLimit(nil) // Allow unlimited lines within the scroll view
+                        .lineLimit(nil)
                         .paddingHorizontal(DesignSystem.Spacing.xs)
                         .paddingVertical(DesignSystem.Spacing.xs)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: geometry.size.width, alignment: .topLeading)
                 }
-                .frame(maxHeight: 60) // Increase scroll area height
+                .frame(maxHeight: 60)
             }
             .frame(width: 80, height: 80)
             .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue))

@@ -61,7 +61,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         )
     }
 
-    @objc public func windowDidBecomeMain(_ notification: Notification) {
+    @objc func windowDidBecomeMain(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
 
         mainWindow = window
@@ -78,16 +78,16 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         )
     }
 
-    @objc public func windowDidResignMain(_ notification: Notification) {
+    @objc func windowDidResignMain(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
               window.title == "Tomo" else { return }
 
         appState?.hideModelSelector()
     }
 
-    @objc public func windowWillClose(_: Notification) {}
+    @objc func windowWillClose(_: Notification) {}
 
-    @objc public func windowDidMiniaturize(_ notification: Notification) {
+    @objc func windowDidMiniaturize(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
               window.title == "Tomo" else { return }
 
