@@ -21,6 +21,8 @@ enum AppConfig {
     static let launchAtLoginKey = "tomo.launchAtLogin" // UserDefaults key
     static let disableFrostedGlassKey = "tomo.disableFrostedGlass" // UserDefaults key
     static let followBetweenSpacesKey = "tomo.followBetweenSpaces" // UserDefaults key
+    static let highlightThemeKey = "tomo.highlightTheme" // UserDefaults key
+    static let defaultHighlightTheme = "atom-one"
     // Settings tab persistence
     static let lastSelectedSettingsTabKey = "tomo.lastSelectedSettingsTab" // UserDefaults key
 

@@ -9,6 +9,7 @@ struct UiSettingsView: View {
     @Binding var launchAtLogin: Bool
     @Binding var disableFrostedGlass: Bool
     @Binding var followBetweenSpaces: Bool
+    @Binding var highlightTheme: String
     let contentPadding: CGFloat
 
     var body: some View {
@@ -72,6 +73,37 @@ struct UiSettingsView: View {
                             // Post notification for immediate UI update
                             NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
                         }
+                    )
+                }
+
+                // Code highlighting settings
+                FormField(label: "Code Highlighting", systemImage: "curlybraces") {
+                    Picker("", selection: $highlightTheme) {
+                        // Themes with both light and dark variants
+                        Text("Atom One").tag("atom-one")
+                        Text("GitHub").tag("github")
+                        Text("Gradient").tag("gradient")
+                        Text("Kimbie").tag("kimbie")
+                        Text("Panda Syntax").tag("panda-syntax")
+                        Text("Paraiso").tag("paraiso")
+                        Text("Solarized").tag("solarized")
+                        Text("Stack Overflow").tag("stackoverflow")
+                        Text("Tokyo Night").tag("tokyo-night")
+                        Text("Tomorrow").tag("tomorrow")
+                    }
+                    .pickerStyle(MenuPickerStyle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onChange(of: highlightTheme) { _, newValue in
+                        // Update UserDefaults immediately
+                        UserDefaults.standard.set(newValue, forKey: AppConfig.highlightThemeKey)
+                        // Post notification for immediate UI update
+                        NotificationCenter.default.post(name: NSNotification.Name("HighlightThemeChanged"), object: nil)
+                    }
+                    .padding(DesignSystem.Spacing.medium.rawValue)
+                    .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                            .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                     )
                 }
 

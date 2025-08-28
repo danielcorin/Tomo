@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var launchAtLogin = false
     @State private var disableFrostedGlass = false
     @State private var followBetweenSpaces = false
+    @State private var highlightTheme = AppConfig.defaultHighlightTheme
     @State private var selectedTab: String = "Providers"
     @Environment(\.colorScheme) private var colorScheme
 
@@ -44,6 +45,7 @@ struct SettingsView: View {
                     launchAtLogin: $launchAtLogin,
                     disableFrostedGlass: $disableFrostedGlass,
                     followBetweenSpaces: $followBetweenSpaces,
+                    highlightTheme: $highlightTheme,
                     contentPadding: SheetDimensions.contentPadding
                 )
                 .tabItem {
@@ -136,6 +138,7 @@ struct SettingsView: View {
         launchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
         disableFrostedGlass = UserDefaults.standard.bool(forKey: AppConfig.disableFrostedGlassKey)
         followBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
+        highlightTheme = UserDefaults.standard.string(forKey: AppConfig.highlightThemeKey) ?? AppConfig.defaultHighlightTheme
     }
 
     private func saveSettings() {
