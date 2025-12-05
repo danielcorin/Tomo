@@ -126,6 +126,13 @@ struct TomoApp: App {
                     clearPersona()
                 }
                 .keyboardShortcut("e", modifiers: .command)
+
+                Divider()
+
+                Button("Export Chat…") {
+                    exportChat()
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
             }
 
             // Add a keyboard shortcut to focus on the text editor
@@ -198,6 +205,12 @@ struct TomoApp: App {
             if personaManager.selectedPersona != nil {
                 personaManager.clearSelection()
             }
+        }
+    }
+
+    private func exportChat() {
+        Task { @MainActor in
+            await appState.chatAppState.chatViewModel.exportChat()
         }
     }
 }

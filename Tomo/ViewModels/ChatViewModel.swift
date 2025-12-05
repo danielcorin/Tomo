@@ -511,6 +511,21 @@ class ChatViewModel: ObservableObject {
         guard let lastMessage = messages.last else { return }
         deleteMessagePair(messageId: lastMessage.id)
     }
+
+    func exportChat() async {
+        guard !messages.isEmpty else { return }
+
+        do {
+            let url = try await ChatExportService.shared.exportChat(
+                messages: messages,
+                modelName: selectedModelName
+            )
+            NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: url.path)
+        } catch ChatExportError.exportCancelled {
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
 }
 
 // MARK: - NSImage Extensions for OpenAI API

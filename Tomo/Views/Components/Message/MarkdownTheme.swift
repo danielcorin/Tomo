@@ -34,7 +34,7 @@ struct MarkdownThemeBuilder {
                 VStack(spacing: 0) {
                     CodeBlockTopBarContainer(language: language, codeText: codeText)
 
-                    ScrollView(.horizontal) {
+                    ScrollView(.horizontal, showsIndicators: false) {
                         HighlightedCodeBlockContent(
                             codeText: codeText,
                             language: language,
