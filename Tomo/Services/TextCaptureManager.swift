@@ -18,7 +18,7 @@ class TextCaptureManager: ObservableObject {
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleClearChat),
-            name: NSNotification.Name("ClearChat"),
+            name: .clearChat,
             object: nil
         )
     }
@@ -52,7 +52,7 @@ class TextCaptureManager: ObservableObject {
                 windowManager?.makeVisible()
 
                 // Focus the chat input
-                NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+                NotificationCenter.default.post(name: .focusTextInput, object: nil)
             } catch {
                 logger.error("Error capturing text: \(error.localizedDescription)")
 
@@ -63,7 +63,7 @@ class TextCaptureManager: ObservableObject {
                     windowManager?.makeVisible()
 
                     // Focus the chat input
-                    NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+                    NotificationCenter.default.post(name: .focusTextInput, object: nil)
                 }
             }
         }

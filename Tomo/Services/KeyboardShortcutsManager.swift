@@ -102,15 +102,15 @@ class KeyboardShortcutsManager: ObservableObject {
     }
 
     private func handleCaptureWindow() {
-        NotificationCenter.default.post(name: NSNotification.Name("CaptureWindow"), object: nil)
+        NotificationCenter.default.post(name: .captureWindow, object: nil)
     }
 
     private func handleCaptureInteractive() {
-        NotificationCenter.default.post(name: NSNotification.Name("CaptureInteractive"), object: nil)
+        NotificationCenter.default.post(name: .captureInteractive, object: nil)
     }
 
     private func handleCaptureFullScreen() {
-        NotificationCenter.default.post(name: NSNotification.Name("CaptureFullScreen"), object: nil)
+        NotificationCenter.default.post(name: .captureFullScreen, object: nil)
     }
 
     private func handleMoveWindow(_ position: WindowPositioningService.WindowPosition) {

@@ -16,7 +16,7 @@ class SearchService: ObservableObject {
         self.messages = messages
         isSearchVisible = true
         // Post notification to focus search input (whether opening or refocusing)
-        NotificationCenter.default.post(name: NSNotification.Name("FocusSearchInput"), object: nil)
+        NotificationCenter.default.post(name: .focusSearchInput, object: nil)
     }
 
     func hideSearch() {
@@ -100,7 +100,7 @@ class SearchService: ObservableObject {
         else {
             // Fallback to simple center positioning if validation fails
             NotificationCenter.default.post(
-                name: NSNotification.Name("ScrollToSearchMatch"),
+                name: .scrollToSearchMatch,
                 object: SearchMatchScrollInfo(
                     messageId: matchInfo.messageId,
                     matchRange: NSRange(location: 0, length: 0),
@@ -121,7 +121,7 @@ class SearchService: ObservableObject {
         else {
             // Invalid range, use fallback positioning
             NotificationCenter.default.post(
-                name: NSNotification.Name("ScrollToSearchMatch"),
+                name: .scrollToSearchMatch,
                 object: SearchMatchScrollInfo(
                     messageId: matchInfo.messageId,
                     matchRange: NSRange(location: 0, length: 0),
@@ -151,7 +151,7 @@ class SearchService: ObservableObject {
         guard windowWidth > 0, windowHeight > 0 else {
             // Use fallback if window dimensions are invalid
             NotificationCenter.default.post(
-                name: NSNotification.Name("ScrollToSearchMatch"),
+                name: .scrollToSearchMatch,
                 object: SearchMatchScrollInfo(
                     messageId: matchInfo.messageId,
                     matchRange: matchRange,
@@ -182,14 +182,14 @@ class SearchService: ObservableObject {
             // Small delay to ensure UI state consistency
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 NotificationCenter.default.post(
-                    name: NSNotification.Name("ScrollToSearchMatch"),
+                    name: .scrollToSearchMatch,
                     object: scrollInfo
                 )
             }
         } else {
             DispatchQueue.main.async {
                 NotificationCenter.default.post(
-                    name: NSNotification.Name("ScrollToSearchMatch"),
+                    name: .scrollToSearchMatch,
                     object: scrollInfo
                 )
             }

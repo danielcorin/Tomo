@@ -29,7 +29,7 @@ struct SelectorPersonasList: View {
                                 appState.openSettingsTab("Personas")
                                 openSettings()
                                 // Dismiss the selector
-                                NotificationCenter.default.post(name: NSNotification.Name("DismissModelSelector"), object: nil)
+                                NotificationCenter.default.post(name: .dismissModelSelector, object: nil)
                             }
                         }
                     } else {

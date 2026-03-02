@@ -110,7 +110,7 @@ struct ActivePersonaIndicator: View {
             PersonaPromptPopover(persona: persona)
         }
         .help("Active persona: \(persona.name). Tap to view prompt, or click × to clear.")
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .opacitySettingsChanged)) { _ in
             disableFrostedGlass = AppConfig.isFrostedGlassDisabled
         }
     }

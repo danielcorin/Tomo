@@ -21,13 +21,13 @@ struct ScreenshotHelperView: View {
 
     var body: some View {
         ErrorMessageView(errorMessage: screenshotError)
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CaptureWindow"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .captureWindow)) { _ in
                 performScreenshotCapture(type: .window)
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CaptureInteractive"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .captureInteractive)) { _ in
                 performScreenshotCapture(type: .interactive)
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CaptureFullScreen"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .captureFullScreen)) { _ in
                 performScreenshotCapture(type: .fullScreen)
             }
             .animate(DesignSystem.Duration.standard, value: screenshotError)

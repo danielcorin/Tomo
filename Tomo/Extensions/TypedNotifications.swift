@@ -1,0 +1,25 @@
+import Foundation
+
+extension Notification.Name {
+    static let stopStreaming = Notification.Name("StopStreaming")
+    static let captureWindow = Notification.Name("CaptureWindow")
+    static let captureInteractive = Notification.Name("CaptureInteractive")
+    static let captureFullScreen = Notification.Name("CaptureFullScreen")
+    static let focusTextInput = Notification.Name("FocusTextInput")
+    static let dismissModelSelector = Notification.Name("DismissModelSelector")
+    static let switchToModels = Notification.Name("SwitchToModels")
+    static let switchToPersonas = Notification.Name("SwitchToPersonas")
+    static let openAIServiceReloaded = Notification.Name("OpenAIServiceReloaded")
+    static let inputSettingsChanged = Notification.Name("InputSettingsChanged")
+    static let windowSettingsChanged = Notification.Name("WindowSettingsChanged")
+    static let opacitySettingsChanged = Notification.Name("OpacitySettingsChanged")
+    static let selectPhoto = Notification.Name("SelectPhoto")
+    static let clearChat = Notification.Name("ClearChat")
+    static let openSettings = Notification.Name("OpenSettings")
+    static let focusSearchInput = Notification.Name("FocusSearchInput")
+    static let scrollToSearchMatch = Notification.Name("ScrollToSearchMatch")
+    static let highlightThemeChanged = Notification.Name("HighlightThemeChanged")
+    static let menuBarSettingsChanged = Notification.Name("MenuBarSettingsChanged")
+    static let dockSettingsChanged = Notification.Name("DockSettingsChanged")
+    static let showModelSelector = Notification.Name("ShowModelSelector")
+}

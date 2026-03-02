@@ -33,7 +33,7 @@ struct ContentView: View {
                         // Don't call appState.hideModelSelector() directly
                         // Let the ModelSelector handle its own animated dismissal
                         // We'll trigger this through a notification
-                        NotificationCenter.default.post(name: NSNotification.Name("DismissModelSelector"), object: nil)
+                        NotificationCenter.default.post(name: .dismissModelSelector, object: nil)
                     }
 
                 ModelSelector(
@@ -72,7 +72,7 @@ struct ContentView: View {
             // Initial check
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
             // Observe setting changes
-            NotificationCenter.default.addObserver(forName: NSNotification.Name("WindowSettingsChanged"), object: nil, queue: .main) { _ in
+            NotificationCenter.default.addObserver(forName: .windowSettingsChanged, object: nil, queue: .main) { _ in
                 self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
             }
         }

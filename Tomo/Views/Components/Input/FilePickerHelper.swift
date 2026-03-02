@@ -14,7 +14,7 @@ struct FilePickerHelper: View {
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SelectPhoto"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .selectPhoto)) { _ in
                 selectImage()
             }
     }

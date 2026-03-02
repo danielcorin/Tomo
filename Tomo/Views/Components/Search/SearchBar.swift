@@ -94,7 +94,7 @@ struct SearchBar: View {
         .onAppear {
             isSearchFocused = true
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FocusSearchInput"))) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .focusSearchInput)) { _ in
             isSearchFocused = true
         }
         .onKeyPress(.escape) {

@@ -148,35 +148,35 @@ struct SettingsView: View {
             UserDefaults.standard.set(hideInputButtons, forKey: "hideInputButtons")
 
             // Post a notification for the chat input view to update
-            NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+            NotificationCenter.default.post(name: .inputSettingsChanged, object: nil)
         }
 
         let currentShowTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
         if currentShowTrafficLightButtons != hideTrafficLightButtons {
             UserDefaults.standard.set(hideTrafficLightButtons, forKey: AppConfig.hideTrafficLightButtonsKey)
             // Post a notification for the window to update
-            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
         }
 
         let currentEnableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
         if currentEnableWindowHover != enableWindowHover {
             UserDefaults.standard.set(enableWindowHover, forKey: AppConfig.enableWindowHoverKey)
             // Post a notification for the window to update
-            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
         }
 
         let currentHideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
         if currentHideMenuBarIcon != hideMenuBarIcon {
             UserDefaults.standard.set(hideMenuBarIcon, forKey: AppConfig.hideMenuBarIconKey)
             // Post a notification for the window to update
-            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
         }
 
         let currentHideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
         if currentHideDockIcon != hideDockIcon {
             UserDefaults.standard.set(hideDockIcon, forKey: AppConfig.hideDockIconKey)
             // Post a notification for the window to update
-            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
         }
 
         let currentLaunchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
@@ -188,14 +188,14 @@ struct SettingsView: View {
         if currentDisableFrostedGlass != disableFrostedGlass {
             UserDefaults.standard.set(disableFrostedGlass, forKey: AppConfig.disableFrostedGlassKey)
             // Post a notification for the UI to update
-            NotificationCenter.default.post(name: NSNotification.Name("OpacitySettingsChanged"), object: nil)
+            NotificationCenter.default.post(name: .opacitySettingsChanged, object: nil)
         }
 
         let currentFollowBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
         if currentFollowBetweenSpaces != followBetweenSpaces {
             UserDefaults.standard.set(followBetweenSpaces, forKey: AppConfig.followBetweenSpacesKey)
             // Post a notification for the window to update
-            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
         }
 
         // Provider configuration is now handled by ProviderConfigurationManager

@@ -30,7 +30,7 @@ struct ConditionalMaterialView<Content: View, S: Shape>: View {
                     AnyView(shape.fill(Color(.controlBackgroundColor))) :
                     AnyView(shape.fill(material))
             )
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpacitySettingsChanged"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .opacitySettingsChanged)) { _ in
                 disableFrostedGlass = AppConfig.isFrostedGlassDisabled
             }
     }

@@ -124,7 +124,7 @@ struct StandardHighlightedCode: View {
         .onDisappear {
             streamingTimer?.invalidate()
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("HighlightThemeChanged"))) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .highlightThemeChanged)) { _ in
             currentTheme = UserDefaults.standard.string(forKey: AppConfig.highlightThemeKey) ?? AppConfig.defaultHighlightTheme
             // Force re-render by toggling streaming state
             isStreaming = false

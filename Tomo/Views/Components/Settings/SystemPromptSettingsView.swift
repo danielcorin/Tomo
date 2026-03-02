@@ -63,7 +63,6 @@ struct SystemPromptSettingsView: View {
                     )
                     .withHoverEffectAndCursor($isAddButtonHovered)
 
-                    // Only show clear button when there's an active persona
                     if personaManager.selectedPersona != nil {
                         Button(action: {
                             personaManager.clearSelection()
@@ -95,50 +94,54 @@ struct SystemPromptSettingsView: View {
                     SelectedPersonaCard(persona: selectedPersona)
                         .frame(height: 150)
                 } else {
-                    // No persona selected placeholder
-                    VStack(spacing: DesignSystem.Spacing.medium.value) {
-                        HStack {
-                            Text("No Persona Selected")
-                                .font(.headline)
-                                .foregroundColor(.secondary)
-
-                            Spacer()
-
-                            Text("Inactive")
-                                .font(.caption)
-                                .fontWeight(.medium)
-                                .padding(.horizontal, DesignSystem.Spacing.xs.value)
-                                .padding(.vertical, 4)
-                                .frame(height: 20) // Fixed height to match active badge
-                                .background(.gray.opacity(0.6))
-                                .foregroundColor(.primary)
-                                .clipShape(Capsule())
-                        }
-
-                        VStack(spacing: DesignSystem.Spacing.xs.value) {
-                            Text("Using default model behavior")
-                                .font(.body)
-                                .foregroundColor(.secondary)
-
-                            Text(personaManager.personas.isEmpty ?
-                                "Create a persona above to customize how the model responds" :
-                                "Choose a persona below to customize how the model responds")
-                                .font(.caption)
-                                .foregroundColor(DesignSystem.Colors.textSecondary)
-                        }
-                        .frame(maxHeight: .infinity, alignment: .center)
-                    }
-                    .padding(DesignSystem.Spacing.medium.value)
-                    .frame(height: 150)
-                    .background(.quaternary.opacity(0.3))
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                            .stroke(.quaternary, lineWidth: 1)
-                    )
+                    noPersonaPlaceholder
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var noPersonaPlaceholder: some View {
+        VStack(spacing: DesignSystem.Spacing.medium.value) {
+            HStack {
+                Text("No Persona Selected")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+
+                Spacer()
+
+                Text("Inactive")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .padding(.horizontal, DesignSystem.Spacing.xs.value)
+                    .padding(.vertical, 4)
+                    .frame(height: 20)
+                    .background(.gray.opacity(0.6))
+                    .foregroundColor(.primary)
+                    .clipShape(Capsule())
+            }
+
+            VStack(spacing: DesignSystem.Spacing.xs.value) {
+                Text("Using default model behavior")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+
+                Text(personaManager.personas.isEmpty ?
+                    "Create a persona above to customize how the model responds" :
+                    "Choose a persona below to customize how the model responds")
+                    .font(.caption)
+                    .foregroundColor(DesignSystem.Colors.textSecondary)
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+        }
+        .padding(DesignSystem.Spacing.medium.value)
+        .frame(height: 150)
+        .background(.quaternary.opacity(0.3))
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
+                .stroke(.quaternary, lineWidth: 1)
+        )
     }
 
     private var personaListSection: some View {
@@ -183,178 +186,5 @@ struct SystemPromptSettingsView: View {
             .foregroundStyle(DesignSystem.Colors.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, DesignSystem.Spacing.base.value)
-    }
-}
-
-struct SelectedPersonaCard: View {
-    let persona: Persona
-    @EnvironmentObject private var personaManager: PersonaManager
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.value) {
-            // Fixed header with name and active badge
-            HStack {
-                Text(persona.name)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-
-                Spacer()
-
-                // Active badge with integrated clear button
-                HStack(spacing: DesignSystem.Spacing.xs.value) {
-                    Text("Active")
-                        .font(.caption)
-                        .fontWeight(.medium)
-
-                    Button(action: {
-                        personaManager.clearSelection()
-                    }) {
-                        SystemImage("xmark", size: 10, color: .primary)
-                            .opacity(0.8)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Clear this persona")
-                    .contentShape(Circle())
-                }
-                .padding(.horizontal, DesignSystem.Spacing.xs.value)
-                .padding(.vertical, 4)
-                .frame(height: 20) // Fixed height to match inactive badge
-                .background(.green.opacity(0.6))
-                .foregroundColor(.primary)
-                .clipShape(Capsule())
-            }
-
-            // Scrollable system prompt area
-            if !persona.prompt.isEmpty {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs.value) {
-                    Text("System Prompt:")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
-
-                    ScrollView {
-                        Text(persona.prompt)
-                            .font(.body)
-                            .foregroundColor(.primary)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: .infinity)
-                }
-            } else {
-                Text("No system prompt set")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .italic()
-                    .frame(maxHeight: .infinity, alignment: .top)
-            }
-        }
-        .padding(DesignSystem.Spacing.medium.value)
-        .background(.quaternary.opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                .stroke(.quaternary, lineWidth: 1)
-        )
-    }
-}
-
-struct PersonaRowView: View {
-    let persona: Persona
-    let isSelected: Bool
-    let onSelect: () -> Void
-    let onEdit: () -> Void
-    let onDelete: () -> Void
-
-    @State private var isMenuButtonHovered = false
-    @State private var isRowHovered = false
-
-    private var backgroundFill: Color {
-        if isSelected {
-            return Color.accentColor.opacity(0.1)
-        } else if isRowHovered {
-            return Color.gray.opacity(0.1)
-        } else {
-            return Color.clear
-        }
-    }
-
-    private var borderColor: Color {
-        return isSelected ? Color.accentColor.opacity(0.3) : Color.clear
-    }
-
-    var body: some View {
-        HStack(spacing: DesignSystem.Spacing.medium.value) {
-            HStack(spacing: DesignSystem.Spacing.small.value) {
-                // Selection indicator
-                SystemImage(
-                    isSelected ? "checkmark.circle.fill" : "circle",
-                    size: DesignSystem.Size.iconMedium,
-                    color: isSelected ? .accentColor : DesignSystem.Colors.textSecondary
-                )
-
-                Text(persona.name)
-                    .font(.body)
-                    .fontWeight(isSelected ? .semibold : .regular)
-                    .foregroundColor(isSelected ? .primary : .secondary)
-            }
-
-            Spacer()
-
-            Menu {
-                if !isSelected {
-                    Button("Select") {
-                        onSelect()
-                    }
-                }
-
-                Button("Edit") {
-                    onEdit()
-                }
-
-                Button("Delete", role: .destructive) {
-                    onDelete()
-                }
-            } label: {
-                SystemImage(
-                    "ellipsis.circle",
-                    size: DesignSystem.Size.iconMedium,
-                    color: isMenuButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary
-                )
-            }
-            .buttonStyle(.plain)
-            .withHoverEffectAndCursor($isMenuButtonHovered)
-        }
-        .padding(DesignSystem.Spacing.medium.value)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                .fill(backgroundFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.value)
-                .stroke(borderColor, lineWidth: 1)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onSelect()
-        }
-        .onHover { hovering in
-            isRowHovered = hovering
-        }
-        .contextMenu {
-            if !isSelected {
-                Button("Select") {
-                    onSelect()
-                }
-            }
-
-            Button("Edit") {
-                onEdit()
-            }
-
-            Button("Delete", role: .destructive) {
-                onDelete()
-            }
-        }
     }
 }

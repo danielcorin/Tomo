@@ -44,7 +44,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleWindowSettingsChanged(_:)),
-            name: NSNotification.Name("WindowSettingsChanged"),
+            name: .windowSettingsChanged,
             object: nil
         )
         NotificationCenter.default.addObserver(
@@ -161,7 +161,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
             }
         }
 
-        NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+        NotificationCenter.default.post(name: .focusTextInput, object: nil)
     }
 
     func toggleVisibility() {

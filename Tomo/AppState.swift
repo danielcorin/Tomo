@@ -136,7 +136,7 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
     func hideSearch() {
         searchService.hideSearch()
         // Refocus the text input when search is dismissed
-        NotificationCenter.default.post(name: NSNotification.Name("FocusTextInput"), object: nil)
+        NotificationCenter.default.post(name: .focusTextInput, object: nil)
     }
 
     // MARK: - Message Observer Setup

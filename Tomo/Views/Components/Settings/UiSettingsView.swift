@@ -24,7 +24,7 @@ struct UiSettingsView: View {
                             // Update UserDefaults immediately
                             UserDefaults.standard.set(newValue, forKey: "hideInputButtons")
                             // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("InputSettingsChanged"), object: nil)
+                            NotificationCenter.default.post(name: .inputSettingsChanged, object: nil)
                         }
                     )
                 }
@@ -38,7 +38,7 @@ struct UiSettingsView: View {
                             // Update UserDefaults immediately
                             UserDefaults.standard.set(newValue, forKey: AppConfig.hideTrafficLightButtonsKey)
                             // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+                            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
                         }
                     )
                     SettingsToggleField(
@@ -48,7 +48,7 @@ struct UiSettingsView: View {
                             // Update UserDefaults immediately
                             UserDefaults.standard.set(newValue, forKey: AppConfig.enableWindowHoverKey)
                             // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+                            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
                         }
                     )
                     SettingsToggleField(
@@ -60,7 +60,7 @@ struct UiSettingsView: View {
                                 // Update UserDefaults immediately
                                 UserDefaults.standard.set(!newValue, forKey: AppConfig.disableFrostedGlassKey)
                                 // Post notification for immediate UI update
-                                NotificationCenter.default.post(name: NSNotification.Name("OpacitySettingsChanged"), object: nil)
+                                NotificationCenter.default.post(name: .opacitySettingsChanged, object: nil)
                             }
                         )
                     )
@@ -71,7 +71,7 @@ struct UiSettingsView: View {
                             // Update UserDefaults immediately
                             UserDefaults.standard.set(newValue, forKey: AppConfig.followBetweenSpacesKey)
                             // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("WindowSettingsChanged"), object: nil)
+                            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
                         }
                     )
                 }
@@ -97,7 +97,7 @@ struct UiSettingsView: View {
                         // Update UserDefaults immediately
                         UserDefaults.standard.set(newValue, forKey: AppConfig.highlightThemeKey)
                         // Post notification for immediate UI update
-                        NotificationCenter.default.post(name: NSNotification.Name("HighlightThemeChanged"), object: nil)
+                        NotificationCenter.default.post(name: .highlightThemeChanged, object: nil)
                     }
                     .padding(DesignSystem.Spacing.medium.rawValue)
                     .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
@@ -123,7 +123,7 @@ struct UiSettingsView: View {
                             // Update UserDefaults immediately
                             UserDefaults.standard.set(newValue, forKey: AppConfig.hideMenuBarIconKey)
                             // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("MenuBarSettingsChanged"), object: nil)
+                            NotificationCenter.default.post(name: .menuBarSettingsChanged, object: nil)
                         }
                     )
                     SettingsToggleField(
@@ -133,7 +133,7 @@ struct UiSettingsView: View {
                             // Update UserDefaults immediately
                             UserDefaults.standard.set(newValue, forKey: AppConfig.hideDockIconKey)
                             // Post notification for immediate UI update
-                            NotificationCenter.default.post(name: NSNotification.Name("DockSettingsChanged"), object: nil)
+                            NotificationCenter.default.post(name: .dockSettingsChanged, object: nil)
                         }
                     )
                 }

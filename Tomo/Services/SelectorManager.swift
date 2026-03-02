@@ -19,7 +19,7 @@ class SelectorManager: ObservableObject {
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleShowModelSelector(_:)),
-            name: NSNotification.Name("ShowModelSelector"),
+            name: .showModelSelector,
             object: nil
         )
     }
@@ -47,7 +47,7 @@ class SelectorManager: ObservableObject {
             hideModelSelector()
         } else if isModelSelectorVisible, selectorMode == .personas {
             // Persona selector is open, switch to models with animation
-            NotificationCenter.default.post(name: NSNotification.Name("SwitchToModels"), object: nil)
+            NotificationCenter.default.post(name: .switchToModels, object: nil)
         } else {
             // Selector is closed, open with models
             selectorMode = .models
@@ -74,7 +74,7 @@ class SelectorManager: ObservableObject {
             hideModelSelector()
         } else if isModelSelectorVisible, selectorMode == .models {
             // Model selector is open, switch to personas with animation
-            NotificationCenter.default.post(name: NSNotification.Name("SwitchToPersonas"), object: nil)
+            NotificationCenter.default.post(name: .switchToPersonas, object: nil)
         } else {
             // Selector is closed, open with personas
             selectorMode = .personas

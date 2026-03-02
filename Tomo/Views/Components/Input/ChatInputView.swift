@@ -119,11 +119,11 @@ struct ChatInputView: View {
         .overlay(
             FilePickerHelper(viewModel: viewModel)
         )
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("InputSettingsChanged"))) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .inputSettingsChanged)) { _ in
             // Update the setting when settings change
             hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FocusTextInput"))) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .focusTextInput)) { _ in
             // Focus the text editor when the FocusTextInput notification is received
             // Use a slight delay to ensure the window is active
             DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
@@ -159,7 +159,7 @@ struct ChatInputView: View {
     }
 
     private func selectImage() {
-        NotificationCenter.default.post(name: NSNotification.Name("SelectPhoto"), object: nil)
+        NotificationCenter.default.post(name: .selectPhoto, object: nil)
     }
 
     private func sendMessage() {

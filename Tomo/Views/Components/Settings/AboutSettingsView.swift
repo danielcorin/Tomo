@@ -1,46 +1,5 @@
 import SwiftUI
 
-struct LicenseInfo {
-    let name: String
-    let author: String
-    let description: String
-    let githubURL: String
-    let licenseText: String
-    let version: String?
-}
-
-struct LibraryResult {
-    let name: String
-    let nameSpecified: String
-    let owner: String
-    let version: String?
-    let source: String
-}
-
-struct LicensePlistData: Codable {
-    let preferenceSpecifiers: [PreferenceSpecifier]
-
-    enum CodingKeys: String, CodingKey {
-        case preferenceSpecifiers = "PreferenceSpecifiers"
-    }
-}
-
-struct PreferenceSpecifier: Codable {
-    let footerText: String?
-    let license: String?
-    let type: String
-    let file: String?
-    let title: String?
-
-    enum CodingKeys: String, CodingKey {
-        case footerText = "FooterText"
-        case license = "License"
-        case type = "Type"
-        case file = "File"
-        case title = "Title"
-    }
-}
-
 struct AboutSettingsView: View {
     let contentPadding: CGFloat
 
@@ -81,16 +40,13 @@ struct AboutSettingsView: View {
             return
         }
 
-        // First load the library results to get GitHub URLs and versions
         let libraryResults = loadLibraryResults(resourcePath: resourcePath)
 
         let mainPlistPath = "\(resourcePath)/com.mono0926.LicensePlist.plist"
 
-        // Check if file exists
         let fileExists = FileManager.default.fileExists(atPath: mainPlistPath)
 
         if !fileExists {
-            // Try to find where the files actually are
             do {
                 _ = try FileManager.default.contentsOfDirectory(atPath: resourcePath)
             } catch {}
@@ -113,7 +69,6 @@ struct AboutSettingsView: View {
 
                     let licenseText = loadLicenseText(for: libraryName)
 
-                    // Find matching library result
                     let libraryResult = libraryResults.first { result in
                         result.name == libraryName || result.nameSpecified == title
                     }
@@ -130,7 +85,6 @@ struct AboutSettingsView: View {
                 }
             }
 
-            // Sort alphabetically by name (case-insensitive)
             let sortedLicenses = loadedLicenses.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
             licenses = sortedLicenses
@@ -226,7 +180,6 @@ struct AboutSettingsView: View {
             return description
         }
 
-        // Generate description based on owner if available
         if let owner = owner {
             return "Open source library by \(owner)"
         }
@@ -261,119 +214,5 @@ struct AboutSettingsView: View {
         } catch {
             return "Failed to parse license: \(error.localizedDescription)"
         }
-    }
-}
-
-struct LibraryRow: View {
-    let name: String
-    let author: String
-    let description: String
-    let githubURL: String
-    let license: String
-    let version: String?
-
-    @State private var isHovered = false
-    @State private var isLicenseButtonHovered = false
-    @State private var isGitHubButtonHovered = false
-    @State private var showLicensePopover = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
-                        Text(name)
-                            .font(DesignSystem.Typography.headline)
-                            .foregroundColor(DesignSystem.Colors.textPrimary)
-
-                        if let version = version {
-                            Text("v\(version)")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.Colors.textSecondary)
-                                .padding(.horizontal, DesignSystem.Spacing.tiny.rawValue)
-                                .padding(.vertical, 1)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 3)
-                                        .fill(DesignSystem.Colors.accent.opacity(0.1))
-                                )
-                        }
-                    }
-
-                    Text("by \(author)")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.Colors.textSecondary)
-                }
-
-                Spacer()
-
-                HStack(spacing: DesignSystem.Spacing.small.rawValue) {
-                    Button(action: {
-                        showLicensePopover = true
-                    }) {
-                        HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
-                            Image(systemName: "doc.text")
-                                .font(.system(size: DesignSystem.Size.iconSmall))
-                            Text("License")
-                                .font(DesignSystem.Typography.caption)
-                        }
-                        .foregroundColor(isLicenseButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, DesignSystem.Spacing.small.rawValue)
-                    .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
-                    .background(
-                        RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
-                            .fill(isLicenseButtonHovered ? DesignSystem.Colors.textSecondary.opacity(0.1) : Color.gray.opacity(0.1))
-                    )
-                    .contentShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue))
-                    .withHoverEffectAndCursor($isLicenseButtonHovered)
-                    .popover(isPresented: $showLicensePopover, arrowEdge: .bottom) {
-                        ScrollView {
-                            Text(license)
-                                .font(.system(.caption, design: .monospaced))
-                                .foregroundColor(DesignSystem.Colors.textPrimary)
-                                .textSelection(.enabled)
-                                .padding()
-                        }
-                        .frame(width: 500, height: 400)
-                    }
-
-                    Button(action: {
-                        if let url = URL(string: githubURL) {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }) {
-                        HStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
-                            Image(systemName: "link")
-                                .font(.system(size: DesignSystem.Size.iconSmall))
-                            Text("GitHub")
-                                .font(DesignSystem.Typography.caption)
-                        }
-                        .foregroundColor(DesignSystem.Colors.accent)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, DesignSystem.Spacing.small.rawValue)
-                    .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
-                    .background(
-                        RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
-                            .fill(isGitHubButtonHovered ? DesignSystem.Colors.accent.opacity(0.1) : Color.blue.opacity(0.05))
-                    )
-                    .contentShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue))
-                    .withHoverEffectAndCursor($isGitHubButtonHovered)
-                }
-            }
-
-            Text(description)
-                .font(DesignSystem.Typography.body)
-                .foregroundColor(DesignSystem.Colors.textSecondary)
-                .lineLimit(2)
-        }
-        .padding(DesignSystem.Spacing.medium.rawValue)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
-        )
     }
 }

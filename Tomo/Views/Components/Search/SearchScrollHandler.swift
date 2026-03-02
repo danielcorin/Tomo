@@ -14,7 +14,7 @@ enum SearchScrollHandler {
     /// - Returns: A view modifier that handles the scroll notification
     static func handleScrollToMatch(scrollProxy: ScrollViewProxy) -> some View {
         EmptyView()
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ScrollToSearchMatch"))) { notification in
+            .onReceive(NotificationCenter.default.publisher(for: .scrollToSearchMatch)) { notification in
                 guard let scrollInfo = notification.object as? SearchMatchScrollInfo else { return }
 
                 // Use fallback positioning if requested or if calculations fail
