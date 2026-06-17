@@ -1,5 +1,4 @@
 import Foundation
-import LocalAuthentication
 import Security
 
 enum KeychainError: Error, LocalizedError {
@@ -31,36 +30,36 @@ enum KeychainService {
             throw KeychainError.invalidItemFormat
         }
 
-        // Create access control object
-        let access = SecAccessControlCreateWithFlags(
-            nil,
-            kSecAttrAccessibleWhenUnlocked,
-            [],
-            nil
-        )
-
-        // Create LAContext
-        let authContext = LAContext()
-        // Set to false to allow authentication UI when needed
-        authContext.interactionNotAllowed = false
-
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
-            kSecValueData as String: data,
-            kSecAttrAccessControl as String: access as Any,
-            kSecUseAuthenticationContext as String: authContext,
+            kSecUseDataProtectionKeychain as String: true,
+            kSecAttrSynchronizable as String: false,
         ]
 
-        // Delete any existing item
-        SecItemDelete(query as CFDictionary)
+        var addQuery = query
+        addQuery[kSecValueData as String] = data
+        addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
 
-        // Add the item to the keychain
-        let status = SecItemAdd(query as CFDictionary, nil)
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
 
-        guard status == errSecSuccess else {
-            throw KeychainError.unexpectedStatus(status)
+        if addStatus == errSecSuccess {
+            return
+        }
+
+        guard addStatus == errSecDuplicateItem else {
+            throw KeychainError.unexpectedStatus(addStatus)
+        }
+
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+        ]
+
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+
+        guard updateStatus == errSecSuccess else {
+            throw KeychainError.unexpectedStatus(updateStatus)
         }
     }
 
@@ -70,6 +69,8 @@ enum KeychainService {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
+            kSecUseDataProtectionKeychain as String: true,
+            kSecAttrSynchronizable as String: false,
             kSecMatchLimit as String: kSecMatchLimitOne,
             kSecReturnData as String: true,
         ]
@@ -104,6 +105,8 @@ enum KeychainService {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
+            kSecUseDataProtectionKeychain as String: true,
+            kSecAttrSynchronizable as String: false,
         ]
 
         let attributes: [String: Any] = [
@@ -127,6 +130,8 @@ enum KeychainService {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
+            kSecUseDataProtectionKeychain as String: true,
+            kSecAttrSynchronizable as String: false,
         ]
 
         let status = SecItemDelete(query as CFDictionary)
@@ -138,43 +143,39 @@ enum KeychainService {
 }
 
 extension KeychainService {
+    static func providerApiKeyAccount(for providerId: UUID) -> String {
+        "provider.\(providerId.uuidString).apikey"
+    }
+
+    static func saveProviderApiKey(for providerId: UUID, apiKey: String) throws {
+        try save(key: providerApiKeyAccount(for: providerId), value: apiKey)
+    }
+
+    static func retrieveProviderApiKey(for providerId: UUID) throws -> String {
+        try retrieve(key: providerApiKeyAccount(for: providerId))
+    }
+
+    static func deleteProviderApiKey(for providerId: UUID) throws {
+        try delete(key: providerApiKeyAccount(for: providerId))
+    }
+
+    // Legacy name-based methods retained for migration reads only.
+    static func legacyProviderApiKeyAccount(for providerName: String) -> String {
+        let sanitizedName = sanitizeProviderName(providerName)
+        return "provider.\(sanitizedName).apikey"
+    }
+
+    static func retrieveLegacyProviderApiKey(for providerName: String) throws -> String {
+        try retrieve(key: legacyProviderApiKeyAccount(for: providerName))
+    }
+
+    static func deleteLegacyProviderApiKey(for providerName: String) throws {
+        try delete(key: legacyProviderApiKeyAccount(for: providerName))
+    }
+
     private static func sanitizeProviderName(_ name: String) -> String {
         name.replacingOccurrences(of: "[^a-zA-Z0-9._-]", with: "_", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-    }
-
-    static func saveProviderApiKey(for providerName: String, apiKey: String) throws {
-        let sanitizedName = sanitizeProviderName(providerName)
-        let key = "provider.\(sanitizedName).apikey"
-        try save(key: key, value: apiKey)
-    }
-
-    static func retrieveProviderApiKey(for providerName: String) throws -> String {
-        let sanitizedName = sanitizeProviderName(providerName)
-        let key = "provider.\(sanitizedName).apikey"
-        return try retrieve(key: key)
-    }
-
-    static func deleteProviderApiKey(for providerName: String) throws {
-        let sanitizedName = sanitizeProviderName(providerName)
-        let key = "provider.\(sanitizedName).apikey"
-        try delete(key: key)
-    }
-
-    // Legacy methods for UUID-based keys (for migration)
-    static func saveProviderApiKey(for providerId: UUID, apiKey: String) throws {
-        let key = "provider.\(providerId.uuidString).apikey"
-        try save(key: key, value: apiKey)
-    }
-
-    static func retrieveProviderApiKey(for providerId: UUID) throws -> String {
-        let key = "provider.\(providerId.uuidString).apikey"
-        return try retrieve(key: key)
-    }
-
-    static func deleteProviderApiKey(for providerId: UUID) throws {
-        let key = "provider.\(providerId.uuidString).apikey"
-        try delete(key: key)
     }
 }

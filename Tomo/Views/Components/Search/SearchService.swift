@@ -45,23 +45,7 @@ class SearchService: ObservableObject {
         var matches: [(messageId: UUID, ranges: [NSRange])] = []
 
         for message in messages {
-            let content = message.content
-            let searchText = searchQuery.lowercased()
-            let messageText = content.lowercased()
-
-            var searchRange = NSRange(location: 0, length: messageText.count)
-            var ranges: [NSRange] = []
-
-            while searchRange.location < messageText.count {
-                let foundRange = (messageText as NSString).range(of: searchText, options: [], range: searchRange)
-                if foundRange.location != NSNotFound {
-                    ranges.append(foundRange)
-                    searchRange = NSRange(location: foundRange.location + foundRange.length, length: messageText.count - (foundRange.location + foundRange.length))
-                } else {
-                    break
-                }
-            }
-
+            let ranges = SearchService.findRanges(of: searchQuery, in: message.content)
             if !ranges.isEmpty {
                 matches.append((messageId: message.id, ranges: ranges))
             }
@@ -74,6 +58,27 @@ class SearchService: ObservableObject {
         if queryChanged || newTotalMatchCount == 0 || currentMatchIndex >= newTotalMatchCount {
             currentMatchIndex = 0
         }
+    }
+
+    nonisolated static func findRanges(of query: String, in content: String) -> [NSRange] {
+        guard !query.isEmpty else { return [] }
+
+        let searchText = query.lowercased()
+        let nsContent = content.lowercased() as NSString
+        let length = nsContent.length
+
+        var ranges: [NSRange] = []
+        var searchStart = 0
+
+        while searchStart < length {
+            let searchRange = NSRange(location: searchStart, length: length - searchStart)
+            let foundRange = nsContent.range(of: searchText, options: [], range: searchRange)
+            guard foundRange.location != NSNotFound else { break }
+            ranges.append(foundRange)
+            searchStart = foundRange.location + foundRange.length
+        }
+
+        return ranges
     }
 
     func navigateToNextMatch() {
@@ -115,9 +120,9 @@ class SearchService: ObservableObject {
 
         let matchRange = matchData.ranges[matchInfo.rangeIndex]
 
-        // Validate match range against message content
+        // Validate match range against message content (UTF-16 units)
         guard matchRange.location >= 0,
-              matchRange.location + matchRange.length <= message.content.count
+              matchRange.location + matchRange.length <= (message.content as NSString).length
         else {
             // Invalid range, use fallback positioning
             NotificationCenter.default.post(

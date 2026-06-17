@@ -42,16 +42,27 @@ enum SearchScrollHandler {
 
                 let charactersPerLine = max(1, Int(scrollInfo.containerWidth / charWidth))
 
-                // Validate match range before calculating text position
+                // Validate match range before calculating text position (UTF-16 units)
+                let messageContent = scrollInfo.messageContent
+                let contentUTF16Length = (messageContent as NSString).length
                 guard scrollInfo.matchRange.location >= 0,
-                      scrollInfo.matchRange.location <= scrollInfo.messageContent.count
+                      scrollInfo.matchRange.location <= contentUTF16Length
                 else {
                     scrollProxy.scrollTo(scrollInfo.messageId, anchor: .center)
                     return
                 }
 
+                let matchStartIndex = String.Index(
+                    utf16Offset: scrollInfo.matchRange.location,
+                    in: messageContent
+                )
+                guard matchStartIndex <= messageContent.endIndex else {
+                    scrollProxy.scrollTo(scrollInfo.messageId, anchor: .center)
+                    return
+                }
+
                 // Calculate actual wrapped lines up to the match
-                let textBeforeMatch = String(scrollInfo.messageContent.prefix(scrollInfo.matchRange.location))
+                let textBeforeMatch = String(messageContent[..<matchStartIndex])
                 let actualLineNumber = calculateWrappedLineNumber(text: textBeforeMatch, charactersPerLine: charactersPerLine)
 
                 // Calculate total wrapped lines in the message

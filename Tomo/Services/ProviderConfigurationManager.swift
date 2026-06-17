@@ -3,11 +3,14 @@ import SwiftUI
 
 enum ProviderError: Error, LocalizedError {
     case duplicateProviderName(String)
+    case providerNotFound(UUID)
 
     var errorDescription: String? {
         switch self {
         case let .duplicateProviderName(name):
             return "A provider with the name '\(name)' already exists. Please choose a unique name."
+        case let .providerNotFound(id):
+            return "No provider was found with the identifier \(id.uuidString)."
         }
     }
 }
@@ -67,13 +70,7 @@ class ProviderConfigurationManager: ObservableObject {
             throw ProviderError.duplicateProviderName(provider.name)
         }
 
-        // Save API key using provider name
-        try KeychainService.saveProviderApiKey(for: provider.name, apiKey: apiKey)
-
-        // Try to migrate any existing UUID-based keychain entry
-        if (try? KeychainService.retrieveProviderApiKey(for: provider.id)) != nil {
-            try? KeychainService.deleteProviderApiKey(for: provider.id)
-        }
+        try KeychainService.saveProviderApiKey(for: provider.id, apiKey: apiKey)
 
         // Check if this is the first provider being added
         let isFirstProvider = providers.isEmpty
@@ -90,23 +87,25 @@ class ProviderConfigurationManager: ObservableObject {
     }
 
     func updateProvider(_ provider: Provider, apiKey: String? = nil) throws {
-        if let index = providers.firstIndex(where: { $0.id == provider.id }) {
-            providers[index] = provider
-
-            if let apiKey = apiKey {
-                try KeychainService.saveProviderApiKey(for: provider.name, apiKey: apiKey)
-            }
-
-            saveProviders()
-            reloadOpenAIService()
+        guard let index = providers.firstIndex(where: { $0.id == provider.id }) else {
+            throw ProviderError.providerNotFound(provider.id)
         }
+
+        providers[index] = provider
+
+        if let apiKey = apiKey {
+            try KeychainService.saveProviderApiKey(for: provider.id, apiKey: apiKey)
+        }
+
+        saveProviders()
+        reloadOpenAIService()
     }
 
     func deleteProvider(_ provider: Provider) throws {
-        try KeychainService.deleteProviderApiKey(for: provider.name)
+        try KeychainService.deleteProviderApiKey(for: provider.id)
 
-        // Also try to delete legacy UUID-based keychain entry
-        try? KeychainService.deleteProviderApiKey(for: provider.id)
+        // Also clean up any legacy name-based keychain entry
+        try? KeychainService.deleteLegacyProviderApiKey(for: provider.name)
 
         providers.removeAll { $0.id == provider.id }
 
@@ -131,17 +130,18 @@ class ProviderConfigurationManager: ObservableObject {
     }
 
     nonisolated func getApiKey(for provider: Provider) -> String? {
-        do {
-            // Try name-based lookup first
-            return try KeychainService.retrieveProviderApiKey(for: provider.name)
-        } catch {
-            // Fall back to UUID-based lookup for migration
-            do {
-                return try KeychainService.retrieveProviderApiKey(for: provider.id)
-            } catch {
-                return nil
-            }
+        if let key = try? KeychainService.retrieveProviderApiKey(for: provider.id) {
+            return key
         }
+
+        guard let legacyKey = try? KeychainService.retrieveLegacyProviderApiKey(for: provider.name) else {
+            return nil
+        }
+
+        try? KeychainService.saveProviderApiKey(for: provider.id, apiKey: legacyKey)
+        try? KeychainService.deleteLegacyProviderApiKey(for: provider.name)
+
+        return legacyKey
     }
 
     func addModelToProvider(_ providerId: UUID, model: String) {

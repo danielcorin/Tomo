@@ -24,17 +24,22 @@ struct HighlightedText: View {
 
         // Apply highlighting to all matches
         for range in matchRanges {
-            if let swiftRange = Range(range, in: text) {
-                let attributedRange = AttributedString.Index(swiftRange.lowerBound, within: attributedString)! ..< AttributedString.Index(swiftRange.upperBound, within: attributedString)!
-
-                // Use yellow for current match, system highlight color for other matches
-                let isCurrentMatchRange = (currentMatchRange == range && isCurrentMatch)
-                let backgroundColor: Color = isCurrentMatchRange ? .yellow : Color(NSColor.selectedTextBackgroundColor)
-                let textColor: Color = isCurrentMatchRange ? .black : Color(NSColor.selectedTextColor)
-
-                attributedString[attributedRange].backgroundColor = backgroundColor
-                attributedString[attributedRange].foregroundColor = textColor
+            guard let swiftRange = Range(range, in: text),
+                  let lowerBound = AttributedString.Index(swiftRange.lowerBound, within: attributedString),
+                  let upperBound = AttributedString.Index(swiftRange.upperBound, within: attributedString)
+            else {
+                continue
             }
+
+            let attributedRange = lowerBound ..< upperBound
+
+            // Use yellow for current match, system highlight color for other matches
+            let isCurrentMatchRange = (currentMatchRange == range && isCurrentMatch)
+            let backgroundColor: Color = isCurrentMatchRange ? .yellow : Color(NSColor.selectedTextBackgroundColor)
+            let textColor: Color = isCurrentMatchRange ? .black : Color(NSColor.selectedTextColor)
+
+            attributedString[attributedRange].backgroundColor = backgroundColor
+            attributedString[attributedRange].foregroundColor = textColor
         }
 
         return attributedString

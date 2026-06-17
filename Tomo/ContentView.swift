@@ -69,12 +69,10 @@ struct ContentView: View {
         .background(DesignSystem.Colors.clear)
         .animation(.easeInOut(duration: DesignSystem.Duration.fast.value), value: appState.isModelSelectorVisible)
         .onAppear {
-            // Initial check
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
-            // Observe setting changes
-            NotificationCenter.default.addObserver(forName: .windowSettingsChanged, object: nil, queue: .main) { _ in
-                self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
-            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .windowSettingsChanged)) { _ in
+            self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
         }
     }
 }

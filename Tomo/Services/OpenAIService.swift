@@ -7,12 +7,10 @@ private let isDebugLoggingEnabled = true
 private let isDebugLoggingEnabled = false
 #endif
 
+@MainActor
 class OpenAIService {
     private static var sharedService: OpenAIService?
 
-    private var service: OpenAIService?
-
-    @MainActor
     static func shared() -> OpenAIService {
         if sharedService == nil {
             sharedService = OpenAIService()
@@ -27,7 +25,6 @@ class OpenAIService {
     private var openAIService: (any SwiftOpenAI.OpenAIService)?
     private var currentModel: String = AppConfig.defaultModel
 
-    @MainActor
     private init() {
         loadOpenAIService()
     }
@@ -37,7 +34,6 @@ class OpenAIService {
         loadOpenAIService(apiKey: apiKey, baseURL: baseURL, model: model)
     }
 
-    @MainActor
     private func loadOpenAIService() {
         let configuration = ProviderConfigurationManager.shared.getCurrentConfiguration()
 
@@ -99,29 +95,23 @@ class OpenAIService {
         }
     }
 
-    @MainActor
     func reload() {
         loadOpenAIService()
-        // Post notification that the service has been reloaded
         NotificationCenter.default.post(name: .openAIServiceReloaded, object: nil)
     }
 
-    /// Get the underlying OpenAI service if available
     func getService() -> (any SwiftOpenAI.OpenAIService)? {
         return openAIService
     }
 
-    /// Check if the OpenAI service is properly configured
     var isConfigured: Bool {
         return openAIService != nil
     }
 
-    /// Get the current model name
     var model: String {
         return currentModel
     }
 
-    /// Convenience method to start a chat with the OpenAI service
     func chat(
         messages: [ChatCompletionParameters.Message],
         model: Model = .custom("")
@@ -134,7 +124,6 @@ class OpenAIService {
             )
         }
 
-        // Determine which model to use
         let modelToUse: Model
         if case let .custom(value) = model, value.isEmpty {
             modelToUse = .custom(currentModel)
@@ -151,14 +140,12 @@ class OpenAIService {
             let result = try await service.startChat(parameters: parameters)
             return result
         } catch let error as APIError {
-            // Convert APIError to NSError with more detailed information in the userInfo
             throw NSError(
                 domain: "OpenAIService",
                 code: 1,
                 userInfo: [NSLocalizedDescriptionKey: error.displayDescription]
             )
         } catch {
-            // For other errors, just wrap them with a better description
             throw NSError(
                 domain: "OpenAIService",
                 code: 1,
@@ -167,7 +154,6 @@ class OpenAIService {
         }
     }
 
-    /// Convenience method to start a streamed chat with the OpenAI service
     func streamChat(
         messages: [ChatCompletionParameters.Message],
         model: Model = .custom("")
@@ -180,7 +166,6 @@ class OpenAIService {
             )
         }
 
-        // Determine which model to use
         let modelToUse: Model
         if case let .custom(value) = model, value.isEmpty {
             modelToUse = .custom(currentModel)
@@ -197,14 +182,12 @@ class OpenAIService {
             let stream = try await service.startStreamedChat(parameters: parameters)
             return stream
         } catch let error as APIError {
-            // Convert APIError to NSError with more detailed information in the userInfo
             throw NSError(
                 domain: "OpenAIService",
                 code: 1,
                 userInfo: [NSLocalizedDescriptionKey: error.displayDescription]
             )
         } catch {
-            // For other errors, just wrap them with a better description
             throw NSError(
                 domain: "OpenAIService",
                 code: 1,

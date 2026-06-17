@@ -72,9 +72,9 @@ struct ChatView: View {
         .onAppear {
             self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
             disableFrostedGlass = AppConfig.isFrostedGlassDisabled
-            NotificationCenter.default.addObserver(forName: .windowSettingsChanged, object: nil, queue: .main) { _ in
-                self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
-            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .windowSettingsChanged)) { _ in
+            self.hideTrafficLights = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
         }
         .onReceive(NotificationCenter.default.publisher(for: .opacitySettingsChanged)) { _ in
             disableFrostedGlass = AppConfig.isFrostedGlassDisabled
