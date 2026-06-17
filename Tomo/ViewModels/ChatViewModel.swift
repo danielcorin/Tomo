@@ -26,6 +26,7 @@ class ChatViewModel: ObservableObject {
     }
 
     var streamingTask: Task<Void, Never>?
+    var streamGeneration: Int = 0
 
     let openAIService = OpenAIService.shared()
 

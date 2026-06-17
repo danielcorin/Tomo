@@ -28,35 +28,43 @@ extension ChatViewModel {
         isProcessing = true
         let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
         messages.append(assistantMessage)
-        let assistantMessageIndex = messages.count - 1
+        let assistantMessageId = assistantMessage.id
+
+        streamGeneration += 1
+        let generation = streamGeneration
 
         streamingTask = Task {
             do {
                 let stream = try await openAIService.streamChat(messages: openAIMessages)
 
-                var chunkCount = 0
                 for try await chunkObject in stream {
-                    chunkCount += 1
+                    try Task.checkCancellation()
                     if let content = chunkObject.choices?.first?.delta?.content {
                         await MainActor.run {
-                            if assistantMessageIndex < messages.count {
-                                messages[assistantMessageIndex].content += content
+                            if generation != streamGeneration {
+                                return
+                            }
+                            if let index = messages.firstIndex(where: { $0.id == assistantMessageId }) {
+                                messages[index].content += content
                             }
                         }
                     }
                 }
 
                 await MainActor.run {
-                    isProcessing = false
+                    if generation == streamGeneration {
+                        isProcessing = false
+                    }
                 }
             } catch {
                 await MainActor.run {
                     if error is CancellationError {
                         isProcessing = false
                     } else {
-                        if assistantMessageIndex < messages.count {
-                            messages[assistantMessageIndex].content = "Error: \(error.localizedDescription)"
-                            messages[assistantMessageIndex].error = error.localizedDescription
+                        if generation == streamGeneration,
+                           let index = messages.firstIndex(where: { $0.id == assistantMessageId }) {
+                            messages[index].content = "Error: \(error.localizedDescription)"
+                            messages[index].error = error.localizedDescription
                             errorMessage = error.localizedDescription
                         }
                         isProcessing = false
@@ -67,30 +75,36 @@ extension ChatViewModel {
     }
 
     func truncateResponse() {
+        let oldTask = streamingTask
         streamingTask?.cancel()
-        streamingTask = nil
+        streamGeneration += 1
 
-        guard !messages.isEmpty,
-              let lastMessage = messages.last,
-              lastMessage.role == .assistant
-        else {
-            isProcessing = false
-            return
-        }
+        Task { @MainActor in
+            await oldTask?.value
+            streamingTask = nil
 
-        if lastMessage.content.isEmpty {
-            messages.removeLast()
-
-            if !messages.isEmpty, messages.last?.role == .user {
-                let userMessage = messages.removeLast()
-                newMessageText = userMessage.content
-                restoreAttachments(from: userMessage)
+            guard !messages.isEmpty,
+                  let lastMessage = messages.last,
+                  lastMessage.role == .assistant
+            else {
+                isProcessing = false
+                return
             }
-        } else {
-            messages[messages.count - 1].wasTruncated = true
-        }
 
-        isProcessing = false
+            if lastMessage.content.isEmpty {
+                messages.removeLast()
+
+                if !messages.isEmpty, messages.last?.role == .user {
+                    let userMessage = messages.removeLast()
+                    newMessageText = userMessage.content
+                    restoreAttachments(from: userMessage)
+                }
+            } else {
+                messages[messages.count - 1].wasTruncated = true
+            }
+
+            isProcessing = false
+        }
     }
 
     func convertToOpenAIMessages() -> [ChatCompletionParameters.Message] {
@@ -170,10 +184,14 @@ extension ChatViewModel {
             return
         }
 
+        let oldTask = streamingTask
         streamingTask?.cancel()
-        streamingTask = nil
+        streamGeneration += 1
 
         Task { @MainActor in
+            await oldTask?.value
+            streamingTask = nil
+
             let messagesToKeep = messages[0 ..< assistantIndex]
             messages = Array(messagesToKeep)
 

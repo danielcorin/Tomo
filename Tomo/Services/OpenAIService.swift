@@ -1,6 +1,12 @@
 import Foundation
 import SwiftOpenAI
 
+#if DEBUG
+private let isDebugLoggingEnabled = true
+#else
+private let isDebugLoggingEnabled = false
+#endif
+
 class OpenAIService {
     private static var sharedService: OpenAIService?
 
@@ -57,12 +63,12 @@ class OpenAIService {
                 overrideBaseURL: parsedBaseURL,
                 proxyPath: proxyPath,
                 overrideVersion: version,
-                debugEnabled: true
+                debugEnabled: isDebugLoggingEnabled
             )
         } else {
             openAIService = OpenAIServiceFactory.service(
                 apiKey: apiKey,
-                debugEnabled: true
+                debugEnabled: isDebugLoggingEnabled
             )
         }
     }
@@ -83,12 +89,12 @@ class OpenAIService {
                 overrideBaseURL: parsedBaseURL,
                 proxyPath: proxyPath,
                 overrideVersion: version,
-                debugEnabled: true
+                debugEnabled: isDebugLoggingEnabled
             )
         } else {
             openAIService = OpenAIServiceFactory.service(
                 apiKey: apiKey,
-                debugEnabled: true
+                debugEnabled: isDebugLoggingEnabled
             )
         }
     }
