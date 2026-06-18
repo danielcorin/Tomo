@@ -66,74 +66,48 @@ struct StandardHighlightedCode: View {
     let colorScheme: ColorScheme
     let configuration: CodeBlockConfiguration
 
-    @State private var displayText: String = ""
-    @State private var isStreaming: Bool = false
-    @State private var streamingTimer: Timer?
-    @State private var currentTheme: String = UserDefaults.standard.string(forKey: AppConfig.highlightThemeKey) ?? AppConfig.defaultHighlightTheme
+    @State private var highlightedText: AttributedString?
+    @State private var currentTheme: String = UserDefaults.standard
+        .string(forKey: AppConfig.highlightThemeKey) ?? AppConfig.defaultHighlightTheme
 
     var body: some View {
         Group {
-            // During streaming, show plain text for performance
-            if isStreaming {
-                Text(displayText)
+            if let highlightedText {
+                Text(highlightedText)
+                    .textSelection(.enabled)
+                    .padding(DesignSystem.Spacing.base.rawValue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(codeText)
                     .font(.system(size: 12))
                     .fontDesign(.monospaced)
                     .foregroundColor(DesignSystem.Colors.textPrimary)
                     .textSelection(.enabled)
                     .padding(DesignSystem.Spacing.base.rawValue)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                // When not streaming, show highlighted text
-                if let highlightr = HighlightrManager.shared.getHighlightr(theme: currentTheme, colorScheme: colorScheme),
-                   let highlighted = language.isEmpty ? highlightr.highlight(codeText) : highlightr.highlight(codeText, as: language),
-                   let attributedStr = try? AttributedString(highlighted, including: \.appKit)
-                {
-                    Text(attributedStr)
-                        .textSelection(.enabled)
-                        .padding(DesignSystem.Spacing.base.rawValue)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    // Fallback to original configuration label
-                    configuration.label
-                        .padding(DesignSystem.Spacing.base.rawValue)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .markdownTextStyle {
-                            FontFamilyVariant(.monospaced)
-                            FontSize(.em(1.0))
-                        }
-                }
             }
         }
-        .onAppear {
-            displayText = codeText
-        }
-        .onChange(of: codeText) { oldValue, newValue in
-            displayText = newValue
-
-            // Mark as streaming
-            isStreaming = true
-
-            // Cancel existing timer
-            streamingTimer?.invalidate()
-
-            // Set timer to end streaming state after content stops changing
-            streamingTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { _ in
-                isStreaming = false
-            }
-        }
-        .onDisappear {
-            streamingTimer?.invalidate()
+        .task(id: HighlightKey(codeText: codeText, language: language, theme: currentTheme, colorScheme: colorScheme)) {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled else { return }
+            highlightedText = HighlightrManager.shared.highlight(
+                codeText,
+                language: language,
+                theme: currentTheme,
+                colorScheme: colorScheme
+            )
         }
         .onReceive(NotificationCenter.default.publisher(for: .highlightThemeChanged)) { _ in
             currentTheme = UserDefaults.standard.string(forKey: AppConfig.highlightThemeKey) ?? AppConfig.defaultHighlightTheme
-            // Force re-render by toggling streaming state
-            isStreaming = false
-        }
-        .onChange(of: colorScheme) { _, _ in
-            // Force re-render when color scheme changes
-            isStreaming = false
         }
     }
+}
+
+private struct HighlightKey: Equatable {
+    let codeText: String
+    let language: String
+    let theme: String
+    let colorScheme: ColorScheme
 }
 
 struct CodeBlockTopBar: View {
@@ -163,33 +137,34 @@ struct CodeBlockTopBar: View {
                     .foregroundColor(DesignSystem.Colors.clear)
                     .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
 
-                // Actual button that appears on hover
-                if isHovered {
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(codeText, forType: .string)
+                // Actual button: kept in the accessibility tree, shown visually on hover
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(codeText, forType: .string)
 
-                        // Show copied indicator
-                        showCopied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.value) {
-                            showCopied = false
-                        }
-                    } label: {
-                        SystemImage(
-                            showCopied ? "checkmark" : "doc.on.doc",
-                            size: DesignSystem.Size.iconSmall,
-                            color: showCopied ? DesignSystem.Colors.successState : (isCopyButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
-                        )
+                    // Show copied indicator
+                    showCopied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.notification.value) {
+                        showCopied = false
                     }
-                    .buttonStyle(.plain)
-                    .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
-                    .background(
-                        Circle()
-                            .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
+                } label: {
+                    SystemImage(
+                        showCopied ? "checkmark" : "doc.on.doc",
+                        size: DesignSystem.Size.iconSmall,
+                        color: showCopied ? DesignSystem.Colors.successState : (isCopyButtonHovered ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textSecondary)
                     )
-                    .help(showCopied ? "Copied to clipboard" : "Copy code")
-                    .withHoverEffectAndCursor($isCopyButtonHovered)
                 }
+                .buttonStyle(.plain)
+                .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
+                .background(
+                    Circle()
+                        .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
+                )
+                .opacity(isHovered || showCopied ? 1 : 0)
+                .help(showCopied ? "Copied to clipboard" : "Copy code")
+                .accessibilityLabel(showCopied ? "Copied to clipboard" : "Copy code")
+                .accessibilityAddTraits(.isButton)
+                .withHoverEffectAndCursor($isCopyButtonHovered)
             }
             .padding(.trailing, DesignSystem.Spacing.base.rawValue)
         }

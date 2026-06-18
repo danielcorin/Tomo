@@ -175,7 +175,7 @@ struct AddProviderView: View {
 
                 if !models.isEmpty {
                     VStack(spacing: DesignSystem.Spacing.small.value) {
-                        ForEach(Array(models.enumerated()), id: \.offset) { _, model in
+                        ForEach(models, id: \.self) { model in
                             ModelRemoveRow(
                                 model: model,
                                 isHovered: hoveredModelButtons.contains(model),

@@ -2,6 +2,20 @@ import AppKit
 import Sparkle
 import SwiftUI
 
+extension NSWindow {
+    func containsHostingView<Content: View>(ofType _: Content.Type) -> Bool {
+        guard let rootView = contentViewController?.view else { return false }
+        return rootView.containsSubview(ofType: NSHostingView<Content>.self)
+    }
+}
+
+extension NSView {
+    func containsSubview<T: NSView>(ofType type: T.Type) -> Bool {
+        if self is T { return true }
+        return subviews.contains { $0.containsSubview(ofType: type) }
+    }
+}
+
 class AppDelegate: NSObject, NSApplicationDelegate {
     weak var appState: AppState?
     private var statusBarItem: NSStatusItem?
@@ -43,14 +57,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func handleDockSettingsChanged() {
-        let settingsWindow = NSApp.windows.first { window in
-            window.title == "Settings" ||
-                window.contentViewController?.view.subviews.contains { $0 is NSHostingView<SettingsView> } == true
+        let wasSettingsOpen = NSApp.windows.contains { window in
+            window.containsHostingView(ofType: SettingsView.self)
         }
-        let wasSettingsOpen = settingsWindow != nil
 
-        let mainWindow = NSApp.windows.first { $0.title == "Tomo" }
-        let wasMainWindowVisible = mainWindow?.isVisible == true
+        let wasMainWindowVisible = NSApp.windows.contains { window in
+            window.containsHostingView(ofType: ContentView.self) && window.isVisible
+        }
 
         applyDockIconSetting()
 

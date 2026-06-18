@@ -97,6 +97,8 @@ struct ProviderCard: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Provider options")
+                        .accessibilityAddTraits(.isButton)
                         .withHoverEffectAndCursor($isMenuButtonHovered)
                     }
                 }
@@ -125,6 +127,8 @@ struct ProviderCard: View {
                     lineWidth: isSelected ? 2 : DesignSystem.Layout.defaultStrokeWidth
                 )
         )
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onTapGesture {
             withAnimation(.easeInOut(duration: 0.3)) {
                 onSelect()
@@ -236,6 +240,8 @@ struct ProviderCard: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Open API key page")
+                .accessibilityAddTraits(.isButton)
                 .withHoverEffectAndCursor($isApiKeyButtonHovered)
             }
 
@@ -257,6 +263,8 @@ struct ProviderCard: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Open model list page")
+                .accessibilityAddTraits(.isButton)
                 .withHoverEffectAndCursor($isModelsButtonHovered)
             }
         }

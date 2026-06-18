@@ -7,12 +7,13 @@ class ChatViewModel: ObservableObject {
     @Published var messages: [Message] = []
     @Published var newMessageText: String = ""
     @Published var isProcessing = false
-    @Published var selectedImages: [NSImage] = []
-    @Published var selectedImageTimestamps: [Date] = []
-    @Published var selectedSourceApps: [String] = []
-    @Published var selectedBundleIdentifiers: [String?] = []
+    @Published var selectedImageAttachments: [ImageAttachment] = []
     @Published var selectedTexts: [CapturedText] = []
     @Published var errorMessage: String? = nil
+
+    var selectedImages: [NSImage] {
+        selectedImageAttachments.map { $0.image }
+    }
 
     @Published var isInDeletionConfirmationMode = false
     @Published var messagePairPendingDeletion: Set<UUID> = []

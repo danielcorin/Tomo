@@ -19,70 +19,48 @@ struct PreviewElement: Identifiable {
 }
 
 extension ChatViewModel {
-    func addImage(_ image: NSImage, sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App") {
+    func addImage(
+        _ image: NSImage,
+        sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App"
+    ) {
         let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        Task { @MainActor in
-            selectedImages.append(image)
-            selectedImageTimestamps.append(Date())
-            selectedSourceApps.append(sourceApp)
-            selectedBundleIdentifiers.append(bundleIdentifier)
-        }
+        selectedImageAttachments.append(
+            ImageAttachment(
+                image: image,
+                sourceApp: sourceApp,
+                bundleIdentifier: bundleIdentifier,
+                timestamp: Date()
+            )
+        )
     }
 
     func removeImage(at index: Int) {
-        guard index < selectedImages.count else { return }
-
-        Task { @MainActor in
-            selectedImages.remove(at: index)
-
-            if index < selectedImageTimestamps.count {
-                selectedImageTimestamps.remove(at: index)
-            }
-
-            if index < selectedSourceApps.count {
-                selectedSourceApps.remove(at: index)
-            }
-
-            if index < selectedBundleIdentifiers.count {
-                selectedBundleIdentifiers.remove(at: index)
-            }
-        }
+        guard index < selectedImageAttachments.count else { return }
+        selectedImageAttachments.remove(at: index)
     }
 
     func addCapturedText(_ capturedText: CapturedText) {
-        Task { @MainActor in
-            selectedTexts.append(capturedText)
-        }
+        selectedTexts.append(capturedText)
     }
 
     func removeCapturedText(at index: Int) {
         guard index < selectedTexts.count else { return }
-
-        Task { @MainActor in
-            selectedTexts.remove(at: index)
-        }
+        selectedTexts.remove(at: index)
     }
 
     func clearAttachments() {
-        selectedImages.removeAll()
-        selectedImageTimestamps.removeAll()
-        selectedSourceApps.removeAll()
-        selectedBundleIdentifiers.removeAll()
+        selectedImageAttachments.removeAll()
         selectedTexts.removeAll()
     }
 
     func getCombinedPreviewElements() -> [PreviewElement] {
         var elements: [PreviewElement] = []
 
-        for (index, _) in selectedImages.enumerated() {
-            let timestamp = index < selectedImageTimestamps.count ?
-                selectedImageTimestamps[index] :
-                Date().addingTimeInterval(-Double(selectedImages.count - index))
-
+        for (index, attachment) in selectedImageAttachments.enumerated() {
             elements.append(PreviewElement(
                 type: .image,
                 index: index,
-                timestamp: timestamp
+                timestamp: attachment.timestamp
             ))
         }
 
@@ -98,10 +76,14 @@ extension ChatViewModel {
     }
 
     func restoreAttachments(from userMessage: Message) {
-        selectedImages = userMessage.images.map { $0.image }
-        selectedImageTimestamps = userMessage.images.map { $0.timestamp }
-        selectedSourceApps = userMessage.images.map { $0.sourceApp }
-        selectedBundleIdentifiers = userMessage.images.map { $0.bundleIdentifier }
+        selectedImageAttachments = userMessage.images.map { messageImage in
+            ImageAttachment(
+                image: messageImage.image,
+                sourceApp: messageImage.sourceApp,
+                bundleIdentifier: messageImage.bundleIdentifier,
+                timestamp: messageImage.timestamp
+            )
+        }
 
         selectedTexts = userMessage.texts.map { messageText in
             CapturedText(
@@ -114,9 +96,13 @@ extension ChatViewModel {
     }
 
     func buildMessageImages() -> [MessageImage] {
-        zip(zip(zip(selectedImages, selectedImageTimestamps), selectedSourceApps), selectedBundleIdentifiers).map { data, bundleIdentifier in
-            let ((image, timestamp), sourceApp) = data
-            return MessageImage(image: image, sourceApp: sourceApp, bundleIdentifier: bundleIdentifier, timestamp: timestamp)
+        selectedImageAttachments.map { attachment in
+            MessageImage(
+                image: attachment.image,
+                sourceApp: attachment.sourceApp,
+                bundleIdentifier: attachment.bundleIdentifier,
+                timestamp: attachment.timestamp
+            )
         }
     }
 

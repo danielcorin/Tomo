@@ -20,8 +20,6 @@ struct MessageView: View {
     @State private var isMarkdownToggleHovered = false
     @State private var showRawMarkdown = false
     @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
-    // Memoization for attachment elements to prevent recalculation
-    @State private var cachedAttachments: [AttachmentElement]? = nil
 
     // Computed property for deep nesting detection - checks immediately and updates automatically
     private var hasDeepNesting: Bool {
@@ -94,10 +92,6 @@ struct MessageView: View {
                 }
             }
             .onAppear {
-                // Initialize cached attachments once
-                if cachedAttachments == nil {
-                    cachedAttachments = calculateSortedAttachments()
-                }
                 disableFrostedGlass = AppConfig.isFrostedGlassDisabled
             }
             .onReceive(NotificationCenter.default.publisher(for: .opacitySettingsChanged)) { _ in
@@ -139,10 +133,7 @@ struct MessageView: View {
     private var messageAttachments: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
-                // Use cached attachments if available
-                let attachmentsToUse = cachedAttachments ?? sortedAttachments
-
-                ForEach(attachmentsToUse, id: \.id) { attachment in
+                ForEach(sortedAttachments, id: \.id) { attachment in
                     switch attachment.type {
                     case .image:
                         if attachment.index < message.images.count {
@@ -173,12 +164,7 @@ struct MessageView: View {
         }
     }
 
-    // Helper to sort attachments by timestamp - now a function to cache results
     private var sortedAttachments: [AttachmentElement] {
-        cachedAttachments ?? calculateSortedAttachments()
-    }
-
-    private func calculateSortedAttachments() -> [AttachmentElement] {
         var elements: [AttachmentElement] = []
 
         // Add image elements
@@ -212,11 +198,11 @@ struct MessageView: View {
     private var messageBackground: some View {
         Group {
             if chatViewModel.messagePairPendingDeletion.contains(message.id) {
-                DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.ultraLight : DesignSystem.Opacity.ultraLight)
+                DesignSystem.Colors.error.opacity(DesignSystem.Opacity.ultraLight)
             } else if message.error != nil {
                 DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.light : DesignSystem.Opacity.ultraLight)
             } else if message.role == .user {
-                DesignSystem.Colors.info.opacity(colorScheme == .dark ? DesignSystem.Opacity.light : DesignSystem.Opacity.light)
+                DesignSystem.Colors.info.opacity(DesignSystem.Opacity.light)
             } else {
                 DesignSystem.Colors.background.opacity(colorScheme == .dark ? DesignSystem.Opacity.high : DesignSystem.Opacity.medium)
             }
@@ -227,10 +213,10 @@ struct MessageView: View {
         Group {
             if chatViewModel.messagePairPendingDeletion.contains(message.id) {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
-                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.medium : DesignSystem.Opacity.medium), lineWidth: 1.5)
+                    .stroke(DesignSystem.Colors.error.opacity(DesignSystem.Opacity.medium), lineWidth: 1.5)
             } else if message.error != nil {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
-                    .stroke(DesignSystem.Colors.error.opacity(colorScheme == .dark ? DesignSystem.Opacity.light : DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                    .stroke(DesignSystem.Colors.error.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
             } else {
                 EmptyView()
             }

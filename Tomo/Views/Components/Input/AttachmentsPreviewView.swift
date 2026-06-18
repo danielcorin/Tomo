@@ -32,15 +32,17 @@ struct AttachmentsPreviewView: View {
                         ForEach(combinedElements) { element in
                             switch element.type {
                             case .image:
-                                if let imageIndex = element.index, imageIndex < viewModel.selectedImages.count {
+                                if let imageIndex = element.index,
+                                   imageIndex < viewModel.selectedImageAttachments.count {
+                                    let attachment = viewModel.selectedImageAttachments[imageIndex]
                                     ImagePreviewCell(
-                                        image: viewModel.selectedImages[imageIndex],
+                                        image: attachment.image,
                                         onRemove: {
                                             viewModel.removeImage(at: imageIndex)
                                         },
-                                        sourceApp: imageIndex < viewModel.selectedSourceApps.count ? viewModel.selectedSourceApps[imageIndex] : nil,
-                                        bundleIdentifier: imageIndex < viewModel.selectedBundleIdentifiers.count ? viewModel.selectedBundleIdentifiers[imageIndex] : nil,
-                                        timestamp: imageIndex < viewModel.selectedImageTimestamps.count ? viewModel.selectedImageTimestamps[imageIndex] : nil
+                                        sourceApp: attachment.sourceApp,
+                                        bundleIdentifier: attachment.bundleIdentifier,
+                                        timestamp: attachment.timestamp
                                     )
                                 }
                             case .text:

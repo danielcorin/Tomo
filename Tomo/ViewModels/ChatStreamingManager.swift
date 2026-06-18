@@ -75,36 +75,55 @@ extension ChatViewModel {
     }
 
     func truncateResponse() {
+        Task { @MainActor in
+            await truncateResponseAndWait()
+        }
+    }
+
+    func truncateResponseAndWait() async {
         let oldTask = streamingTask
         streamingTask?.cancel()
         streamGeneration += 1
 
-        Task { @MainActor in
-            await oldTask?.value
-            streamingTask = nil
+        await oldTask?.value
+        streamingTask = nil
 
-            guard !messages.isEmpty,
-                  let lastMessage = messages.last,
-                  lastMessage.role == .assistant
-            else {
-                isProcessing = false
-                return
-            }
-
-            if lastMessage.content.isEmpty {
-                messages.removeLast()
-
-                if !messages.isEmpty, messages.last?.role == .user {
-                    let userMessage = messages.removeLast()
-                    newMessageText = userMessage.content
-                    restoreAttachments(from: userMessage)
-                }
-            } else {
-                messages[messages.count - 1].wasTruncated = true
-            }
-
+        guard !messages.isEmpty,
+              let lastMessage = messages.last,
+              lastMessage.role == .assistant
+        else {
             isProcessing = false
+            return
         }
+
+        if lastMessage.content.isEmpty {
+            messages.removeLast()
+
+            if !messages.isEmpty, messages.last?.role == .user {
+                let userMessage = messages.removeLast()
+                newMessageText = userMessage.content
+                restoreAttachments(from: userMessage)
+            }
+        } else {
+            messages[messages.count - 1].wasTruncated = true
+        }
+
+        isProcessing = false
+    }
+
+    func stopStreamingAndClear() async {
+        if isProcessing {
+            await truncateResponseAndWait()
+        }
+        clearMessages()
+    }
+
+    func xmlEscape(_ value: String) -> String {
+        var escaped = value
+        escaped = escaped.replacingOccurrences(of: "&", with: "&amp;")
+        escaped = escaped.replacingOccurrences(of: "<", with: "&lt;")
+        escaped = escaped.replacingOccurrences(of: ">", with: "&gt;")
+        return escaped
     }
 
     func convertToOpenAIMessages() -> [ChatCompletionParameters.Message] {
@@ -138,7 +157,10 @@ extension ChatViewModel {
                 }
 
                 for textItem in message.texts {
-                    messageContent += "<captured_text><source_app>\(textItem.sourceApp)</source_app><content>\(textItem.text)</content></captured_text>\n\n"
+                    let sourceApp = xmlEscape(textItem.sourceApp)
+                    let text = xmlEscape(textItem.text)
+                    messageContent += "<captured_text><source_app>\(sourceApp)</source_app>"
+                    messageContent += "<content>\(text)</content></captured_text>\n\n"
                 }
 
                 messageContent = messageContent.trimmingCharacters(in: .whitespacesAndNewlines)

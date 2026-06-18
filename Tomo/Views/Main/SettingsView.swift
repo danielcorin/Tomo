@@ -7,15 +7,15 @@ struct SettingsView: View {
     @StateObject private var personaManager = PersonaManager.shared
     @State private var showAlert = false
     @State private var alertMessage = ""
-    @State private var hideInputButtons = false
-    @State private var hideTrafficLightButtons = false
-    @State private var enableWindowHover = false
-    @State private var hideMenuBarIcon = false
-    @State private var hideDockIcon = false
-    @State private var launchAtLogin = false
-    @State private var disableFrostedGlass = false
-    @State private var followBetweenSpaces = false
-    @State private var highlightTheme = AppConfig.defaultHighlightTheme
+    @AppStorage("hideInputButtons") private var hideInputButtons = false
+    @AppStorage(AppConfig.hideTrafficLightButtonsKey) private var hideTrafficLightButtons = false
+    @AppStorage(AppConfig.enableWindowHoverKey) private var enableWindowHover = false
+    @AppStorage(AppConfig.hideMenuBarIconKey) private var hideMenuBarIcon = false
+    @AppStorage(AppConfig.hideDockIconKey) private var hideDockIcon = false
+    @AppStorage(AppConfig.launchAtLoginKey) private var launchAtLogin = false
+    @AppStorage(AppConfig.disableFrostedGlassKey) private var disableFrostedGlass = false
+    @AppStorage(AppConfig.followBetweenSpacesKey) private var followBetweenSpaces = false
+    @AppStorage(AppConfig.highlightThemeKey) private var highlightTheme = AppConfig.defaultHighlightTheme
     @State private var selectedTab: String = "Providers"
     @Environment(\.colorScheme) private var colorScheme
 
@@ -103,12 +103,10 @@ struct SettingsView: View {
         .frame(minWidth: 380, idealWidth: 400, maxWidth: 450, minHeight: 450, idealHeight: 500, maxHeight: 500)
         .background(Color(.windowBackgroundColor))
         .onAppear {
-            loadSettings()
             // Always prioritize the desired tab (handles "Open Provider Settings" case)
             selectedTab = appState.desiredSettingsTab
         }
         .onDisappear {
-            saveSettings()
             // Save the selected tab to UserDefaults for persistence
             UserDefaults.standard.set(selectedTab, forKey: AppConfig.lastSelectedSettingsTabKey)
         }
@@ -126,79 +124,5 @@ struct SettingsView: View {
         .alert(alertMessage, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
         }
-    }
-
-    private func loadSettings() {
-        // Load UI settings from UserDefaults
-        hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
-        hideTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
-        enableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
-        hideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
-        hideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
-        launchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
-        disableFrostedGlass = UserDefaults.standard.bool(forKey: AppConfig.disableFrostedGlassKey)
-        followBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
-        highlightTheme = UserDefaults.standard.string(forKey: AppConfig.highlightThemeKey) ?? AppConfig.defaultHighlightTheme
-    }
-
-    private func saveSettings() {
-        // Save UI settings
-        let currentHideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")
-        if currentHideInputButtons != hideInputButtons {
-            UserDefaults.standard.set(hideInputButtons, forKey: "hideInputButtons")
-
-            // Post a notification for the chat input view to update
-            NotificationCenter.default.post(name: .inputSettingsChanged, object: nil)
-        }
-
-        let currentShowTrafficLightButtons = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? true
-        if currentShowTrafficLightButtons != hideTrafficLightButtons {
-            UserDefaults.standard.set(hideTrafficLightButtons, forKey: AppConfig.hideTrafficLightButtonsKey)
-            // Post a notification for the window to update
-            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
-        }
-
-        let currentEnableWindowHover = UserDefaults.standard.bool(forKey: AppConfig.enableWindowHoverKey)
-        if currentEnableWindowHover != enableWindowHover {
-            UserDefaults.standard.set(enableWindowHover, forKey: AppConfig.enableWindowHoverKey)
-            // Post a notification for the window to update
-            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
-        }
-
-        let currentHideMenuBarIcon = UserDefaults.standard.bool(forKey: AppConfig.hideMenuBarIconKey)
-        if currentHideMenuBarIcon != hideMenuBarIcon {
-            UserDefaults.standard.set(hideMenuBarIcon, forKey: AppConfig.hideMenuBarIconKey)
-            // Post a notification for the window to update
-            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
-        }
-
-        let currentHideDockIcon = UserDefaults.standard.bool(forKey: AppConfig.hideDockIconKey)
-        if currentHideDockIcon != hideDockIcon {
-            UserDefaults.standard.set(hideDockIcon, forKey: AppConfig.hideDockIconKey)
-            // Post a notification for the window to update
-            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
-        }
-
-        let currentLaunchAtLogin = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
-        if currentLaunchAtLogin != launchAtLogin {
-            LaunchAtLoginManager.shared.isEnabled = launchAtLogin
-        }
-
-        let currentDisableFrostedGlass = UserDefaults.standard.bool(forKey: AppConfig.disableFrostedGlassKey)
-        if currentDisableFrostedGlass != disableFrostedGlass {
-            UserDefaults.standard.set(disableFrostedGlass, forKey: AppConfig.disableFrostedGlassKey)
-            // Post a notification for the UI to update
-            NotificationCenter.default.post(name: .opacitySettingsChanged, object: nil)
-        }
-
-        let currentFollowBetweenSpaces = UserDefaults.standard.bool(forKey: AppConfig.followBetweenSpacesKey)
-        if currentFollowBetweenSpaces != followBetweenSpaces {
-            UserDefaults.standard.set(followBetweenSpaces, forKey: AppConfig.followBetweenSpacesKey)
-            // Post a notification for the window to update
-            NotificationCenter.default.post(name: .windowSettingsChanged, object: nil)
-        }
-
-        // Provider configuration is now handled by ProviderConfigurationManager
-        // OpenAI service reload is handled automatically when providers change
     }
 }

@@ -15,23 +15,17 @@ class PersonaManager: ObservableObject {
     // MARK: - Persistence
 
     private func loadPersonas() {
-        // Always check for legacy system prompt first and migrate it
+        let storedBlobIsCorrupt = !loadStoredPersonas()
+
         if let existingSystemPrompt = UserDefaults.standard.string(forKey: AppConfig.systemPromptKey),
            !existingSystemPrompt.isEmpty
         {
-            // Load existing personas if any
-            if let data = UserDefaults.standard.data(forKey: AppConfig.personasKey),
-               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data)
-            {
-                personas = decodedPersonas
-            } else {
-                personas = []
+            guard !storedBlobIsCorrupt else {
+                return
             }
 
-            // Check for name collision before migrating
             let migrationName = "(Migrated) Default"
             if !personas.contains(where: { $0.name == migrationName }) {
-                // Create migrated persona only if no name collision
                 let migratedPersona = Persona(
                     name: migrationName,
                     prompt: existingSystemPrompt
@@ -40,15 +34,7 @@ class PersonaManager: ObservableObject {
                 savePersonas()
             }
 
-            // Clear the old system prompt key after migration attempt
             UserDefaults.standard.removeObject(forKey: AppConfig.systemPromptKey)
-        } else {
-            // No legacy prompt to migrate, load existing personas or create default
-            if let data = UserDefaults.standard.data(forKey: AppConfig.personasKey),
-               let decodedPersonas = try? JSONDecoder().decode([Persona].self, from: data)
-            {
-                personas = decodedPersonas
-            }
         }
 
         // Load selected persona
@@ -60,6 +46,22 @@ class PersonaManager: ObservableObject {
         } else {
             // No stored selection or persona not found - keep as nil (represents "none")
             selectedPersona = nil
+        }
+    }
+
+    private func loadStoredPersonas() -> Bool {
+        guard let data = UserDefaults.standard.data(forKey: AppConfig.personasKey) else {
+            personas = []
+            return true
+        }
+
+        do {
+            personas = try JSONDecoder().decode([Persona].self, from: data)
+            return true
+        } catch {
+            personas = []
+            print("PersonaManager: failed to decode stored personas; preserving stored data. Error: \(error)")
+            return false
         }
     }
 

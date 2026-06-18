@@ -8,29 +8,31 @@
 import Highlightr
 import SwiftUI
 
-// Shared highlighter instance to avoid recreation
+@MainActor
 class HighlightrManager {
     static let shared = HighlightrManager()
-    private var highlightr: Highlightr?
-    private var currentTheme: String = ""
+    private var instancesByTheme: [String: Highlightr] = [:]
 
-    func getHighlightr(theme: String, colorScheme: ColorScheme) -> Highlightr? {
-        if highlightr == nil {
-            highlightr = Highlightr()
-            // Set a smaller font for code blocks
-            highlightr?.theme.codeFont = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-        }
-
-        // Map theme names to their light/dark variants
+    func highlight(_ code: String, language: String, theme: String, colorScheme: ColorScheme) -> AttributedString? {
         let fullThemeName = getFullThemeName(theme: theme, isDark: colorScheme == .dark)
+        guard let highlightr = highlightr(for: fullThemeName) else { return nil }
 
-        if currentTheme != fullThemeName, let highlightr = highlightr {
-            highlightr.setTheme(to: fullThemeName)
-            // Re-apply the font after theme change
-            highlightr.theme.codeFont = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-            currentTheme = fullThemeName
+        let highlighted = language.isEmpty
+            ? highlightr.highlight(code)
+            : highlightr.highlight(code, as: language)
+        guard let highlighted else { return nil }
+
+        return try? AttributedString(highlighted, including: \.appKit)
+    }
+
+    private func highlightr(for fullThemeName: String) -> Highlightr? {
+        if let cached = instancesByTheme[fullThemeName] {
+            return cached
         }
-
+        guard let highlightr = Highlightr() else { return nil }
+        highlightr.setTheme(to: fullThemeName)
+        highlightr.theme.codeFont = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        instancesByTheme[fullThemeName] = highlightr
         return highlightr
     }
 
@@ -57,7 +59,6 @@ class HighlightrManager {
         case "panda-syntax":
             return isDark ? "panda-syntax-dark" : "panda-syntax-light"
         default:
-            // Fallback to atom-one if unknown theme
             return isDark ? "atom-one-dark" : "atom-one-light"
         }
     }

@@ -49,9 +49,7 @@ struct MarkdownThemeBuilder {
                 .cornerRadius(DesignSystem.Radius.base.rawValue)
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
-                        .stroke(colorScheme == .dark ?
-                            DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight) :
-                            DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight),
+                        .stroke(DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.ultraLight),
                             lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
                 .markdownMargin(top: .em(0.8), bottom: .em(1))

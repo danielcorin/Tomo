@@ -62,15 +62,13 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     @objc func windowDidBecomeMain(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow else { return }
+        guard let window = notification.object as? NSWindow,
+              window.title == "Tomo" else { return }
 
         mainWindow = window
         window.isMovableByWindowBackground = true
-
-        if window.title == "Tomo" {
-            window.delegate = self
-            configureTomoWindow(window)
-        }
+        window.delegate = self
+        configureTomoWindow(window)
 
         window.minSize = NSSize(
             width: DesignSystem.Size.minWindowWidth,

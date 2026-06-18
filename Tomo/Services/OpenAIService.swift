@@ -7,6 +7,23 @@ private let isDebugLoggingEnabled = true
 private let isDebugLoggingEnabled = false
 #endif
 
+enum OpenAIServiceError: LocalizedError {
+    case notConfigured
+    case apiError(message: String)
+    case transport(underlying: Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .notConfigured:
+            return "OpenAI service is not configured"
+        case let .apiError(message):
+            return message
+        case let .transport(underlying):
+            return "Failed to communicate with OpenAI Compatible API: \(underlying.localizedDescription)"
+        }
+    }
+}
+
 @MainActor
 class OpenAIService {
     private static var sharedService: OpenAIService?
@@ -117,11 +134,7 @@ class OpenAIService {
         model: Model = .custom("")
     ) async throws -> ChatCompletionObject {
         guard let service = openAIService else {
-            throw NSError(
-                domain: "OpenAIService",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "OpenAI service is not configured"]
-            )
+            throw OpenAIServiceError.notConfigured
         }
 
         let modelToUse: Model
@@ -140,17 +153,9 @@ class OpenAIService {
             let result = try await service.startChat(parameters: parameters)
             return result
         } catch let error as APIError {
-            throw NSError(
-                domain: "OpenAIService",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: error.displayDescription]
-            )
+            throw OpenAIServiceError.apiError(message: error.displayDescription)
         } catch {
-            throw NSError(
-                domain: "OpenAIService",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Failed to communicate with OpenAI CompatibleAPI: \(error.localizedDescription)"]
-            )
+            throw OpenAIServiceError.transport(underlying: error)
         }
     }
 
@@ -159,11 +164,7 @@ class OpenAIService {
         model: Model = .custom("")
     ) async throws -> AsyncThrowingStream<ChatCompletionChunkObject, Error> {
         guard let service = openAIService else {
-            throw NSError(
-                domain: "OpenAIService",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "OpenAI service is not configured"]
-            )
+            throw OpenAIServiceError.notConfigured
         }
 
         let modelToUse: Model
@@ -182,17 +183,9 @@ class OpenAIService {
             let stream = try await service.startStreamedChat(parameters: parameters)
             return stream
         } catch let error as APIError {
-            throw NSError(
-                domain: "OpenAIService",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: error.displayDescription]
-            )
+            throw OpenAIServiceError.apiError(message: error.displayDescription)
         } catch {
-            throw NSError(
-                domain: "OpenAIService",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Failed to stream from OpenAI Compatible API: \(error.localizedDescription)"]
-            )
+            throw OpenAIServiceError.transport(underlying: error)
         }
     }
 }

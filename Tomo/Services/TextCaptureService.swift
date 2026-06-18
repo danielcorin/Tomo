@@ -103,7 +103,7 @@ class TextCaptureService {
         let bundleIdentifier = frontmostApp.bundleIdentifier
 
         // Use accessibility API to get selected text
-        guard let selectedText = getSelectedText() else {
+        guard let selectedText = await getSelectedText() else {
             throw TextCaptureError.noTextSelected
         }
 
@@ -121,14 +121,14 @@ class TextCaptureService {
         return capturedText
     }
 
-    private func getSelectedText() -> String? {
+    private func getSelectedText() async -> String? {
         // Method 1: Try to get text from the system-wide accessibility API
         if let selectedText = getTextFromAccessibilityAPI(), !selectedText.isEmpty {
             return selectedText
         }
 
         // Method 2: Try to get text from the pasteboard after simulating Cmd+C
-        return getTextFromPasteboard()
+        return await getTextFromPasteboard()
     }
 
     private func getTextFromAccessibilityAPI() -> String? {
@@ -156,7 +156,7 @@ class TextCaptureService {
         }
 
         var selectedTextValue: CFTypeRef?
-        let selectedTextResult = AXUIElementCopyAttributeValue(unsafeBitCast(element, to: AXUIElement.self),
+        let selectedTextResult = AXUIElementCopyAttributeValue(element as! AXUIElement,
                                                                kAXSelectedTextAttribute as CFString,
                                                                &selectedTextValue)
 
@@ -168,66 +168,80 @@ class TextCaptureService {
         return selectedTextValue as? String
     }
 
-    private func getTextFromPasteboard() -> String? {
-        // Save current pasteboard contents
+    private func getTextFromPasteboard() async -> String? {
         let pasteboard = NSPasteboard.general
-        let oldContents = pasteboard.string(forType: .string)
+        let savedItems = savePasteboardItems(pasteboard)
+        let initialChangeCount = pasteboard.changeCount
 
-        // Simulate Cmd+C to copy selected text
-        let source = CGEventSource(stateID: .hidSystemState)
+        guard simulateCopyKeystroke() else {
+            return nil
+        }
 
-        guard let source = source else {
+        let captured = await pollForPasteboardText(pasteboard, after: initialChangeCount)
+        restorePasteboardItems(savedItems, to: pasteboard)
+        return captured
+    }
+
+    private func savePasteboardItems(_ pasteboard: NSPasteboard) -> [NSPasteboardItem] {
+        guard let items = pasteboard.pasteboardItems else { return [] }
+        return items.map { item in
+            let copy = NSPasteboardItem()
+            for type in item.types {
+                if let data = item.data(forType: type) {
+                    copy.setData(data, forType: type)
+                }
+            }
+            return copy
+        }
+    }
+
+    private func restorePasteboardItems(_ items: [NSPasteboardItem], to pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        guard !items.isEmpty else { return }
+        pasteboard.writeObjects(items)
+    }
+
+    private func simulateCopyKeystroke() -> Bool {
+        guard let source = CGEventSource(stateID: .hidSystemState) else {
             logger.error("Failed to create event source")
-            return nil
+            return false
         }
 
-        // Press Command
-        guard let cmdDown = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: true) else {
-            logger.error("Failed to create command key down event")
-            return nil
+        guard let cmdDown = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: true),
+              let cDown = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: true),
+              let cUp = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: false),
+              let cmdUp = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: false) else {
+            logger.error("Failed to create copy keystroke events")
+            return false
         }
 
-        // Press C
-        guard let cDown = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: true) else {
-            logger.error("Failed to create C key down event")
-            return nil
-        }
-
-        // Release C
-        guard let cUp = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: false) else {
-            logger.error("Failed to create C key up event")
-            return nil
-        }
-
-        // Release Command
-        guard let cmdUp = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: false) else {
-            logger.error("Failed to create command key up event")
-            return nil
-        }
-
-        // Add command flag to events
         cDown.flags = .maskCommand
         cUp.flags = .maskCommand
 
-        // Post events
         cmdDown.post(tap: .cghidEventTap)
         cDown.post(tap: .cghidEventTap)
         cUp.post(tap: .cghidEventTap)
         cmdUp.post(tap: .cghidEventTap)
+        return true
+    }
 
-        // Small delay to give time for the copy operation
-        usleep(50000) // 50ms
+    private func pollForPasteboardText(_ pasteboard: NSPasteboard, after initialChangeCount: Int) async -> String? {
+        let maxAttempts = 20
+        let intervalNanoseconds: UInt64 = 25_000_000 // 25ms per attempt, up to 500ms total
 
-        // Get the text from the pasteboard
-        let text = pasteboard.string(forType: .string)
+        for _ in 0..<maxAttempts {
+            do {
+                try await Task.sleep(nanoseconds: intervalNanoseconds)
+            } catch {
+                return nil
+            }
 
-        // Restore original pasteboard contents if needed
-        if let oldContents = oldContents {
-            pasteboard.clearContents()
-            pasteboard.setString(oldContents, forType: .string)
+            if pasteboard.changeCount != initialChangeCount {
+                return pasteboard.string(forType: .string)
+            }
         }
 
-        return text
+        return nil
     }
 
     enum TextCaptureError: Error, LocalizedError {

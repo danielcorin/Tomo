@@ -8,10 +8,12 @@ class LaunchAtLoginManager {
 
     var isEnabled: Bool {
         get {
-            UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
+            if #available(macOS 13.0, *) {
+                return SMAppService.mainApp.status == .enabled
+            }
+            return UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
         }
         set {
-            UserDefaults.standard.set(newValue, forKey: AppConfig.launchAtLoginKey)
             updateLoginItem(enabled: newValue)
         }
     }
@@ -29,13 +31,15 @@ class LaunchAtLoginManager {
                 } else {
                     try SMAppService.mainApp.unregister()
                 }
+                UserDefaults.standard.set(enabled, forKey: AppConfig.launchAtLoginKey)
             } catch {
                 print("Failed to \(enabled ? "register" : "unregister") login item: \(error)")
             }
         } else {
-            // Fallback for older macOS versions
             let success = SMLoginItemSetEnabled(bundleIdentifier as CFString, enabled)
-            if !success {
+            if success {
+                UserDefaults.standard.set(enabled, forKey: AppConfig.launchAtLoginKey)
+            } else {
                 print("Failed to \(enabled ? "enable" : "disable") login item")
             }
         }

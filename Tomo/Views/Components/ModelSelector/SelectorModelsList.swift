@@ -20,7 +20,7 @@ struct SelectorModelsList: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(Array(filteredProviders.enumerated()), id: \.offset) { providerIndex, providerData in
+                    ForEach(Array(filteredProviders.enumerated()), id: \.element.0.id) { providerIndex, providerData in
                         let (provider, models) = providerData
                         SelectorProviderSection(
                             provider: provider,
@@ -111,7 +111,7 @@ struct SelectorProviderSection: View {
                 providerIndex: providerIndex
             )
 
-            ForEach(Array(models.enumerated()), id: \.offset) { modelIndex, model in
+            ForEach(Array(models.enumerated()), id: \.element) { modelIndex, model in
                 let globalIndex = getGlobalIndex(providerIndex: providerIndex, modelIndex: modelIndex)
 
                 SelectorModelRow(

@@ -174,9 +174,7 @@ class ProviderConfigurationManager: ObservableObject {
     }
 
     private func reloadOpenAIService() {
-        Task { @MainActor in
-            OpenAIService.shared().reload()
-        }
+        OpenAIService.shared().reload()
     }
 
     nonisolated func getCurrentConfiguration() -> (apiKey: String?, baseURL: String?, model: String?) {

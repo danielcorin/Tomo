@@ -109,45 +109,31 @@ struct TomoApp: App {
     }
 
     private func captureSelectedText() {
-        DispatchQueue.main.async {
-            Task {
-                appState.chatAppState.captureSelectedText()
-            }
-        }
+        appState.chatAppState.captureSelectedText()
     }
 
     private func clearChat() {
-        DispatchQueue.main.async {
+        Task { @MainActor in
             appState.hideSearch()
-            NotificationCenter.default.post(name: .stopStreaming, object: nil)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                NotificationCenter.default.post(name: .clearChat, object: nil)
-            }
+            await appState.chatAppState.chatViewModel.stopStreamingAndClear()
         }
     }
 
     private func regenerateLastMessage() {
-        DispatchQueue.main.async {
-            let chatViewModel = appState.chatAppState.chatViewModel
-            if let lastAssistantMessage = chatViewModel.messages.last(where: { $0.role == .assistant }) {
-                chatViewModel.regenerateResponse(forMessageId: lastAssistantMessage.id)
-            }
+        let chatViewModel = appState.chatAppState.chatViewModel
+        if let lastAssistantMessage = chatViewModel.messages.last(where: { $0.role == .assistant }) {
+            chatViewModel.regenerateResponse(forMessageId: lastAssistantMessage.id)
         }
     }
 
     private func deleteLastMessagePair() {
-        DispatchQueue.main.async {
-            let chatViewModel = appState.chatAppState.chatViewModel
-            chatViewModel.deleteLastMessagePair()
-        }
+        appState.chatAppState.chatViewModel.deleteLastMessagePair()
     }
 
     private func clearPersona() {
-        DispatchQueue.main.async {
-            let personaManager = PersonaManager.shared
-            if personaManager.selectedPersona != nil {
-                personaManager.clearSelection()
-            }
+        let personaManager = PersonaManager.shared
+        if personaManager.selectedPersona != nil {
+            personaManager.clearSelection()
         }
     }
 

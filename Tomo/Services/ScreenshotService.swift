@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import os
 import OSLog
 import SwiftUI
 
@@ -69,34 +70,39 @@ class ScreenshotService: ObservableObject {
 
     // Execute the actual screencapture command with cancellation support
     private func executeScreenshotCommand(type: ScreenshotType) async -> Bool {
-        return await withCheckedContinuation { continuation in
-            let task = Process()
-            task.launchPath = "/usr/sbin/screencapture"
-            task.arguments = type.arguments
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        task.arguments = type.arguments
 
-            // Store reference to the process so we can terminate it on cancellation
-            let cancellationHandler = Task {
-                // Wait for potential cancellation
-                while !Task.isCancelled && task.isRunning {
-                    try? await Task.sleep(nanoseconds: 10_000_000) // 10ms
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let hasResumed = OSAllocatedUnfairLock(initialState: false)
+                let resumeOnce: (Bool) -> Void = { success in
+                    let shouldResume = hasResumed.withLock { resumed -> Bool in
+                        guard !resumed else { return false }
+                        resumed = true
+                        return true
+                    }
+                    if shouldResume {
+                        continuation.resume(returning: success)
+                    }
                 }
 
-                // If cancelled and process is still running, terminate it
-                if Task.isCancelled && task.isRunning {
-                    task.terminate()
-                    logger.info("Screenshot process terminated due to cancellation")
+                task.terminationHandler = { process in
+                    resumeOnce(process.terminationStatus == 0)
+                }
+
+                do {
+                    try task.run()
+                } catch {
+                    self.logger.error("Failed to launch screencapture: \(error.localizedDescription)")
+                    resumeOnce(false)
                 }
             }
-
-            // Set up completion handler
-            task.terminationHandler = { process in
-                cancellationHandler.cancel()
-                let success = process.terminationStatus == 0
-                continuation.resume(returning: success)
+        } onCancel: {
+            if task.isRunning {
+                task.terminate()
             }
-
-            // Launch the process
-            task.launch()
         }
     }
 

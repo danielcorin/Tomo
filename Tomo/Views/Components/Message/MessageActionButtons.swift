@@ -23,33 +23,35 @@ struct MessageActionButtons: View {
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
             // Delete button
-            buttonContainer {
-                if isHovered && !chatViewModel.isProcessing {
+            if !chatViewModel.isProcessing {
+                buttonContainer(isVisible: isHovered) {
                     deleteButton
                 }
+            } else {
+                buttonContainer(isVisible: false) { EmptyView() }
             }
 
             // Reload button for assistant messages only
             if message.role == .assistant {
-                buttonContainer {
-                    if isHovered && !chatViewModel.isProcessing {
+                if !chatViewModel.isProcessing {
+                    buttonContainer(isVisible: isHovered) {
                         reloadButton
                     }
+                } else {
+                    buttonContainer(isVisible: false) { EmptyView() }
                 }
             }
 
             // Markdown toggle button
-            if !hasDeepNesting {
-                buttonContainer {
-                    if isHovered && !message.content.isEmpty {
-                        markdownToggleButton
-                    }
+            if !hasDeepNesting && !message.content.isEmpty {
+                buttonContainer(isVisible: isHovered) {
+                    markdownToggleButton
                 }
             }
 
             // Copy button
-            buttonContainer {
-                if isHovered && !message.content.isEmpty {
+            if !message.content.isEmpty {
+                buttonContainer(isVisible: isHovered) {
                     copyButton
                 }
             }
@@ -58,12 +60,16 @@ struct MessageActionButtons: View {
 
     // MARK: - Helper Views
 
-    private func buttonContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private func buttonContainer<Content: View>(
+        isVisible: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
         ZStack {
             DesignSystem.Colors.clear
                 .asIconButtonFrame()
 
             content()
+                .opacity(isVisible ? 1 : 0)
         }
     }
 
@@ -80,6 +86,8 @@ struct MessageActionButtons: View {
         .buttonStyle(.plain)
         .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
         .help("Delete message")
+        .accessibilityLabel("Delete message")
+        .accessibilityAddTraits(.isButton)
         .withHoverEffectAndCursor($isTrashButtonHovered)
     }
 
@@ -96,6 +104,8 @@ struct MessageActionButtons: View {
         .buttonStyle(.plain)
         .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
         .help("Regenerate this response with a new completion")
+        .accessibilityLabel("Regenerate response")
+        .accessibilityAddTraits(.isButton)
         .withHoverEffectAndCursor($isReloadButtonHovered)
     }
 
@@ -112,6 +122,8 @@ struct MessageActionButtons: View {
         .buttonStyle(.plain)
         .frame(width: DesignSystem.Size.iconLarge, height: DesignSystem.Size.iconLarge)
         .help(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
+        .accessibilityLabel(showRawMarkdown ? "Show rendered markdown" : "Show raw markdown")
+        .accessibilityAddTraits(.isButton)
         .withHoverEffectAndCursor($isMarkdownToggleHovered)
     }
 
@@ -139,6 +151,8 @@ struct MessageActionButtons: View {
                 .fill(showCopied ? DesignSystem.Colors.successState.opacity(DesignSystem.Opacity.hoverBackground) : Color.clear)
         )
         .help(showCopied ? "Copied to clipboard" : "Copy message")
+        .accessibilityLabel(showCopied ? "Copied to clipboard" : "Copy message")
+        .accessibilityAddTraits(.isButton)
         .withHoverEffectAndCursor($isCopyButtonHovered)
     }
 }

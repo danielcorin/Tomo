@@ -61,7 +61,14 @@ class ChatExportService {
         panel.canCreateDirectories = true
         panel.showsTagField = false
 
-        let response = await panel.beginSheetModal(for: NSApp.keyWindow ?? NSApp.windows.first!)
+        let response: NSApplication.ModalResponse
+        if let window = NSApp.keyWindow ?? NSApp.windows.first {
+            response = await panel.beginSheetModal(for: window)
+        } else {
+            response = await withCheckedContinuation { continuation in
+                panel.begin { continuation.resume(returning: $0) }
+            }
+        }
 
         guard response == .OK, let baseURL = panel.url else {
             throw ChatExportError.exportCancelled

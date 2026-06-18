@@ -16,6 +16,7 @@ final class WindowPositioningService: ObservableObject {
     private var currentAnimationTargetFrame: NSRect?
     private var animationStartTime: CFTimeInterval?
     private var accumulatedMovements: Set<WindowPosition> = []
+    private var animationGeneration = 0
 
     // MARK: - Animation Configuration
 
@@ -102,13 +103,16 @@ final class WindowPositioningService: ObservableObject {
 
         let duration = calculateAnimationDuration(from: window.frame, to: targetFrame)
 
+        animationGeneration += 1
+        let generation = animationGeneration
+
         NSAnimationContext.runAnimationGroup { context in
             context.duration = duration
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             window.animator().setFrame(targetFrame, display: true)
         } completionHandler: { [weak self] in
             Task { @MainActor in
-                self?.resetAnimationState()
+                self?.resetAnimationState(for: generation)
             }
         }
     }
@@ -139,13 +143,16 @@ final class WindowPositioningService: ObservableObject {
         currentAnimationTargetFrame = newTargetFrame
         animationStartTime = currentTime
 
+        animationGeneration += 1
+        let generation = animationGeneration
+
         NSAnimationContext.runAnimationGroup { context in
             context.duration = newDuration
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             window.animator().setFrame(newTargetFrame, display: true)
         } completionHandler: { [weak self] in
             Task { @MainActor in
-                self?.resetAnimationState()
+                self?.resetAnimationState(for: generation)
             }
         }
     }
@@ -166,7 +173,8 @@ final class WindowPositioningService: ObservableObject {
         return t * t * (3.0 - 2.0 * t)
     }
 
-    private func resetAnimationState() {
+    private func resetAnimationState(for generation: Int) {
+        guard generation == animationGeneration else { return }
         isAnimating = false
         currentAnimationStartFrame = nil
         currentAnimationTargetFrame = nil
