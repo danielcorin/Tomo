@@ -126,7 +126,7 @@ struct ChatInputView: View {
         .onReceive(NotificationCenter.default.publisher(for: .focusTextInput)) { _ in
             // Focus the text editor when the FocusTextInput notification is received
             // Use a slight delay to ensure the window is active
-            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
+            FocusCoordinator.afterDelay(.fast) {
                 isFocused = true
             }
         }

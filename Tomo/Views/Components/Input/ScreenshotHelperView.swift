@@ -79,7 +79,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
+                FocusCoordinator.afterDelay(.fast) {
                     isFocused = true
                 }
 
@@ -102,7 +102,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
+                FocusCoordinator.afterDelay(.fast) {
                     isFocused = true
                 }
 
@@ -115,7 +115,7 @@ struct ScreenshotHelperView: View {
                 appState.makeVisible()
 
                 // Focus the chat input with a slight delay to ensure the window is fully visible
-                DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.fast.rawValue) {
+                FocusCoordinator.afterDelay(.fast) {
                     isFocused = true
                 }
             }

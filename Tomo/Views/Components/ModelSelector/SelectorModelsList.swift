@@ -43,7 +43,7 @@ struct SelectorModelsList: View {
     private func scrollToCurrentSelection(proxy: ScrollViewProxy) {
         let currentIndex = findCurrentlySelectedModelIndex()
         if currentIndex > 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
+            FocusCoordinator.afterDelay(.hover) {
                 proxy.scrollTo("model-\(currentIndex)", anchor: UnitPoint.center)
             }
         }
