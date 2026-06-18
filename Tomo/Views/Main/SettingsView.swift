@@ -75,7 +75,7 @@ struct SettingsView: View {
                     isTabSelected: .constant(true)
                 )
                 .tabItem {
-                    Label("Accessibility", systemImage: "hand.raised.fill")
+                    Label("Text Capture", systemImage: "text.viewfinder")
                 }
                 .tag("Accessibility")
 
