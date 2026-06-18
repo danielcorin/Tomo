@@ -35,20 +35,7 @@ enum DesignSystem {
         case xxl
 
         /// Returns the raw CGFloat value
-        var value: CGFloat {
-            switch self {
-            case .one: return 1
-            case .tiny: return 2
-            case .xs: return 4
-            case .small: return 6
-            case .base: return 8
-            case .medium: return 10
-            case .standard: return 12
-            case .large: return 16
-            case .xl: return 24
-            case .xxl: return 32
-            }
-        }
+        var value: CGFloat { rawValue }
     }
 
     // MARK: - Radius
@@ -68,16 +55,7 @@ enum DesignSystem {
         case pill
 
         /// Returns the raw CGFloat value
-        var value: CGFloat {
-            switch self {
-            case .small: return 4
-            case .base: return 6
-            case .medium: return 8
-            case .large: return 12
-            case .xl: return 16
-            case .pill: return 999
-            }
-        }
+        var value: CGFloat { rawValue }
     }
 
     // MARK: - Opacity
@@ -164,16 +142,7 @@ enum DesignSystem {
         case notification
 
         /// Returns the raw Double value
-        var value: Double {
-            switch self {
-            case .fast: return 0.1
-            case .hover: return 0.15
-            case .standard: return 0.25
-            case .slow: return 0.5
-            case .extraSlow: return 0.75
-            case .notification: return 1.5
-            }
-        }
+        var value: Double { rawValue }
     }
 
     // MARK: - Colors
