@@ -26,10 +26,10 @@ class ChatViewModel: ObservableObject {
         return openAIService.model
     }
 
-    var streamingTask: Task<Void, Never>?
-    var streamGeneration: Int = 0
-
     let openAIService = OpenAIService.shared()
+
+    private(set) lazy var streaming = ChatStreamingController(viewModel: self)
+    private(set) lazy var attachments = MessageAttachmentManager(viewModel: self)
 
     init() {
         NotificationCenter.default.addObserver(
@@ -71,8 +71,8 @@ class ChatViewModel: ObservableObject {
         let messageText = newMessageText
 
         Task { @MainActor in
-            let messageImages = buildMessageImages()
-            let messageTexts = buildMessageTexts()
+            let messageImages = attachments.buildMessageImages()
+            let messageTexts = attachments.buildMessageTexts()
 
             let userMessage = Message(
                 role: .user,
@@ -88,7 +88,7 @@ class ChatViewModel: ObservableObject {
             newMessageText = ""
             clearAttachments()
 
-            await startStreamingResponse()
+            await streaming.startStreamingResponse()
         }
     }
 
@@ -99,6 +99,73 @@ class ChatViewModel: ObservableObject {
         } else {
             messages = []
         }
+    }
+
+    func startStreamingResponse() async {
+        await streaming.startStreamingResponse()
+    }
+
+    func truncateResponse() {
+        streaming.truncateResponse()
+    }
+
+    func truncateResponseAndWait() async {
+        await streaming.truncateResponseAndWait()
+    }
+
+    func stopStreamingAndClear() async {
+        await streaming.stopStreamingAndClear()
+    }
+
+    func regenerateResponse(forMessageId messageId: UUID) {
+        streaming.regenerateResponse(forMessageId: messageId)
+    }
+
+    func xmlEscape(_ value: String) -> String {
+        streaming.xmlEscape(value)
+    }
+
+    func convertToOpenAIMessages() -> [ChatCompletionParameters.Message] {
+        streaming.convertToOpenAIMessages()
+    }
+
+    func addImage(
+        _ image: NSImage,
+        sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App"
+    ) {
+        attachments.addImage(image, sourceApp: sourceApp)
+    }
+
+    func removeImage(at index: Int) {
+        attachments.removeImage(at: index)
+    }
+
+    func addCapturedText(_ capturedText: CapturedText) {
+        attachments.addCapturedText(capturedText)
+    }
+
+    func removeCapturedText(at index: Int) {
+        attachments.removeCapturedText(at: index)
+    }
+
+    func clearAttachments() {
+        attachments.clearAttachments()
+    }
+
+    func getCombinedPreviewElements() -> [PreviewElement] {
+        attachments.getCombinedPreviewElements()
+    }
+
+    func restoreAttachments(from userMessage: Message) {
+        attachments.restoreAttachments(from: userMessage)
+    }
+
+    func buildMessageImages() -> [MessageImage] {
+        attachments.buildMessageImages()
+    }
+
+    func buildMessageTexts() -> [MessageText] {
+        attachments.buildMessageTexts()
     }
 
     func deleteMessagePair(messageId: UUID) {

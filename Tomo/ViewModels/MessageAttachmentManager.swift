@@ -1,30 +1,20 @@
 import Foundation
 import SwiftUI
 
-struct ImageWithTimestamp {
-    let image: NSImage
-    let timestamp: Date
-}
+@MainActor
+final class MessageAttachmentManager {
+    private unowned let viewModel: ChatViewModel
 
-enum PreviewElementType {
-    case image
-    case text
-}
+    init(viewModel: ChatViewModel) {
+        self.viewModel = viewModel
+    }
 
-struct PreviewElement: Identifiable {
-    let id = UUID()
-    let type: PreviewElementType
-    let index: Int?
-    let timestamp: Date
-}
-
-extension ChatViewModel {
     func addImage(
         _ image: NSImage,
         sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App"
     ) {
         let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        selectedImageAttachments.append(
+        viewModel.selectedImageAttachments.append(
             ImageAttachment(
                 image: image,
                 sourceApp: sourceApp,
@@ -35,28 +25,28 @@ extension ChatViewModel {
     }
 
     func removeImage(at index: Int) {
-        guard index < selectedImageAttachments.count else { return }
-        selectedImageAttachments.remove(at: index)
+        guard index < viewModel.selectedImageAttachments.count else { return }
+        viewModel.selectedImageAttachments.remove(at: index)
     }
 
     func addCapturedText(_ capturedText: CapturedText) {
-        selectedTexts.append(capturedText)
+        viewModel.selectedTexts.append(capturedText)
     }
 
     func removeCapturedText(at index: Int) {
-        guard index < selectedTexts.count else { return }
-        selectedTexts.remove(at: index)
+        guard index < viewModel.selectedTexts.count else { return }
+        viewModel.selectedTexts.remove(at: index)
     }
 
     func clearAttachments() {
-        selectedImageAttachments.removeAll()
-        selectedTexts.removeAll()
+        viewModel.selectedImageAttachments.removeAll()
+        viewModel.selectedTexts.removeAll()
     }
 
     func getCombinedPreviewElements() -> [PreviewElement] {
         var elements: [PreviewElement] = []
 
-        for (index, attachment) in selectedImageAttachments.enumerated() {
+        for (index, attachment) in viewModel.selectedImageAttachments.enumerated() {
             elements.append(PreviewElement(
                 type: .image,
                 index: index,
@@ -64,7 +54,7 @@ extension ChatViewModel {
             ))
         }
 
-        for (index, text) in selectedTexts.enumerated() {
+        for (index, text) in viewModel.selectedTexts.enumerated() {
             elements.append(PreviewElement(
                 type: .text,
                 index: index,
@@ -76,7 +66,7 @@ extension ChatViewModel {
     }
 
     func restoreAttachments(from userMessage: Message) {
-        selectedImageAttachments = userMessage.images.map { messageImage in
+        viewModel.selectedImageAttachments = userMessage.images.map { messageImage in
             ImageAttachment(
                 image: messageImage.image,
                 sourceApp: messageImage.sourceApp,
@@ -85,7 +75,7 @@ extension ChatViewModel {
             )
         }
 
-        selectedTexts = userMessage.texts.map { messageText in
+        viewModel.selectedTexts = userMessage.texts.map { messageText in
             CapturedText(
                 text: messageText.text,
                 sourceApp: messageText.sourceApp,
@@ -96,7 +86,7 @@ extension ChatViewModel {
     }
 
     func buildMessageImages() -> [MessageImage] {
-        selectedImageAttachments.map { attachment in
+        viewModel.selectedImageAttachments.map { attachment in
             MessageImage(
                 image: attachment.image,
                 sourceApp: attachment.sourceApp,
@@ -107,7 +97,7 @@ extension ChatViewModel {
     }
 
     func buildMessageTexts() -> [MessageText] {
-        selectedTexts.map { capturedText in
+        viewModel.selectedTexts.map { capturedText in
             MessageText(
                 text: capturedText.text,
                 sourceApp: capturedText.sourceApp,

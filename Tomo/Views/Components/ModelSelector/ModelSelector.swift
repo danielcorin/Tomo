@@ -183,9 +183,7 @@ struct ModelSelector: View {
 
     private var allFilteredModels: [(Provider, String)] {
         guard selectorMode == .models else { return [] }
-        return filteredProviders.flatMap { provider, models in
-            models.map { (provider, $0) }
-        }
+        return ModelSelectorIndexing.flattenedModels(from: filteredProviders)
     }
 
     private func handleModeChange(from _: SelectorMode, to newMode: SelectorMode) {
@@ -225,15 +223,13 @@ struct ModelSelector: View {
     private func findCurrentlySelectedModelIndex() -> Int {
         guard selectorMode == .models,
               let selectedProviderId = providerManager.selectedProviderId,
-              let selectedProvider = providerManager.providers.first(where: { $0.id == selectedProviderId }),
-              let selectedModel = selectedProvider.selectedModel
+              let selectedProvider = providerManager.providers.first(where: { $0.id == selectedProviderId })
         else { return 0 }
-        for (index, (provider, model)) in allFilteredModels.enumerated() {
-            if provider.id == selectedProviderId && model == selectedModel {
-                return index
-            }
-        }
-        return 0
+        return ModelSelectorIndexing.currentlySelectedModelIndex(
+            in: filteredProviders,
+            selectedProviderId: selectedProviderId,
+            selectedModel: selectedProvider.selectedModel
+        )
     }
 
     private func findCurrentlySelectedPersonaIndex() -> Int {
