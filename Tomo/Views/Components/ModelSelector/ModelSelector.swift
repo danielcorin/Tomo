@@ -7,6 +7,8 @@ struct ModelSelector: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openSettings) private var openSettings
     @State private var searchText = ""
+    @State private var debouncedSearchText = ""
+    @State private var searchDebounceTask: Task<Void, Never>?
     @State private var selectedIndex = 0
     @State private var isClearButtonHovered = false
     @State private var isSettingsButtonHovered = false
@@ -65,7 +67,7 @@ struct ModelSelector: View {
                 filteredPersonas: filteredPersonas,
                 shouldShowNoneOption: shouldShowNoneOption,
                 animationDirection: animationDirection,
-                searchText: searchText,
+                searchText: debouncedSearchText,
                 selectedIndex: $selectedIndex,
                 onModelSelected: handleModelSelection,
                 onPersonaSelected: handlePersonaSelection
@@ -116,14 +118,28 @@ struct ModelSelector: View {
             return .ignored
         })
         .onChange(of: selectorMode) { _, _ in
+            searchDebounceTask?.cancel()
             searchText = ""
+            debouncedSearchText = ""
             updateSelectedIndex()
             DispatchQueue.main.async {
                 isSearchFocused = true
                 internalFocusState = true
             }
         }
-        .onChange(of: searchText) { _, _ in
+        .onChange(of: searchText) { _, newValue in
+            searchDebounceTask?.cancel()
+            if newValue.isEmpty {
+                debouncedSearchText = ""
+                return
+            }
+            searchDebounceTask = Task {
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                guard !Task.isCancelled else { return }
+                debouncedSearchText = newValue
+            }
+        }
+        .onChange(of: debouncedSearchText) { _, _ in
             updateSelectedIndex()
         }
         .onChange(of: isSearchFocused) { _, newValue in
@@ -152,10 +168,10 @@ struct ModelSelector: View {
     private var filteredProviders: [(Provider, [String])] {
         guard selectorMode == .models else { return [] }
         let providers = providerManager.providers
-        if searchText.isEmpty {
+        if debouncedSearchText.isEmpty {
             return providers.map { ($0, $0.models) }
         }
-        let searchLower = searchText.lowercased()
+        let searchLower = debouncedSearchText.lowercased()
         var filtered: [(Provider, [String])] = []
         for provider in providers {
             let providerMatches = provider.name.lowercased().contains(searchLower)
@@ -170,15 +186,15 @@ struct ModelSelector: View {
     private var filteredPersonas: [Persona] {
         guard selectorMode == .personas else { return [] }
         let personas = personaManager.personas
-        if searchText.isEmpty { return personas }
-        let searchLower = searchText.lowercased()
+        if debouncedSearchText.isEmpty { return personas }
+        let searchLower = debouncedSearchText.lowercased()
         return personas.filter { $0.name.lowercased().contains(searchLower) }
     }
 
     private var shouldShowNoneOption: Bool {
         guard selectorMode == .personas else { return false }
-        if searchText.isEmpty { return true }
-        return "none".contains(searchText.lowercased())
+        if debouncedSearchText.isEmpty { return true }
+        return "none".contains(debouncedSearchText.lowercased())
     }
 
     private var allFilteredModels: [(Provider, String)] {
@@ -235,7 +251,7 @@ struct ModelSelector: View {
     private func findCurrentlySelectedPersonaIndex() -> Int {
         guard selectorMode == .personas else { return 0 }
         if personaManager.personas.isEmpty { return 0 }
-        if !searchText.isEmpty && !filteredPersonas.isEmpty {
+        if !debouncedSearchText.isEmpty && !filteredPersonas.isEmpty {
             return shouldShowNoneOption ? 1 : 0
         }
         return personaManager.findSelectedPersonaIndex(in: filteredPersonas, shouldShowNoneOption: shouldShowNoneOption)

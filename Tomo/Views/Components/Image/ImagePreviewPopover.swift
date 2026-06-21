@@ -56,15 +56,6 @@ struct ImagePreviewPopover: View {
         return "\(Int(size.width)) × \(Int(size.height))"
     }
 
-    var compressedImage: NSImage {
-        guard let jpegData = image.jpegData(compressionFactor: 0.7),
-              let compressedNSImage = NSImage(data: jpegData)
-        else {
-            return image // Fallback to original if compression fails
-        }
-        return compressedNSImage
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
             // Header with app metadata

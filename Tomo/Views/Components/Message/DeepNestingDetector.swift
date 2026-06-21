@@ -8,7 +8,38 @@
 import Foundation
 
 enum DeepNestingDetector {
+    private static let cacheLimit = 200
+    private static var cache: [Int: Bool] = [:]
+    private static var cacheKeyOrder: [Int] = []
+    private static let cacheLock = NSLock()
+
     static func detectDeeplyNestedLists(in content: String) -> Bool {
+        let key = content.hashValue
+
+        cacheLock.lock()
+        if let cached = cache[key] {
+            cacheLock.unlock()
+            return cached
+        }
+        cacheLock.unlock()
+
+        let result = computeDeeplyNestedLists(in: content)
+
+        cacheLock.lock()
+        if cache[key] == nil {
+            cache[key] = result
+            cacheKeyOrder.append(key)
+            if cacheKeyOrder.count > cacheLimit {
+                let evicted = cacheKeyOrder.removeFirst()
+                cache.removeValue(forKey: evicted)
+            }
+        }
+        cacheLock.unlock()
+
+        return result
+    }
+
+    private static func computeDeeplyNestedLists(in content: String) -> Bool {
         let lines = content.components(separatedBy: .newlines)
         let maxAllowedDepth = 5 // More aggressive threshold for performance
         var maxDepth = 0

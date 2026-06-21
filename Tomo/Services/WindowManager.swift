@@ -178,25 +178,12 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func makeVisible() {
-        let window = mainWindow ?? NSApp.windows.first
-        let windowIsActuallyVisible = window?.isVisible ?? false
+        guard let window = mainWindow ?? NSApp.windows.first else { return }
 
-        if !windowIsActuallyVisible {
-            NSApp.activate(ignoringOtherApps: true)
-            window?.makeKeyAndOrderFront(nil)
-
-            if let window = window {
-                window.orderFrontRegardless()
-                NSRunningApplication.current.activate(options: [.activateAllWindows])
-            }
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
-            if let window = mainWindow ?? NSApp.windows.first {
-                window.makeKeyAndOrderFront(nil)
-                window.orderFrontRegardless()
-                NSRunningApplication.current.activate(options: [.activateAllWindows])
-            }
-        }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        NSRunningApplication.current.activate(options: [.activateAllWindows])
     }
 
     func moveWindowToPosition(_ position: WindowPositioningService.WindowPosition) {

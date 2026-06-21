@@ -37,6 +37,16 @@ struct StandardHighlightedCode: View {
             }
         }
         .task(id: HighlightKey(codeText: codeText, language: language, theme: currentTheme, colorScheme: colorScheme)) {
+            if let cached = HighlightrManager.shared.cachedHighlight(
+                codeText,
+                language: language,
+                theme: currentTheme,
+                colorScheme: colorScheme
+            ) {
+                highlightedText = cached
+                return
+            }
+
             try? await Task.sleep(nanoseconds: 250_000_000)
             guard !Task.isCancelled else { return }
             highlightedText = HighlightrManager.shared.highlight(

@@ -75,11 +75,10 @@ struct OpenAIMessageConverter {
                 }
 
                 for messageImage in message.images {
-                    if let base64String = messageImage.image.base64EncodedString() {
-                        let mimeType = messageImage.image.determineMimeType()
-                        if let imageUrl = URL(string: "data:\(mimeType);base64,\(base64String)") {
-                            contentArray.append(.imageUrl(.init(url: imageUrl, detail: "low")))
-                        }
+                    let base64String = messageImage.imageData.base64EncodedString()
+                    let mimeType = "image/jpeg"
+                    if let imageUrl = URL(string: "data:\(mimeType);base64,\(base64String)") {
+                        contentArray.append(.imageUrl(.init(url: imageUrl, detail: "low")))
                     }
                 }
 

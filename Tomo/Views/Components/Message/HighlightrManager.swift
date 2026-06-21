@@ -13,8 +13,30 @@ class HighlightrManager {
     static let shared = HighlightrManager()
     private var instancesByTheme: [String: Highlightr] = [:]
 
+    private let maxCacheEntries = 50
+    private var resultCache: [CacheKey: AttributedString] = [:]
+    private var cacheOrder: [CacheKey] = []
+
+    private struct CacheKey: Hashable {
+        let codeHash: Int
+        let language: String
+        let fullThemeName: String
+    }
+
+    func cachedHighlight(_ code: String, language: String, theme: String, colorScheme: ColorScheme) -> AttributedString? {
+        let fullThemeName = getFullThemeName(theme: theme, isDark: colorScheme == .dark)
+        let key = CacheKey(codeHash: code.hashValue, language: language, fullThemeName: fullThemeName)
+        return resultCache[key]
+    }
+
     func highlight(_ code: String, language: String, theme: String, colorScheme: ColorScheme) -> AttributedString? {
         let fullThemeName = getFullThemeName(theme: theme, isDark: colorScheme == .dark)
+        let key = CacheKey(codeHash: code.hashValue, language: language, fullThemeName: fullThemeName)
+
+        if let cached = resultCache[key] {
+            return cached
+        }
+
         guard let highlightr = highlightr(for: fullThemeName) else { return nil }
 
         let highlighted = language.isEmpty
@@ -22,7 +44,22 @@ class HighlightrManager {
             : highlightr.highlight(code, as: language)
         guard let highlighted else { return nil }
 
-        return try? AttributedString(highlighted, including: \.appKit)
+        guard let result = try? AttributedString(highlighted, including: \.appKit) else { return nil }
+
+        store(result, for: key)
+        return result
+    }
+
+    private func store(_ result: AttributedString, for key: CacheKey) {
+        if resultCache[key] == nil {
+            cacheOrder.append(key)
+        }
+        resultCache[key] = result
+
+        while cacheOrder.count > maxCacheEntries {
+            let oldest = cacheOrder.removeFirst()
+            resultCache.removeValue(forKey: oldest)
+        }
     }
 
     private func highlightr(for fullThemeName: String) -> Highlightr? {

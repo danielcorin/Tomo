@@ -3,10 +3,28 @@ import SwiftUI
 
 struct ImageAttachment: Identifiable, Equatable {
     let id: UUID
-    let image: NSImage
+    let imageData: Data
     let sourceApp: String
     let bundleIdentifier: String?
     let timestamp: Date
+
+    var image: NSImage {
+        NSImage(data: imageData) ?? NSImage()
+    }
+
+    init(
+        id: UUID = UUID(),
+        imageData: Data,
+        sourceApp: String = "Unknown App",
+        bundleIdentifier: String? = nil,
+        timestamp: Date = Date()
+    ) {
+        self.id = id
+        self.imageData = imageData
+        self.sourceApp = sourceApp
+        self.bundleIdentifier = bundleIdentifier
+        self.timestamp = timestamp
+    }
 
     init(
         id: UUID = UUID(),
@@ -15,11 +33,13 @@ struct ImageAttachment: Identifiable, Equatable {
         bundleIdentifier: String? = nil,
         timestamp: Date = Date()
     ) {
-        self.id = id
-        self.image = image
-        self.sourceApp = sourceApp
-        self.bundleIdentifier = bundleIdentifier
-        self.timestamp = timestamp
+        self.init(
+            id: id,
+            imageData: image.jpegData(compressionFactor: 0.7) ?? Data(),
+            sourceApp: sourceApp,
+            bundleIdentifier: bundleIdentifier,
+            timestamp: timestamp
+        )
     }
 
     static func == (lhs: ImageAttachment, rhs: ImageAttachment) -> Bool {

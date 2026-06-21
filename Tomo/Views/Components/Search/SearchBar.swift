@@ -26,7 +26,7 @@ struct SearchBar: View {
                     return .ignored
                 })
                 .onChange(of: appState.searchService.searchQuery) { _, _ in
-                    appState.searchService.performSearch()
+                    appState.searchService.debouncedSearch()
                 }
 
             // Match counter

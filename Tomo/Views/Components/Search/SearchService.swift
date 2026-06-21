@@ -10,10 +10,15 @@ class SearchService: ObservableObject {
 
     private var messages: [Message] = []
     private var lastSearchQuery = ""
+    private var lowercasedContentCache: [UUID: String] = [:]
+    private var debounceTask: Task<Void, Never>?
+
+    private static let debounceInterval: UInt64 = 250_000_000
 
     func showSearch(messages: [Message]) {
         guard !messages.isEmpty else { return }
         self.messages = messages
+        rebuildLowercasedCache()
         isSearchVisible = true
         // Post notification to focus search input (whether opening or refocusing)
         NotificationCenter.default.post(name: .focusSearchInput, object: nil)
@@ -25,10 +30,37 @@ class SearchService: ObservableObject {
     }
 
     func clearSearch() {
+        debounceTask?.cancel()
+        debounceTask = nil
         searchQuery = ""
         searchMatches = []
         currentMatchIndex = 0
         lastSearchQuery = ""
+    }
+
+    func debouncedSearch() {
+        debounceTask?.cancel()
+
+        guard !searchQuery.isEmpty else {
+            debounceTask = nil
+            performSearch()
+            return
+        }
+
+        debounceTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: SearchService.debounceInterval)
+            guard !Task.isCancelled else { return }
+            self?.performSearch()
+        }
+    }
+
+    private func rebuildLowercasedCache() {
+        var cache: [UUID: String] = [:]
+        cache.reserveCapacity(messages.count)
+        for message in messages {
+            cache[message.id] = message.content.lowercased()
+        }
+        lowercasedContentCache = cache
     }
 
     func performSearch() {
@@ -43,9 +75,11 @@ class SearchService: ObservableObject {
         lastSearchQuery = searchQuery
 
         var matches: [(messageId: UUID, ranges: [NSRange])] = []
+        let lowercasedQuery = searchQuery.lowercased()
 
         for message in messages {
-            let ranges = SearchService.findRanges(of: searchQuery, in: message.content)
+            let lowercasedContent = lowercasedContentCache[message.id] ?? message.content.lowercased()
+            let ranges = SearchService.findRanges(ofLowercased: lowercasedQuery, inLowercased: lowercasedContent)
             if !ranges.isEmpty {
                 matches.append((messageId: message.id, ranges: ranges))
             }
@@ -62,9 +96,13 @@ class SearchService: ObservableObject {
 
     nonisolated static func findRanges(of query: String, in content: String) -> [NSRange] {
         guard !query.isEmpty else { return [] }
+        return findRanges(ofLowercased: query.lowercased(), inLowercased: content.lowercased())
+    }
 
-        let searchText = query.lowercased()
-        let nsContent = content.lowercased() as NSString
+    nonisolated static func findRanges(ofLowercased searchText: String, inLowercased lowercasedContent: String) -> [NSRange] {
+        guard !searchText.isEmpty else { return [] }
+
+        let nsContent = lowercasedContent as NSString
         let length = nsContent.length
 
         var ranges: [NSRange] = []
@@ -225,6 +263,7 @@ class SearchService: ObservableObject {
 
     func updateMessages(_ messages: [Message]) {
         self.messages = messages
+        rebuildLowercasedCache()
         if isSearchVisible, !searchQuery.isEmpty {
             performSearch()
         }

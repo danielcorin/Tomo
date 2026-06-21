@@ -68,7 +68,7 @@ final class MessageAttachmentManager {
     func restoreAttachments(from userMessage: Message) {
         viewModel.selectedImageAttachments = userMessage.images.map { messageImage in
             ImageAttachment(
-                image: messageImage.image,
+                imageData: messageImage.imageData,
                 sourceApp: messageImage.sourceApp,
                 bundleIdentifier: messageImage.bundleIdentifier,
                 timestamp: messageImage.timestamp
@@ -88,7 +88,7 @@ final class MessageAttachmentManager {
     func buildMessageImages() -> [MessageImage] {
         viewModel.selectedImageAttachments.map { attachment in
             MessageImage(
-                image: attachment.image,
+                imageData: attachment.imageData,
                 sourceApp: attachment.sourceApp,
                 bundleIdentifier: attachment.bundleIdentifier,
                 timestamp: attachment.timestamp

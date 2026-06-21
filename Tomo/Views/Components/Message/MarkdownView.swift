@@ -37,14 +37,27 @@ struct MarkdownStyleModifier: ViewModifier {
     let allowTextSelection: Bool
     @Environment(\.colorScheme) private var colorScheme
 
+    private static var themeCache: [String: Theme] = [:]
+
+    private static func theme(for role: MessageRole, colorScheme: ColorScheme) -> Theme {
+        let key = "\(role)-\(colorScheme)"
+        if let cached = themeCache[key] {
+            return cached
+        }
+        let theme = MarkdownThemeBuilder.theme(for: role, colorScheme: colorScheme)
+        themeCache[key] = theme
+        return theme
+    }
+
     func body(content: Content) -> some View {
+        let theme = Self.theme(for: role, colorScheme: colorScheme)
         if allowTextSelection {
             content
-                .markdownTheme(MarkdownThemeBuilder.theme(for: role, colorScheme: colorScheme))
+                .markdownTheme(theme)
                 .textSelection(.enabled)
         } else {
             content
-                .markdownTheme(MarkdownThemeBuilder.theme(for: role, colorScheme: colorScheme))
+                .markdownTheme(theme)
         }
     }
 }

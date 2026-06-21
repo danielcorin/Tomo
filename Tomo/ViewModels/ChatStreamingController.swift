@@ -4,11 +4,13 @@ import SwiftUI
 
 @MainActor
 final class ChatStreamingController {
-    private unowned let viewModel: ChatViewModel
+    private weak var viewModel: ChatViewModel?
     private let converter = OpenAIMessageConverter()
 
     var streamingTask: Task<Void, Never>?
     var streamGeneration: Int = 0
+
+    private static let flushInterval: TimeInterval = 0.05
 
     init(viewModel: ChatViewModel) {
         self.viewModel = viewModel
@@ -19,10 +21,13 @@ final class ChatStreamingController {
     }
 
     func convertToOpenAIMessages() -> [ChatCompletionParameters.Message] {
-        converter.convertToOpenAIMessages(viewModel.messages)
+        guard let viewModel = viewModel else { return [] }
+        return converter.convertToOpenAIMessages(viewModel.messages)
     }
 
     func startStreamingResponse() async {
+        guard let viewModel = viewModel else { return }
+
         guard viewModel.openAIService.isConfigured else {
             viewModel.isProcessing = true
             var assistantMessage = Message(role: .assistant, content: "OpenAI API is not configured. Please add your API key in Settings.", images: [], modelName: viewModel.currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
@@ -38,40 +43,72 @@ final class ChatStreamingController {
         let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: viewModel.currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
         viewModel.messages.append(assistantMessage)
         let assistantMessageId = assistantMessage.id
+        let cachedIndex = viewModel.messages.count - 1
 
         streamGeneration += 1
         let generation = streamGeneration
 
         streamingTask = Task {
+            var buffer = ""
+            var lastFlush = Date()
+
+            @MainActor func resolveIndex() -> Int? {
+                guard let viewModel = self.viewModel else { return nil }
+                if cachedIndex < viewModel.messages.count,
+                   viewModel.messages[cachedIndex].id == assistantMessageId {
+                    return cachedIndex
+                }
+                return viewModel.messages.firstIndex(where: { $0.id == assistantMessageId })
+            }
+
+            func flush() async {
+                let pending = buffer
+                buffer = ""
+                guard !pending.isEmpty else { return }
+                await MainActor.run {
+                    guard generation == self.streamGeneration,
+                          let viewModel = self.viewModel,
+                          let index = resolveIndex()
+                    else { return }
+                    viewModel.messages[index].content += pending
+                }
+            }
+
             do {
                 let stream = try await viewModel.openAIService.streamChat(messages: openAIMessages)
 
                 for try await chunkObject in stream {
                     try Task.checkCancellation()
+                    if generation != self.streamGeneration {
+                        break
+                    }
                     if let content = chunkObject.choices?.first?.delta?.content {
-                        await MainActor.run {
-                            if generation != streamGeneration {
-                                return
-                            }
-                            if let index = viewModel.messages.firstIndex(where: { $0.id == assistantMessageId }) {
-                                viewModel.messages[index].content += content
-                            }
+                        buffer += content
+                        let now = Date()
+                        if now.timeIntervalSince(lastFlush) >= Self.flushInterval {
+                            await flush()
+                            lastFlush = now
                         }
                     }
                 }
 
+                await flush()
+
                 await MainActor.run {
-                    if generation == streamGeneration {
-                        viewModel.isProcessing = false
+                    if generation == self.streamGeneration {
+                        self.viewModel?.isProcessing = false
                     }
                 }
             } catch {
+                await flush()
+
                 await MainActor.run {
+                    guard let viewModel = self.viewModel else { return }
                     if error is CancellationError {
                         viewModel.isProcessing = false
                     } else {
-                        if generation == streamGeneration,
-                           let index = viewModel.messages.firstIndex(where: { $0.id == assistantMessageId }) {
+                        if generation == self.streamGeneration,
+                           let index = resolveIndex() {
                             viewModel.messages[index].content = "Error: \(error.localizedDescription)"
                             viewModel.messages[index].error = error.localizedDescription
                             viewModel.errorMessage = error.localizedDescription
@@ -97,6 +134,8 @@ final class ChatStreamingController {
         await oldTask?.value
         streamingTask = nil
 
+        guard let viewModel = viewModel else { return }
+
         guard !viewModel.messages.isEmpty,
               let lastMessage = viewModel.messages.last,
               lastMessage.role == .assistant
@@ -121,6 +160,7 @@ final class ChatStreamingController {
     }
 
     func stopStreamingAndClear() async {
+        guard let viewModel = viewModel else { return }
         if viewModel.isProcessing {
             await truncateResponseAndWait()
         }
@@ -128,7 +168,8 @@ final class ChatStreamingController {
     }
 
     func regenerateResponse(forMessageId messageId: UUID) {
-        guard let assistantIndex = viewModel.messages.firstIndex(where: { $0.id == messageId && $0.role == .assistant }),
+        guard let viewModel = viewModel,
+              let assistantIndex = viewModel.messages.firstIndex(where: { $0.id == messageId && $0.role == .assistant }),
               assistantIndex > 0,
               viewModel.messages[assistantIndex - 1].role == .user
         else {
@@ -143,6 +184,7 @@ final class ChatStreamingController {
             await oldTask?.value
             streamingTask = nil
 
+            guard let viewModel = self.viewModel else { return }
             let messagesToKeep = viewModel.messages[0 ..< assistantIndex]
             viewModel.messages = Array(messagesToKeep)
 

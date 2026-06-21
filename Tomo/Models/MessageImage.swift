@@ -3,17 +3,31 @@ import SwiftUI
 
 struct MessageImage: Identifiable, Equatable {
     let id: UUID
-    let image: NSImage
+    let imageData: Data
     let sourceApp: String
     let bundleIdentifier: String?
     let timestamp: Date
 
-    init(id: UUID = UUID(), image: NSImage, sourceApp: String = "Unknown", bundleIdentifier: String? = nil, timestamp: Date = Date()) {
+    var image: NSImage {
+        NSImage(data: imageData) ?? NSImage()
+    }
+
+    init(id: UUID = UUID(), imageData: Data, sourceApp: String = "Unknown", bundleIdentifier: String? = nil, timestamp: Date = Date()) {
         self.id = id
-        self.image = image
+        self.imageData = imageData
         self.sourceApp = sourceApp
         self.bundleIdentifier = bundleIdentifier
         self.timestamp = timestamp
+    }
+
+    init(id: UUID = UUID(), image: NSImage, sourceApp: String = "Unknown", bundleIdentifier: String? = nil, timestamp: Date = Date()) {
+        self.init(
+            id: id,
+            imageData: image.jpegData(compressionFactor: 0.7) ?? Data(),
+            sourceApp: sourceApp,
+            bundleIdentifier: bundleIdentifier,
+            timestamp: timestamp
+        )
     }
 
     static func == (lhs: MessageImage, rhs: MessageImage) -> Bool {

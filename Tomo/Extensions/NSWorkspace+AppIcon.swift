@@ -1,8 +1,34 @@
 import AppKit
+import os
+
+private final class AppIconCache {
+    static let shared = AppIconCache()
+
+    private let lock = OSAllocatedUnfairLock()
+    private var storage: [String: NSImage?] = [:]
+
+    func value(for key: String) -> NSImage?? {
+        lock.withLock { storage[key] }
+    }
+
+    func setValue(_ value: NSImage?, for key: String) {
+        lock.withLock { storage[key] = value }
+    }
+}
 
 extension NSWorkspace {
     /// Get app icon from application name
     func appIcon(for applicationName: String) -> NSImage? {
+        if let cached = AppIconCache.shared.value(for: applicationName) {
+            return cached
+        }
+
+        let icon = resolveAppIcon(for: applicationName)
+        AppIconCache.shared.setValue(icon, for: applicationName)
+        return icon
+    }
+
+    private func resolveAppIcon(for applicationName: String) -> NSImage? {
         // First try to find the app by searching for it
         let variations = [
             applicationName,
