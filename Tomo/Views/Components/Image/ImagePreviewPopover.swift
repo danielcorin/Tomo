@@ -2,8 +2,6 @@
 //  ImagePreviewPopover.swift
 //  Tomo
 //
-//  Created by AI on 8/25/24.
-//
 
 import SwiftUI
 

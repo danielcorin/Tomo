@@ -22,7 +22,7 @@ enum KeychainError: Error, LocalizedError {
 }
 
 enum KeychainService {
-    private static let service = Bundle.main.bundleIdentifier ?? "com.Tomo.app"
+    private static let service = Bundle.main.bundleIdentifier ?? AppConfig.defaultBundleIdentifier
 
     // Save string value to keychain
     static func save(key: String, value: String) throws {

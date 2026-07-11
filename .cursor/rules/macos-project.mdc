@@ -1,7 +1,0 @@
----
-description:
-globs: *.swift
-alwaysApply: false
----
-This is a Swift project that builds a macOS app.
-Use Swift best practices and macOS libraries.

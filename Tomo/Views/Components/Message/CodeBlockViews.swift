@@ -2,8 +2,6 @@
 //  CodeBlockViews.swift
 //  Tomo
 //
-//  Created by AI on 4/16/25.
-//
 
 import MarkdownUI
 import SwiftUI

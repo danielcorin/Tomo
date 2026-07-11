@@ -1,0 +1,15 @@
+// Local, developer-specific build settings.
+//
+// Copy this file to Local.xcconfig (which is gitignored) and set your Apple
+// Developer Team ID to sign local builds:
+//
+//   cp Config/Local.xcconfig.example Config/Local.xcconfig
+//
+// Find your Team ID at https://developer.apple.com/account under Membership.
+// Forks should also use a bundle identifier they control.
+
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+TOMO_BUNDLE_IDENTIFIER = com.example.Tomo
+
+// Maintainers using manual Developer ID signing can also override
+// CODE_SIGN_STYLE, CODE_SIGN_IDENTITY, and PROVISIONING_PROFILE_SPECIFIER here.

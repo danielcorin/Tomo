@@ -2,8 +2,6 @@
 //  ContentView.swift
 //  Tomo
 //
-//  Created by Daniel Corin on 4/15/25.
-//
 
 import AppKit
 import SwiftUI

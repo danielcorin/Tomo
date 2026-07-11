@@ -2,8 +2,6 @@
 //  ScreenshotHelperView.swift
 //  Tomo
 //
-//  Created by AI on 4/15/25.
-//
 
 import OSLog
 import SwiftUI
@@ -17,7 +15,7 @@ struct ScreenshotHelperView: View {
     @FocusState.Binding var isFocused: Bool
     @EnvironmentObject private var appState: AppState
 
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "ScreenshotHelperView")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "ScreenshotHelperView")
 
     var body: some View {
         ErrorMessageView(errorMessage: screenshotError)
@@ -70,9 +68,6 @@ struct ScreenshotHelperView: View {
                 // Update the UI on the main thread (we're already on MainActor)
                 viewModel.addImage(screenshot)
 
-                // Clear the pasteboard after capturing the image
-                NSPasteboard.general.clearContents()
-
                 isCapturingScreenshot = false
 
                 // Make the app visible after capture is complete
@@ -88,8 +83,8 @@ struct ScreenshotHelperView: View {
                 logger.info("Screenshot capture was cancelled")
                 isCapturingScreenshot = false
 
-            } catch let error as ScreenshotService.ScreenshotError where error == .clipboardEmpty {
-                // Only log clipboard empty errors, don't show in UI
+            } catch let error as ScreenshotService.ScreenshotError where error == .captureOutputMissing {
+                // Only log missing output errors, don't show in UI
                 logger.error("\(type.rawValue) capture error: \(error.localizedDescription)")
                 isCapturingScreenshot = false
 

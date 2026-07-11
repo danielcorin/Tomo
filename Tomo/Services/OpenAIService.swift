@@ -2,7 +2,7 @@ import Foundation
 import SwiftOpenAI
 
 #if DEBUG
-private let isDebugLoggingEnabled = true
+private let isDebugLoggingEnabled = ProcessInfo.processInfo.environment["TOMO_DEBUG_API_LOGGING"] == "1"
 #else
 private let isDebugLoggingEnabled = false
 #endif

@@ -40,22 +40,21 @@ extension Provider {
             name: "Anthropic",
             baseURL: "https://api.anthropic.com/v1",
             models: [
-                "claude-3-5-haiku-latest",
-                "claude-3-7-sonnet-latest",
-                "claude-4-sonnet-20250514",
-                "claude-4-opus-20250514",
+                "claude-haiku-4-5",
+                "claude-sonnet-4-6",
+                "claude-opus-4-8",
             ],
-            selectedModel: "claude-3-5-haiku-latest"
+            selectedModel: "claude-haiku-4-5"
         ),
         Provider(
             name: "Google Gemini",
-            baseURL: "https://generativelanguage.googleapis.com/v1beta/",
+            baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
             models: [
-                "gemini-2.0-flash",
-                "gemini-2.5-flash-preview-05-20",
-                "gemini-2.5-pro-preview-06-05",
+                "gemini-3.5-flash",
+                "gemini-3.1-flash-lite",
+                "gemini-3.1-pro-preview",
             ],
-            selectedModel: "gemini-2.0-flash"
+            selectedModel: "gemini-3.5-flash"
         ),
         Provider(
             name: "OpenRouter",

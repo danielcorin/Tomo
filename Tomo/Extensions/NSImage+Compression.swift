@@ -2,8 +2,6 @@
 //  NSImage+Compression.swift
 //  Tomo
 //
-//  Created by AI on 1/15/25.
-//
 
 import AppKit
 import Foundation

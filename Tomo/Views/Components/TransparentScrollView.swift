@@ -2,8 +2,6 @@
 //  TransparentScrollView.swift
 //  Tomo
 //
-//  Created by AI on 5/4/25.
-//
 
 import SwiftUI
 

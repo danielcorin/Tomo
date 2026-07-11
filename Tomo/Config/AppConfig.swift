@@ -1,6 +1,11 @@
 import Foundation
 
 enum AppConfig {
+    static let defaultBundleIdentifier = "llc.wvlen.Tomo"
+    static var loggingSubsystem: String {
+        Bundle.main.bundleIdentifier ?? defaultBundleIdentifier
+    }
+
     static let apiKeyIdentifier = "tomo.apikey"
     // Base URL config
     static let baseURLKey = "tomo.baseurl" // UserDefaults key

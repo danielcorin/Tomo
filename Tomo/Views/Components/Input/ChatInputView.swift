@@ -2,8 +2,6 @@
 //  ChatInputView.swift
 //  Tomo
 //
-//  Created by AI on 4/15/25.
-//
 
 import OSLog
 import SwiftUI
@@ -15,7 +13,7 @@ struct ChatInputView: View {
     @State private var hideInputButtons = false
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "ChatInputView")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "ChatInputView")
 
     // Constants
     private let buttonsContainerWidth: CGFloat = 56

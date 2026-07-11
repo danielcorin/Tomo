@@ -9,7 +9,10 @@ struct NativeTextEditor: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = NSTextView.scrollableTextView()
-        let textView = scrollView.documentView as! NSTextView
+        guard let textView = scrollView.documentView as? NSTextView else {
+            assertionFailure("NSTextView.scrollableTextView() did not create an NSTextView")
+            return scrollView
+        }
 
         // Configure scroll view to hide scroll bars when not needed
         scrollView.autohidesScrollers = true
@@ -39,7 +42,7 @@ struct NativeTextEditor: NSViewRepresentable {
     }
 
     func updateNSView(_ scrollView: NSScrollView, context _: Context) {
-        let textView = scrollView.documentView as! NSTextView
+        guard let textView = scrollView.documentView as? NSTextView else { return }
 
         if textView.string != text {
             textView.string = text

@@ -18,7 +18,7 @@ struct CapturedText {
 
 @MainActor
 class TextCaptureService {
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "TextCaptureService")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "TextCaptureService")
 
     // Static method to check if accessibility permissions are granted
     static func isAccessibilityPermissionGranted() -> Bool {

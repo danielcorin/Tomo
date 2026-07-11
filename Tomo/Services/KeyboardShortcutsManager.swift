@@ -4,7 +4,7 @@ import OSLog
 
 @MainActor
 class KeyboardShortcutsManager: ObservableObject {
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "KeyboardShortcutsManager")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "KeyboardShortcutsManager")
 
     weak var appState: AppState?
     weak var windowManager: WindowManager?

@@ -1,6 +1,0 @@
----
-description:
-globs:
-alwaysApply: true
----
-Comments should only be added when explictly requested.

@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 class TextCaptureManager: ObservableObject {
     private let textCaptureService = TextCaptureService()
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "TextCaptureManager")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "TextCaptureManager")
 
     weak var chatViewModel: ChatViewModel?
     weak var windowManager: WindowManager?

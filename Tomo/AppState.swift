@@ -2,8 +2,6 @@
 //  AppState.swift
 //  Tomo
 //
-//  Created by AI on 4/15/25.
-//
 
 import AppKit
 import Combine
@@ -17,7 +15,7 @@ import SwiftUI
 class ChatAppState: ObservableObject {
     @Published var chatViewModel = ChatViewModel()
     private let textCaptureManager = TextCaptureManager()
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "ChatAppState")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "ChatAppState")
 
     // Reference to the parent AppState for manager access
     weak var parentAppState: AppState?

@@ -1,0 +1,16 @@
+// Base build configuration (checked into the repo).
+//
+// DEVELOPMENT_TEAM is intentionally blank here so the public repository carries
+// no Apple Developer Team ID. To produce a signed local build, copy
+// Local.xcconfig.example to Local.xcconfig and set your own team:
+//
+//   cp Config/Local.xcconfig.example Config/Local.xcconfig
+//
+// Local.xcconfig is gitignored and overrides the blank default below.
+
+DEVELOPMENT_TEAM =
+TOMO_BUNDLE_IDENTIFIER = llc.wvlen.Tomo
+TOMO_TEST_BUNDLE_IDENTIFIER = $(TOMO_BUNDLE_IDENTIFIER).Tests
+TOMO_UI_TEST_BUNDLE_IDENTIFIER = $(TOMO_BUNDLE_IDENTIFIER).UITests
+
+#include? "Local.xcconfig"

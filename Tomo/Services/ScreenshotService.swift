@@ -2,8 +2,6 @@
 //  ScreenshotService.swift
 //  Tomo
 //
-//  Created by AI on 8/25/24.
-//
 
 import Foundation
 import os
@@ -12,7 +10,7 @@ import SwiftUI
 
 @MainActor
 class ScreenshotService: ObservableObject {
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "ScreenshotService")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "ScreenshotService")
 
     // Used to store the capture permissions status
     @Published var isScreenCapturePermissionGranted = false
@@ -31,12 +29,17 @@ class ScreenshotService: ObservableObject {
 
     // Unified screenshot capture that can be cancelled at any level
     private func performScreenshotCapture(type: ScreenshotType) async throws -> NSImage {
+        let outputURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tomo-screenshot-\(UUID().uuidString)")
+            .appendingPathExtension("png")
+        defer { try? FileManager.default.removeItem(at: outputURL) }
+
         // Check if already cancelled before starting
         try Task.checkCancellation()
 
         let success = await withTaskCancellationHandler {
             // The actual screenshot operation
-            await executeScreenshotCommand(type: type)
+            await executeScreenshotCommand(type: type, outputURL: outputURL)
         } onCancel: {
             // This will be called if the task gets cancelled
             logger.info("Screenshot capture cancelled")
@@ -50,29 +53,30 @@ class ScreenshotService: ObservableObject {
             case .window:
                 throw ScreenshotError.windowCaptureFailed
             case .interactive:
-                throw ScreenshotError.interactiveCaptureFailled
+                throw ScreenshotError.interactiveCaptureFailed
             case .fullScreen:
                 throw ScreenshotError.fullScreenCaptureFailed
             }
         }
 
-        // Check cancellation before clipboard access
+        // Check cancellation before reading the captured image
         try Task.checkCancellation()
 
-        let image = getImageFromPasteboard()
-
-        guard image.isValid else {
-            throw ScreenshotError.clipboardEmpty
+        guard let data = try? Data(contentsOf: outputURL),
+              let image = NSImage(data: data),
+              image.isValid
+        else {
+            throw ScreenshotError.captureOutputMissing
         }
 
         return image
     }
 
     // Execute the actual screencapture command with cancellation support
-    private func executeScreenshotCommand(type: ScreenshotType) async -> Bool {
+    private func executeScreenshotCommand(type: ScreenshotType, outputURL: URL) async -> Bool {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-        task.arguments = type.arguments
+        task.arguments = type.arguments(outputURL: outputURL)
 
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -106,51 +110,37 @@ class ScreenshotService: ObservableObject {
         }
     }
 
-    private func getImageFromPasteboard() -> NSImage {
-        let pasteboard = NSPasteboard.general
-
-        guard pasteboard.canReadItem(withDataConformingToTypes: NSImage.imageTypes) else {
-            return NSImage()
-        }
-
-        guard let image = NSImage(pasteboard: pasteboard) else {
-            return NSImage()
-        }
-
-        return image
-    }
-
     // Helper enum for screenshot types
     private enum ScreenshotType {
         case window
         case interactive
         case fullScreen
 
-        var arguments: [String] {
+        func arguments(outputURL: URL) -> [String] {
             switch self {
             case .window:
-                return ["-cw"] // -c = to clipboard, -w = select window
+                return ["-w", outputURL.path]
             case .interactive:
-                return ["-ci"] // -c = to clipboard, -i = interactive mode
+                return ["-i", outputURL.path]
             case .fullScreen:
-                return ["-c"] // -c = to clipboard (captures full screen by default)
+                return [outputURL.path]
             }
         }
     }
 
     enum ScreenshotError: Error, LocalizedError {
         case windowCaptureFailed
-        case clipboardEmpty
-        case interactiveCaptureFailled
+        case captureOutputMissing
+        case interactiveCaptureFailed
         case fullScreenCaptureFailed
 
         var errorDescription: String? {
             switch self {
             case .windowCaptureFailed:
                 return "Failed to capture window"
-            case .clipboardEmpty:
-                return "No image found in clipboard"
-            case .interactiveCaptureFailled:
+            case .captureOutputMissing:
+                return "The captured image could not be read"
+            case .interactiveCaptureFailed:
                 return "Failed to capture interactive screenshot"
             case .fullScreenCaptureFailed:
                 return "Failed to capture full screen"

@@ -1,6 +1,0 @@
----
-description:
-globs: *.swift
-alwaysApply: false
----
-Non-trivial sized components should be placed in their own file.

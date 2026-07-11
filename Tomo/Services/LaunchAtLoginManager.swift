@@ -47,6 +47,7 @@ class LaunchAtLoginManager {
 
     func syncWithSystem() {
         let currentSetting = UserDefaults.standard.bool(forKey: AppConfig.launchAtLoginKey)
+        guard currentSetting != isEnabled else { return }
         updateLoginItem(enabled: currentSetting)
     }
 }

@@ -58,6 +58,8 @@ class ProviderConfigurationManager: ObservableObject {
 
         if let selectedProviderId = selectedProviderId {
             userDefaults.set(selectedProviderId.uuidString, forKey: selectedProviderKey)
+        } else {
+            userDefaults.removeObject(forKey: selectedProviderKey)
         }
     }
 
@@ -91,12 +93,15 @@ class ProviderConfigurationManager: ObservableObject {
             throw ProviderError.providerNotFound(provider.id)
         }
 
-        providers[index] = provider
+        if providers.contains(where: { $0.id != provider.id && $0.name == provider.name }) {
+            throw ProviderError.duplicateProviderName(provider.name)
+        }
 
         if let apiKey = apiKey {
             try KeychainService.saveProviderApiKey(for: provider.id, apiKey: apiKey)
         }
 
+        providers[index] = provider
         saveProviders()
         reloadOpenAIService()
     }

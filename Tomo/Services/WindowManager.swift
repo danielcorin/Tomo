@@ -7,7 +7,7 @@ import SwiftUI
 class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
     private var mainWindow: NSWindow?
     private let windowPositioningService = WindowPositioningService()
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "WindowManager")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "WindowManager")
 
     weak var appState: AppState?
 
@@ -178,7 +178,7 @@ class WindowManager: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func makeVisible() {
-        guard let window = mainWindow ?? NSApp.windows.first else { return }
+        guard let window = getTomoWindow() else { return }
 
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)

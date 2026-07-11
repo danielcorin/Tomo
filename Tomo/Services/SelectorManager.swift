@@ -9,7 +9,7 @@ class SelectorManager: ObservableObject {
 
     private var lastSelectorActionTime: Date = .distantPast
     private var lastSelectorAction: String = ""
-    private let logger = Logger(subsystem: "com.wvlen.Tomo", category: "SelectorManager")
+    private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "SelectorManager")
 
     init() {
         setupNotifications()
