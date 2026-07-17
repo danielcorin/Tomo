@@ -51,7 +51,7 @@ struct ChatInputView: View {
                         onPaste: handlePaste,
                         onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: DesignSystem.Spacing.base.rawValue,
-                        hasImages: !viewModel.selectedImages.isEmpty,
+                        hasAttachments: !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty,
                         placeholder: placeholderText
                     )
                 }
@@ -77,7 +77,7 @@ struct ChatInputView: View {
                         onPaste: handlePaste,
                         onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: buttonsContainerWidth,
-                        hasImages: !viewModel.selectedImages.isEmpty,
+                        hasAttachments: !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty,
                         placeholder: placeholderText
                     )
 
@@ -91,7 +91,11 @@ struct ChatInputView: View {
                         // Send/Stop button
                         SendButtonView(
                             isProcessing: viewModel.isProcessing,
-                            isInputEmpty: viewModel.newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewModel.selectedImages.isEmpty,
+                            isInputEmpty: !ChatInputTextMetrics.hasSendableContent(
+                                viewModel.newMessageText,
+                                hasAttachments: !viewModel.selectedImages.isEmpty ||
+                                    !viewModel.selectedTexts.isEmpty
+                            ),
                             isDisabled: providerManager.providers.isEmpty,
                             onSend: sendMessage,
                             onStop: stopResponse
@@ -133,26 +137,30 @@ struct ChatInputView: View {
     private func handlePaste() -> Bool {
         let pasteboard = NSPasteboard.general
 
-        // Check if there's an image in the pasteboard
-        guard pasteboard.canReadItem(withDataConformingToTypes: NSImage.imageTypes) else {
+        if pasteboard.canReadItem(withDataConformingToTypes: NSImage.imageTypes),
+           let image = NSImage(pasteboard: pasteboard),
+           image.isValid {
+            let sourceApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Pasteboard"
+            viewModel.addImage(image, sourceApp: sourceApp)
+
+            logger.info("Image pasted and added to attachments from \(sourceApp)")
+            return true
+        }
+
+        guard let pastedText = pasteboard.string(forType: .string),
+              ChatInputTextMetrics.shouldAttachPastedText(pastedText)
+        else {
             return false
         }
 
-        guard let image = NSImage(pasteboard: pasteboard) else {
-            return false
-        }
+        viewModel.addCapturedText(CapturedText(
+            text: pastedText,
+            sourceApp: "Pasteboard",
+            bundleIdentifier: nil,
+            timestamp: Date()
+        ))
 
-        // Only handle valid images
-        guard image.isValid else {
-            return false
-        }
-
-        // Add the image to the view model
-        let sourceApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Pasteboard"
-        viewModel.addImage(image, sourceApp: sourceApp)
-
-        logger.info("Image pasted and added to attachments from \(sourceApp)")
-
+        logger.info("Large text paste added as an attachment (\(pastedText.utf8.count) bytes)")
         return true
     }
 

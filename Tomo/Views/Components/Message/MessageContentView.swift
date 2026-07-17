@@ -8,7 +8,7 @@ import SwiftUI
 
 struct MessageContentView: View {
     let message: Message
-    let hasDeepNesting: Bool
+    let markdownFallbackReason: MarkdownRenderingFallbackReason?
     @Binding var showRawMarkdown: Bool
     @EnvironmentObject private var chatViewModel: ChatViewModel
     @EnvironmentObject private var appState: AppState
@@ -20,21 +20,21 @@ struct MessageContentView: View {
                 TypingIndicator()
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .padding(.vertical, -DesignSystem.Spacing.xs.rawValue)
-            } else if hasDeepNesting {
-                // Prioritize deep nesting check - show raw text immediately when detected
+            } else if markdownFallbackReason != nil {
+                // Avoid MarkdownUI structures that can overflow SwiftUI's text/layout stack.
                 plaintextView
             } else if showRawMarkdown || !appState.searchService.searchQuery.isEmpty {
                 // Show raw text when manually toggled OR when searching
                 plaintextView
             } else {
-                // Render message content as markdown only if no deep nesting detected and not searching
+                // Render message content as markdown only when its structure is safe.
                 MarkdownView(content: message.content, role: message.role, allowTextSelection: false)
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .onTapGesture(count: 2) {
-            if !hasDeepNesting && !message.content.isEmpty {
+            if markdownFallbackReason == nil && !message.content.isEmpty {
                 showRawMarkdown.toggle()
             }
         }

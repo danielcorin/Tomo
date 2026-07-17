@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-struct MessageImage: Identifiable, Equatable {
+struct MessageImage: Identifiable, Equatable, Sendable {
     let id: UUID
     let imageData: Data
     let sourceApp: String

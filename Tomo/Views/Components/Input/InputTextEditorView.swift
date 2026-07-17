@@ -15,11 +15,15 @@ struct InputTextEditorView: View {
     var onPaste: (() -> Bool)? = nil
     var onCopyLastMessage: (() -> Void)? = nil
     var trailingPadding: CGFloat
-    var hasImages: Bool = false
+    var hasAttachments: Bool = false
     var placeholder: String = "Type a message..."
 
     private var shouldShowScrollIndicators: Bool {
-        !text.isEmpty && text.components(separatedBy: .newlines).count > 6
+        ChatInputTextMetrics.shouldShowScrollIndicators(for: text)
+    }
+
+    private var requiresBoundedLayout: Bool {
+        ChatInputTextMetrics.requiresBoundedLayout(for: text)
     }
 
     var body: some View {
@@ -47,9 +51,12 @@ struct InputTextEditorView: View {
                 .padding(.trailing, trailingPadding)
                 .background(DesignSystem.Colors.background)
                 .cornerRadius(0)
-                .fixedSize(horizontal: false, vertical: true)
+                // Measuring the full intrinsic height of a large paste can block
+                // the main thread while TextKit lays out thousands of lines.
+                .fixedSize(horizontal: false, vertical: !requiresBoundedLayout)
                 .scrollDisabled(text.isEmpty)
                 .scrollIndicators(shouldShowScrollIndicators ? .automatic : .never)
+                .autocorrectionDisabled()
                 .focused($isFocused)
                 .disabled(isDisabled)
                 .onKeyPress(keys: [.return], action: { press in
@@ -60,7 +67,8 @@ struct InputTextEditorView: View {
                     if press.modifiers.contains(.shift) {
                         return .ignored
                     } else {
-                        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasImages, !isProcessing {
+                        if ChatInputTextMetrics.hasSendableContent(text, hasAttachments: hasAttachments),
+                           !isProcessing {
                             onSend()
                         }
                         return .handled
@@ -85,7 +93,7 @@ struct InputTextEditorView: View {
 
                     if press.modifiers.contains(.command) {
                         // Only handle Command+C if the text field is empty and focused
-                        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, isFocused {
+                        if !ChatInputTextMetrics.containsNonWhitespace(text), isFocused {
                             if let onCopyLastMessage = onCopyLastMessage {
                                 onCopyLastMessage()
                                 return .handled

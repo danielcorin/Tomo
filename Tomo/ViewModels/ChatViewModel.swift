@@ -62,34 +62,37 @@ class ChatViewModel: ObservableObject {
     }
 
     func sendMessage() {
-        guard !newMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !selectedImages.isEmpty || !selectedTexts.isEmpty else {
-            return
+        guard commitPendingUserMessage() != nil else { return }
+
+        Task {
+            await streaming.startStreamingResponse()
+        }
+    }
+
+    @discardableResult
+    func commitPendingUserMessage() -> Message? {
+        guard ChatInputTextMetrics.hasSendableContent(
+            newMessageText,
+            hasAttachments: !selectedImages.isEmpty || !selectedTexts.isEmpty
+        ) else {
+            return nil
         }
 
         cancelDeletionConfirmation()
 
-        let messageText = newMessageText
+        let userMessage = Message(
+            role: .user,
+            content: newMessageText,
+            timestamp: Date(),
+            wasTruncated: false,
+            messageImages: attachments.buildMessageImages(),
+            texts: attachments.buildMessageTexts()
+        )
 
-        Task { @MainActor in
-            let messageImages = attachments.buildMessageImages()
-            let messageTexts = attachments.buildMessageTexts()
-
-            let userMessage = Message(
-                role: .user,
-                content: messageText,
-                timestamp: Date(),
-                wasTruncated: false,
-                messageImages: messageImages,
-                texts: messageTexts
-            )
-
-            messages.append(userMessage)
-
-            newMessageText = ""
-            clearAttachments()
-
-            await streaming.startStreamingResponse()
-        }
+        messages.append(userMessage)
+        newMessageText = ""
+        clearAttachments()
+        return userMessage
     }
 
     func clearMessages() {

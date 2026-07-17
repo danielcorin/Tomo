@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-struct MessageText: Identifiable, Equatable {
+struct MessageText: Identifiable, Equatable, Sendable {
     let id: UUID
     let text: String
     let sourceApp: String

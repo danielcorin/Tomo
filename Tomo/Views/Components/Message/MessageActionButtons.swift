@@ -8,7 +8,7 @@ import SwiftUI
 struct MessageActionButtons: View {
     let message: Message
     let isHovered: Bool
-    let hasDeepNesting: Bool
+    let markdownFallbackReason: MarkdownRenderingFallbackReason?
     @Binding var showRawMarkdown: Bool
     @Binding var showCopied: Bool
     @EnvironmentObject private var chatViewModel: ChatViewModel
@@ -41,7 +41,7 @@ struct MessageActionButtons: View {
             }
 
             // Markdown toggle button
-            if !hasDeepNesting && !message.content.isEmpty {
+            if markdownFallbackReason == nil && !message.content.isEmpty {
                 buttonContainer(isVisible: isHovered) {
                     markdownToggleButton
                 }

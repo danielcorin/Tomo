@@ -37,8 +37,9 @@ final class ChatStreamingController {
             return
         }
 
-        let openAIMessages = convertToOpenAIMessages()
-
+        let messagesSnapshot = viewModel.messages
+        let systemPrompt = PersonaManager.shared.currentSystemPrompt
+        let converter = converter
         viewModel.isProcessing = true
         let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: viewModel.currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
         viewModel.messages.append(assistantMessage)
@@ -75,6 +76,14 @@ final class ChatStreamingController {
             }
 
             do {
+                let openAIMessages = await Task.detached(priority: .userInitiated) {
+                    converter.convertToOpenAIMessages(
+                        messagesSnapshot,
+                        systemPrompt: systemPrompt
+                    )
+                }.value
+                try Task.checkCancellation()
+
                 let stream = try await viewModel.openAIService.streamChat(messages: openAIMessages)
 
                 for try await chunkObject in stream {

@@ -19,27 +19,15 @@ struct MessageView: View {
     @State private var showRawMarkdown = false
     @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
 
-    // Computed property for deep nesting detection - checks immediately and updates automatically
-    private var hasDeepNesting: Bool {
-        DeepNestingDetector.detectDeeplyNestedLists(in: message.content)
+    private var markdownFallbackReason: MarkdownRenderingFallbackReason? {
+        MarkdownRenderingGuard.fallbackReason(in: message.content)
     }
 
     // Context menu items for message indicators
     private var contextMenuItems: some View {
         Group {
-            // Deep nesting menu item
-            if hasDeepNesting && !showRawMarkdown {
-                Button {
-                    showRawMarkdown.toggle()
-                } label: {
-                    Label("Switch to Plaintext", systemImage: "list.bullet.indent")
-                }
-
-                Divider()
-            }
-
             // Standard message actions
-            if !hasDeepNesting && !message.content.isEmpty {
+            if markdownFallbackReason == nil && !message.content.isEmpty {
                 Button {
                     showRawMarkdown.toggle()
                 } label: {
@@ -104,7 +92,7 @@ struct MessageView: View {
             MessageHeaderView(
                 message: message,
                 isHovered: isHovered,
-                hasDeepNesting: hasDeepNesting,
+                markdownFallbackReason: markdownFallbackReason,
                 showRawMarkdown: $showRawMarkdown,
                 showCopied: $showCopied,
                 isCopyButtonHovered: $isCopyButtonHovered,
@@ -115,7 +103,7 @@ struct MessageView: View {
 
             MessageContentView(
                 message: message,
-                hasDeepNesting: hasDeepNesting,
+                markdownFallbackReason: markdownFallbackReason,
                 showRawMarkdown: $showRawMarkdown
             )
 
@@ -235,4 +223,3 @@ private struct AttachmentElement {
     let index: Int
     let timestamp: Date
 }
-

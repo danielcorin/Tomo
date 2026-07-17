@@ -82,6 +82,35 @@ struct OpenAIMessageConverterTests {
         }
     }
 
+    @Test func explicitSystemPromptConversionCanRunOutsideMainActor() async {
+        let converter = OpenAIMessageConverter()
+        let messages = [
+            Message(
+                role: .user,
+                content: "",
+                messageImages: [],
+                texts: [
+                    MessageText(
+                        text: String(repeating: #"{"speciesId":59}"#, count: 10_000),
+                        sourceApp: "Pasteboard"
+                    ),
+                ]
+            ),
+        ]
+
+        let result = await Task.detached {
+            converter.convertToOpenAIMessages(
+                messages,
+                systemPrompt: "Keep the answer concise."
+            )
+        }.value
+
+        #expect(result.count == 2)
+        #expect(result[0].role == "system")
+        #expect(result[1].role == "user")
+        #expect(textContent(result[1].content)?.contains(#"{"speciesId":59}"#) == true)
+    }
+
     @Test func nonEmptySystemPromptIsPrependedAsSystemMessage() {
         let previous = PersonaManager.shared.selectedPersona
         PersonaManager.shared.selectedPersona = Persona(name: "Test", prompt: "You are helpful.")

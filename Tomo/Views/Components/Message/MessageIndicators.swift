@@ -7,18 +7,16 @@ import SwiftUI
 
 struct MessageIndicators: View {
     let message: Message
-    let hasDeepNesting: Bool
-    let showRawMarkdown: Bool
+    let markdownFallbackReason: MarkdownRenderingFallbackReason?
 
-    @State private var isDeepNestingHovered = false
+    @State private var isMarkdownFallbackHovered = false
     @State private var isTruncatedHovered = false
     @State private var isErrorHovered = false
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
-            // Deep nesting warning indicator
-            if hasDeepNesting && !showRawMarkdown {
-                deepNestingIndicator
+            if let markdownFallbackReason {
+                markdownFallbackIndicator(for: markdownFallbackReason)
             }
 
             // Truncated indicator
@@ -33,21 +31,21 @@ struct MessageIndicators: View {
         }
     }
 
-    private var deepNestingIndicator: some View {
+    private func markdownFallbackIndicator(for reason: MarkdownRenderingFallbackReason) -> some View {
         HStack(spacing: DesignSystem.Spacing.xs.rawValue) {
             SystemImage(
-                "list.bullet.indent",
+                reason.systemImage,
                 size: DesignSystem.Size.iconSmall,
                 color: DesignSystem.Colors.warning,
                 opacity: DesignSystem.Opacity.full
             )
 
-            Text("Deep List")
+            Text(reason.label)
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.Colors.warning)
         }
-        .help("Deeply nested list detected - switched to plaintext for performance")
-        .withHoverEffectAndCursor($isDeepNestingHovered)
+        .help(reason.helpText)
+        .withHoverEffectAndCursor($isMarkdownFallbackHovered)
     }
 
     private var truncatedIndicator: some View {
@@ -80,5 +78,34 @@ struct MessageIndicators: View {
         }
         .help(errorMessage)
         .withHoverEffectAndCursor($isErrorHovered)
+    }
+}
+
+private extension MarkdownRenderingFallbackReason {
+    var systemImage: String {
+        switch self {
+        case .deeplyNestedList:
+            return "list.bullet.indent"
+        case .excessiveInlineContent:
+            return "doc.plaintext"
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .deeplyNestedList:
+            return "Deep List"
+        case .excessiveInlineContent:
+            return "Large Markdown"
+        }
+    }
+
+    var helpText: String {
+        switch self {
+        case .deeplyNestedList:
+            return "Deeply nested list detected — switched to plaintext for reliable rendering"
+        case .excessiveInlineContent:
+            return "Markdown has too many inline elements to render safely — switched to plaintext"
+        }
     }
 }

@@ -6,13 +6,13 @@
 import Foundation
 import SwiftUI
 
-enum MessageRole {
+enum MessageRole: Sendable {
     case user
     case assistant
     case system
 }
 
-struct Message: Identifiable, Equatable {
+struct Message: Identifiable, Equatable, Sendable {
     let id: UUID
     let role: MessageRole
     var content: String

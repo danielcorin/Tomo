@@ -12,9 +12,12 @@ extension NSImage {
     }
 }
 
-@MainActor
-struct OpenAIMessageConverter {
+struct OpenAIMessageConverter: Sendable {
     func xmlEscape(_ value: String) -> String {
+        guard value.contains("&") || value.contains("<") || value.contains(">") else {
+            return value
+        }
+
         var escaped = value
         escaped = escaped.replacingOccurrences(of: "&", with: "&amp;")
         escaped = escaped.replacingOccurrences(of: "<", with: "&lt;")
@@ -22,10 +25,20 @@ struct OpenAIMessageConverter {
         return escaped
     }
 
+    @MainActor
     func convertToOpenAIMessages(_ messages: [Message]) -> [ChatCompletionParameters.Message] {
+        convertToOpenAIMessages(
+            messages,
+            systemPrompt: PersonaManager.shared.currentSystemPrompt
+        )
+    }
+
+    func convertToOpenAIMessages(
+        _ messages: [Message],
+        systemPrompt: String
+    ) -> [ChatCompletionParameters.Message] {
         var openAIMessages: [ChatCompletionParameters.Message] = []
 
-        let systemPrompt = PersonaManager.shared.currentSystemPrompt
         if !systemPrompt.isEmpty {
             openAIMessages.append(ChatCompletionParameters.Message(
                 role: .system,
@@ -45,21 +58,21 @@ struct OpenAIMessageConverter {
                 role = .system
             }
 
-            var messageContent = message.content
-
+            let messageContent: String
             if role == .user, !message.texts.isEmpty {
-                if !messageContent.isEmpty {
-                    messageContent += "\n\n"
-                }
-
-                for textItem in message.texts {
+                let capturedTexts = message.texts.map { textItem in
                     let sourceApp = xmlEscape(textItem.sourceApp)
                     let text = xmlEscape(textItem.text)
-                    messageContent += "<captured_text><source_app>\(sourceApp)</source_app>"
-                    messageContent += "<content>\(text)</content></captured_text>\n\n"
+                    return "<captured_text><source_app>\(sourceApp)</source_app>" +
+                        "<content>\(text)</content></captured_text>"
                 }
 
-                messageContent = messageContent.trimmingCharacters(in: .whitespacesAndNewlines)
+                messageContent = ([message.content] + capturedTexts)
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "\n\n")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                messageContent = message.content
             }
 
             if message.images.isEmpty {

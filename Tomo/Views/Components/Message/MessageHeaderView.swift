@@ -8,7 +8,7 @@ import SwiftUI
 struct MessageHeaderView: View {
     let message: Message
     let isHovered: Bool
-    let hasDeepNesting: Bool
+    let markdownFallbackReason: MarkdownRenderingFallbackReason?
     @Binding var showRawMarkdown: Bool
     @Binding var showCopied: Bool
     @Binding var isCopyButtonHovered: Bool
@@ -38,15 +38,14 @@ struct MessageHeaderView: View {
             MessageActionButtons(
                 message: message,
                 isHovered: isHovered,
-                hasDeepNesting: hasDeepNesting,
+                markdownFallbackReason: markdownFallbackReason,
                 showRawMarkdown: $showRawMarkdown,
                 showCopied: $showCopied
             )
 
             MessageIndicators(
                 message: message,
-                hasDeepNesting: hasDeepNesting,
-                showRawMarkdown: showRawMarkdown
+                markdownFallbackReason: markdownFallbackReason
             )
         }
         .paddingHorizontal(DesignSystem.Spacing.medium)
