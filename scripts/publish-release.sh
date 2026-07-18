@@ -1029,15 +1029,21 @@ conditional_r2_replace() {
     local local_file="$1"
     local remote_name="$2"
     local expected_etag="$3"
+    local cache_control="${4:-}"
+    local -a upload_options=()
     local status
     local actual
 
+    if [[ -n "$cache_control" ]]; then
+        upload_options+=(--header-upload "Cache-Control: $cache_control")
+    fi
     set +e
     rclone copyto \
         --s3-no-check-bucket \
         --retries 1 \
         --low-level-retries 1 \
         --header-upload "If-Match: \"$expected_etag\"" \
+        "${upload_options[@]}" \
         "$local_file" "$(remote_object "$remote_name")"
     status=$?
     set -e
@@ -1047,6 +1053,37 @@ conditional_r2_replace() {
 
     # A connection can fail after R2 committed the conditional write. Treat the
     # operation as successful only when the backend now has the intended bytes.
+    actual="$(r2_object_md5 "$remote_name")"
+    [[ "$actual" == "$(md5_digest "$local_file")" ]]
+}
+
+conditional_r2_create() {
+    local local_file="$1"
+    local remote_name="$2"
+    local cache_control="${3:-}"
+    local -a upload_options=()
+    local status
+    local actual
+
+    if [[ -n "$cache_control" ]]; then
+        upload_options+=(--header-upload "Cache-Control: $cache_control")
+    fi
+    set +e
+    rclone copyto \
+        --s3-no-check-bucket \
+        --retries 1 \
+        --low-level-retries 1 \
+        --header-upload 'If-None-Match: *' \
+        "${upload_options[@]}" \
+        "$local_file" "$(remote_object "$remote_name")"
+    status=$?
+    set -e
+    if [[ "$status" -eq 0 ]]; then
+        return 0
+    fi
+
+    # As with a conditional replacement, accept an ambiguous transport failure
+    # only when R2 now contains the intended bytes.
     actual="$(r2_object_md5 "$remote_name")"
     [[ "$actual" == "$(md5_digest "$local_file")" ]]
 }
@@ -1172,13 +1209,56 @@ verify_public_object() {
     local local_file="$1"
     local verification_dir="$2"
     local name
-    local downloaded
 
     name="$(basename "$local_file")"
+    verify_public_object_as "$local_file" "$name" "$verification_dir"
+}
+
+verify_public_object_as() {
+    local local_file="$1"
+    local name="$2"
+    local verification_dir="$3"
+    local downloaded
+
     downloaded="$verification_dir/$name"
-    download_url "$PUBLIC_BASE_URL/$name?release-check=$BUILD_NUMBER" "$downloaded"
+    download_url "$PUBLIC_BASE_URL/$name?release-check=$BUILD_NUMBER-$$" "$downloaded"
     [[ "$(sha256 "$downloaded")" == "$(sha256 "$local_file")" ]] || \
         fail "public checksum mismatch for $name"
+}
+
+publish_latest_dmg_alias() {
+    local expected
+    local existing
+    local verify_dir="$WORK_DIR/public-latest-dmg-check"
+
+    expected="$(md5_digest "$DMG_PATH")"
+    existing="$(r2_object_md5 "$LATEST_DMG_NAME" | tr '[:upper:]' '[:lower:]')"
+    if [[ -n "$existing" && ! "$existing" =~ ^[0-9a-f]{32}$ ]]; then
+        fail "could not verify the existing R2 object $LATEST_DMG_NAME"
+    fi
+
+    echo "Publishing stable download alias $LATEST_DMG_NAME..."
+    if [[ -n "$existing" ]]; then
+        conditional_r2_replace "$DMG_PATH" "$LATEST_DMG_NAME" "$existing" "no-cache" ||
+            fail "conditional update of $LATEST_DMG_NAME was rejected or failed"
+    else
+        conditional_r2_create "$DMG_PATH" "$LATEST_DMG_NAME" "no-cache" ||
+            fail "conditional creation of $LATEST_DMG_NAME was rejected or failed"
+    fi
+
+    [[ "$(r2_object_md5 "$LATEST_DMG_NAME")" == "$expected" ]] ||
+        fail "R2 checksum mismatch for $LATEST_DMG_NAME"
+    mkdir -p "$verify_dir"
+    verify_public_object_as "$DMG_PATH" "$LATEST_DMG_NAME" "$verify_dir"
+}
+
+verify_latest_dmg_alias() {
+    local verify_dir="$WORK_DIR/public-latest-dmg-final-check"
+
+    verify_r2_object_as "$DMG_PATH" "$LATEST_DMG_NAME" ||
+        fail "R2 checksum mismatch for $LATEST_DMG_NAME after appcast publication"
+    mkdir -p "$verify_dir"
+    verify_public_object_as "$DMG_PATH" "$LATEST_DMG_NAME" "$verify_dir"
 }
 
 upload_r2_payloads() {
@@ -1495,6 +1575,7 @@ SPARKLE_PUBLIC_KEY=""
 SPARKLE_GENERATE_APPCAST=""
 SPARKLE_GENERATE_KEYS=""
 SPARKLE_SIGN_UPDATE=""
+LATEST_DMG_NAME=""
 WORK_DIR=""
 MOUNT_POINT=""
 APP_PATH=""
@@ -1721,6 +1802,7 @@ PACKAGE_RESOLVED_SHA="$(sha256 "$PACKAGE_RESOLVED")"
 HEAD_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 TAG="$VERSION"
 DMG_NAME="$PRODUCT_NAME-$VERSION.dmg"
+LATEST_DMG_NAME="$PRODUCT_NAME.dmg"
 HTML_NAME="$PRODUCT_NAME-$VERSION.html"
 CHECKSUM_NAME="$PRODUCT_NAME-$VERSION-SHA256SUMS.txt"
 MANIFEST_NAME="$PRODUCT_NAME-$VERSION-release-manifest.txt"
@@ -1764,6 +1846,7 @@ echo "  Output:       $OUT_DIR"
 if [[ "$PUBLISH" -eq 1 ]]; then
     echo "  GitHub:       $GH_REPOSITORY release/tag $TAG"
     echo "  Sparkle:      $PUBLIC_BASE_URL/appcast.xml"
+    echo "  Latest DMG:   $PUBLIC_BASE_URL/$LATEST_DMG_NAME"
     echo "  R2:           $R2_DEST (appcast uploaded last)"
 else
     echo "  Publish:      disabled"
@@ -1854,10 +1937,13 @@ if [[ "$PUBLISH" -eq 1 ]]; then
     upload_r2_payloads
     ensure_release_tag
     publish_github_release
+    publish_latest_dmg_alias
     publish_appcast_last
+    verify_latest_dmg_alias
     echo "Published:"
     echo "  $RELEASE_URL"
     echo "  $PUBLIC_BASE_URL/$DMG_NAME"
+    echo "  $PUBLIC_BASE_URL/$LATEST_DMG_NAME"
     echo "  $PUBLIC_BASE_URL/appcast.xml"
 else
     echo "Package-only release complete. Re-run from a clean, pushed commit with --publish to distribute it."

@@ -106,7 +106,9 @@ After reviewing the generated artifacts, push the release commit and run the
 same command with `--publish`. A matching artifact manifest makes the
 publishing run reuse the exact reviewed bytes. The release script tests, signs,
 notarizes, packages, and verifies the app before publishing the payloads and
-finally the Sparkle appcast.
+finally the Sparkle appcast. Each successful publish also updates the stable
+download URL `https://tomo.wvlen.llc/Tomo.dmg` from the same verified DMG bytes;
+public download buttons should use that URL instead of a versioned filename.
 Regenerate committed third-party acknowledgements with
 `scripts/fetch-licenses.sh` after changing dependencies. A Sparkle upgrade also
 requires reviewing its release tool and updating the pinned checksum in
