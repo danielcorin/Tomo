@@ -1,0 +1,8 @@
+// Canonical app version metadata.
+//
+// Update both values together before preparing a release. Base.xcconfig
+// includes this after Local.xcconfig so machine-local settings cannot shadow
+// release metadata. TomoTests and TomoUITests retain independent versions.
+
+MARKETING_VERSION = 0.2.11
+CURRENT_PROJECT_VERSION = 13

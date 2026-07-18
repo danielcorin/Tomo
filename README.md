@@ -75,13 +75,42 @@ Forks should also replace `TOMO_BUNDLE_IDENTIFIER` in that file with a unique id
 - `TomoTests/` - unit tests
 - `TomoUITests/` - launch and UI test target
 - `Config/` - shared and developer-local signing configuration
+- `release-notes/` - canonical Markdown release notes
 - `scripts/` - release packaging, appcast, and license helpers
 
 ## Contributing and releases
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and pull-request guidance and [SECURITY.md](SECURITY.md) for reporting vulnerabilities privately.
 
-Release helpers expect their external tools to be installed. Regenerate the committed third-party acknowledgements with `scripts/fetch-licenses.sh` after changing dependencies, pass an exported app bundle to `scripts/create-dmg.sh`, and use `scripts/update-appcast.sh` only with a configured Sparkle signing environment.
+Release notes are tracked in `release-notes/<version>.md`, and app version
+metadata is defined once in `Config/Version.xcconfig`. Configure the
+Tomo-specific notarization profile once:
+
+```sh
+scripts/publish-release.sh \
+  --setup-notary-profile \
+  --apple-id you@example.com
+```
+
+For each release, update the version and notes and commit them. Then prepare
+and validate the release locally without publishing:
+
+```sh
+scripts/publish-release.sh \
+  --version 0.2.12 \
+  --build 14 \
+  --notes release-notes/0.2.12.md
+```
+
+After reviewing the generated artifacts, push the release commit and run the
+same command with `--publish`. A matching artifact manifest makes the
+publishing run reuse the exact reviewed bytes. The release script tests, signs,
+notarizes, packages, and verifies the app before publishing the payloads and
+finally the Sparkle appcast.
+Regenerate committed third-party acknowledgements with
+`scripts/fetch-licenses.sh` after changing dependencies. A Sparkle upgrade also
+requires reviewing its release tool and updating the pinned checksum in
+`scripts/update-appcast.sh`.
 
 ## License
 

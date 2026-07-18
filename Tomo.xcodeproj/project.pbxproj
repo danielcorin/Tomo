@@ -37,6 +37,7 @@
 		B1BBA0752DAEE69E003305C2 /* TomoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1BBA07F2DAEE69E003305C2 /* TomoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0A11F1600000000DEADBEEF /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Base.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
+		C0A11F1700000000DEADBEEF /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Version.xcconfig; path = Config/Version.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -117,6 +118,7 @@
 			isa = PBXGroup;
 			children = (
 				C0A11F1600000000DEADBEEF /* Base.xcconfig */,
+				C0A11F1700000000DEADBEEF /* Version.xcconfig */,
 				B1054D782DEB9B93009F121D /* Licenses */,
 				B1BBA0642DAEE69E003305C2 /* Tomo */,
 				B1BBA0782DAEE69E003305C2 /* TomoTests */,
@@ -462,7 +464,6 @@
 				CODE_SIGN_ENTITLEMENTS = Tomo/Tomo.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"Tomo/Preview Content\"";
 				ENABLE_APP_SANDBOX = YES;
@@ -481,7 +482,6 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.11;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(TOMO_BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -499,7 +499,6 @@
 				CODE_SIGN_ENTITLEMENTS = Tomo/Tomo.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"Tomo/Preview Content\"";
 				ENABLE_APP_SANDBOX = YES;
@@ -518,7 +517,6 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.11;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(TOMO_BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

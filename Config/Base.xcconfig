@@ -14,3 +14,4 @@ TOMO_TEST_BUNDLE_IDENTIFIER = $(TOMO_BUNDLE_IDENTIFIER).Tests
 TOMO_UI_TEST_BUNDLE_IDENTIFIER = $(TOMO_BUNDLE_IDENTIFIER).UITests
 
 #include? "Local.xcconfig"
+#include "Version.xcconfig"
