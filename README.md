@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Tomo/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="128" height="128" alt="Tomo app icon">
+</p>
+
 # Tomo
 
 Tomo is a macOS app for chatting with cloud or local language models and bringing whatever is on your screen into the conversation.
