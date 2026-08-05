@@ -1028,7 +1028,7 @@ conditional_r2_replace() {
         --retries 1 \
         --low-level-retries 1 \
         --header-upload "If-Match: \"$expected_etag\"" \
-        "${upload_options[@]}" \
+        ${upload_options[@]+"${upload_options[@]}"} \
         "$local_file" "$(remote_object "$remote_name")"
     status=$?
     set -e
@@ -1059,7 +1059,7 @@ conditional_r2_create() {
         --retries 1 \
         --low-level-retries 1 \
         --header-upload 'If-None-Match: *' \
-        "${upload_options[@]}" \
+        ${upload_options[@]+"${upload_options[@]}"} \
         "$local_file" "$(remote_object "$remote_name")"
     status=$?
     set -e
