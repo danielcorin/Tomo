@@ -42,14 +42,28 @@ if [[ ! -f "$NOTES" ]]; then
     cat > "$NOTES" <<EOF
 ## Tomo $VERSION
 
-- TODO: describe the user-facing changes in this release.
+- TODO: about five bullets, each one sentence starting with a present-tense verb (Fixes, Improves, Adds), grouping related user-facing changes.
 EOF
     echo "Created $NOTES_REL from the template."
-    echo "Write the release notes, then rerun: scripts/prepare-release.sh $VERSION $BUILD"
+    echo "Write the release notes (style: release-notes/README.md), then rerun: scripts/prepare-release.sh $VERSION $BUILD"
     exit 1
 fi
 
 grep -q "TODO" "$NOTES" && fail "$NOTES_REL still contains TODO placeholders"
+
+# Enforce the house style: a version heading, then verb-first sentence bullets
+[[ "$(head -n 1 "$NOTES")" == "## Tomo $VERSION" ]] || \
+    fail "$NOTES_REL must start with '## Tomo $VERSION'"
+bullet_count=0
+while IFS= read -r line; do
+    [[ -z "$line" || "$line" == "## Tomo $VERSION" ]] && continue
+    [[ "$line" =~ ^-\ [A-Z].*\.$ ]] || \
+        fail "each notes line must be a '- Verb-first sentence.' bullet: $line"
+    bullet_count=$((bullet_count + 1))
+done < "$NOTES"
+[[ "$bullet_count" -ge 1 ]] || fail "$NOTES_REL has no bullets"
+[[ "$bullet_count" -le 7 ]] || \
+    fail "$NOTES_REL has $bullet_count bullets; group related changes into at most 7 (aim for about 5)"
 
 printf '%s\n' \
     "// Canonical app version metadata." \
