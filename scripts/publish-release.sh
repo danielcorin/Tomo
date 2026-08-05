@@ -1186,7 +1186,7 @@ upload_r2_object_immutable() {
         echo "Reusing byte-identical R2 object $(basename "$local_file")."
         return
     fi
-    rclone copyto --immutable "$local_file" "$object"
+    rclone copyto --s3-no-check-bucket --immutable "$local_file" "$object"
     verify_r2_object "$local_file"
 }
 
