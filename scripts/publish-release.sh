@@ -942,7 +942,9 @@ recover_reviewed_artifacts() {
     rclone copyto "$(remote_object "$MANIFEST_NAME")" "$MANIFEST_PATH" >/dev/null 2>&1
     status=$?
     set -e
-    if [[ "$status" -eq 0 ]]; then
+    # rclone copyto can exit 0 without copying when the source object does
+    # not exist; only trust the download if the file actually landed.
+    if [[ "$status" -eq 0 && -f "$MANIFEST_PATH" ]]; then
         recovered_manifest=1
         echo "Recovered $MANIFEST_NAME from R2."
     elif [[ "$GH_RELEASE_EXISTS" -eq 1 ]]; then
@@ -980,7 +982,8 @@ recover_reviewed_artifacts() {
             status=$?
             set -e
         fi
-        [[ "$status" -eq 0 ]] || fail "could not recover reviewed artifact $filename"
+        [[ "$status" -eq 0 && -f "$destination" ]] || \
+            fail "could not recover reviewed artifact $filename"
     done < "$MANIFEST_PATH"
 
     artifact_manifest_matches || \
