@@ -1521,6 +1521,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 if [[ -f "$REPO_ROOT/.env" ]]; then
     while IFS='=' read -r env_key env_value; do
         [[ "$env_key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        env_value="${env_value%$'\r'}"
+        # Strip surrounding quotes the way dotenv loaders like mise do
+        if [[ "$env_value" =~ ^\"(.*)\"$ || "$env_value" =~ ^\'(.*)\'$ ]]; then
+            env_value="${BASH_REMATCH[1]}"
+        fi
         [[ -n "${!env_key:-}" ]] || export "$env_key=$env_value"
     done < "$REPO_ROOT/.env"
 fi
