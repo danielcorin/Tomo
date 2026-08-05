@@ -11,7 +11,10 @@ markdown="$1"
 html="$2"
 [[ -f "$markdown" ]] || { echo "error: notes not found: $markdown" >&2; exit 1; }
 
-LC_ALL=C awk '
+title="$(awk '/^#+[[:space:]]/ { sub(/^#+[[:space:]]+/, ""); print; exit }' "$markdown")"
+title="${title:-Tomo} Release Notes"
+
+LC_ALL=C awk -v title="$title" '
     function escape(value) {
         gsub(/&/, "\\&amp;", value)
         gsub(/</, "\\&lt;", value)
@@ -31,6 +34,7 @@ LC_ALL=C awk '
         print "<head>"
         print "  <meta charset=\"utf-8\">"
         print "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        print "  <title>" escape(title) "</title>"
         print "  <style>"
         print "    :root { color-scheme: light dark; }"
         print "    body { font: -apple-system-body; line-height: 1.5; margin: 1.5rem; max-width: 48rem; }"
