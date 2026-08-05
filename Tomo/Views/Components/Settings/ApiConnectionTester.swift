@@ -89,10 +89,10 @@ struct ApiConnectionTester: View {
                 .padding(.vertical, DesignSystem.Spacing.xs.value)
                 .background(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
-                        .fill(Color.gray.opacity(0.1))
+                        .fill(DesignSystem.Colors.background)
                         .overlay(
                             RoundedRectangle(cornerRadius: DesignSystem.Radius.base.value)
-                                .stroke(Color.gray.opacity(0.15), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                                .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                         )
                 )
                 .foregroundColor(DesignSystem.Colors.textSecondary)
@@ -139,7 +139,7 @@ struct ApiConnectionTester: View {
                         .padding(2)
                         .background(
                             Circle()
-                                .fill(Color.gray.opacity(0.1))
+                                .fill(DesignSystem.Colors.background)
                         )
                     }
                     .buttonStyle(PlainButtonStyle())

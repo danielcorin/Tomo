@@ -8,53 +8,32 @@ import SwiftUI
 struct AttachmentsPreviewView: View {
     @ObservedObject var viewModel: ChatViewModel
 
-    // Create a computed property that only depends on attachment data
-    private var hasAttachments: Bool {
-        !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty
-    }
-
     var body: some View {
-        if !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty {
+        let elements = viewModel.getCombinedPreviewElements()
+
+        if !elements.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 ScrollViewReader { scrollProxy in
-                    HStack(spacing: DesignSystem.Spacing.medium.rawValue) {
-                        // Create a combined array of elements to display
-                        let combinedElements = viewModel.getCombinedPreviewElements()
-
-                        // Display in reverse order to show newest items on the left
-                        // Add an anchor at the beginning since newest items appear first in the HStack
+                    HStack(spacing: 0) {
+                        // Zero-width scroll target at the true content start:
+                        // outside the padding so scrolling to it never hides
+                        // the leading inset, and zero-sized so it adds no gap
                         DesignSystem.Colors.clear
-                            .frame(width: 1, height: 1)
+                            .frame(width: 0, height: 1)
                             .id("startAnchor")
 
-                        ForEach(combinedElements) { element in
-                            switch element.type {
-                            case .image:
-                                if let imageIndex = element.index,
-                                   imageIndex < viewModel.selectedImageAttachments.count {
-                                    let attachment = viewModel.selectedImageAttachments[imageIndex]
-                                    ImagePreviewCell(
-                                        image: attachment.image,
-                                        onRemove: {
-                                            viewModel.removeImage(at: imageIndex)
-                                        },
-                                        sourceApp: attachment.sourceApp,
-                                        bundleIdentifier: attachment.bundleIdentifier,
-                                        timestamp: attachment.timestamp
-                                    )
-                                }
-                            case .text:
-                                if let textIndex = element.index, textIndex < viewModel.selectedTexts.count {
-                                    TextPreviewCell(capturedText: viewModel.selectedTexts[textIndex], onRemove: {
-                                        viewModel.removeCapturedText(at: textIndex)
-                                    })
-                                }
+                        HStack(spacing: DesignSystem.Spacing.medium.rawValue) {
+                            ForEach(elements) { element in
+                                attachmentCell(for: element)
+                                    .transition(.scale(scale: 0.8).combined(with: .opacity))
                             }
                         }
+                        .paddingHorizontal(DesignSystem.Spacing.standard)
                     }
-                    .paddingHorizontal(DesignSystem.Spacing.medium)
                     .paddingVertical(DesignSystem.Spacing.small)
-                    .onChange(of: viewModel.selectedImages.count) { _, _ in
+                    // Newest items appear first, so scroll back to the start
+                    // whenever one is added
+                    .onChange(of: viewModel.selectedImageAttachments.count) { _, _ in
                         scrollToStart(scrollProxy)
                     }
                     .onChange(of: viewModel.selectedTexts.count) { _, _ in
@@ -65,11 +44,49 @@ struct AttachmentsPreviewView: View {
                     }
                 }
             }
-            .frame(height: 100)
+            .mask(edgeFadeMask)
             .background(DesignSystem.Colors.background)
             .cornerRadius(DesignSystem.Radius.base)
-            .animate(DesignSystem.Duration.standard, value: viewModel.selectedImages.count)
-            .animate(DesignSystem.Duration.standard, value: viewModel.selectedTexts.count)
+            .animate(DesignSystem.Duration.standard, value: elements.map(\.id))
+        }
+    }
+
+    @ViewBuilder
+    private func attachmentCell(for element: PreviewElement) -> some View {
+        switch element.type {
+        case .image:
+            if element.index < viewModel.selectedImageAttachments.count {
+                let attachment = viewModel.selectedImageAttachments[element.index]
+                ImagePreviewCell(
+                    image: attachment.image,
+                    imageData: attachment.imageData,
+                    onRemove: {
+                        viewModel.removeImage(id: attachment.id)
+                    },
+                    sourceApp: attachment.sourceApp,
+                    bundleIdentifier: attachment.bundleIdentifier,
+                    timestamp: attachment.timestamp
+                )
+            }
+        case .text:
+            if element.index < viewModel.selectedTexts.count {
+                let capturedText = viewModel.selectedTexts[element.index]
+                TextPreviewCell(capturedText: capturedText, onRemove: {
+                    viewModel.removeCapturedText(id: capturedText.id)
+                })
+            }
+        }
+    }
+
+    /// Fades the strip's edges so off-screen attachments are discoverable
+    /// (scroll indicators are hidden)
+    private var edgeFadeMask: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: DesignSystem.Spacing.standard.rawValue)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: DesignSystem.Spacing.standard.rawValue)
         }
     }
 

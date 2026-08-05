@@ -123,14 +123,14 @@ struct ProviderCard: View {
         .overlay(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
                 .stroke(
-                    isSelected ? Color.accentColor : Color.gray.opacity(DesignSystem.Opacity.light),
+                    isSelected ? Color.accentColor : DesignSystem.Colors.border,
                     lineWidth: isSelected ? 2 : DesignSystem.Layout.defaultStrokeWidth
                 )
         )
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onTapGesture {
-            withAnimation(.easeInOut(duration: 0.3)) {
+            withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
                 onSelect()
             }
         }
@@ -168,10 +168,7 @@ struct ProviderCard: View {
                         addNewModel()
                     }
                     .disabled(newModel.isEmpty)
-                    .modifier(ConditionalHoverModifier(
-                        isHovered: $isAddModelButtonHovered,
-                        isEnabled: !newModel.isEmpty
-                    ))
+                    .withHoverEffectAndCursor($isAddModelButtonHovered, isEnabled: !newModel.isEmpty)
                 }
 
                 VStack(spacing: DesignSystem.Spacing.xs.value) {

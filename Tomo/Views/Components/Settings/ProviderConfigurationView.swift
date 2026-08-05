@@ -20,7 +20,7 @@ struct ProviderConfigurationView: View {
                         providersListView
                             .onChange(of: expandedProviderId) { _, newValue in
                                 if let expandedId = newValue {
-                                    withAnimation(.easeInOut(duration: 0.3)) {
+                                    withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
                                         proxy.scrollTo(expandedId, anchor: .center)
                                     }
                                 }

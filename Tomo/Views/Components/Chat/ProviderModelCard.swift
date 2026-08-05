@@ -44,16 +44,8 @@ struct ProviderModelCard: View {
                 .stroke(DesignSystem.Colors.textSecondary.opacity(isHovered ? 0.4 : 0.2), lineWidth: 1)
         )
         .contentShape(Rectangle())
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.2)) {
-                isHovered = hovering
-            }
-            if hovering {
-                NSCursor.pointingHand.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
+        .withHoverEffectAndCursor($isHovered)
+        .animate(DesignSystem.Duration.hover, value: isHovered)
         .onTapGesture {
             onTap()
         }

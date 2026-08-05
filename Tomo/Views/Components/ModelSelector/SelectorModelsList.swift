@@ -42,10 +42,13 @@ struct SelectorModelsList: View {
 
     private func scrollToCurrentSelection(proxy: ScrollViewProxy) {
         let currentIndex = findCurrentlySelectedModelIndex()
-        if currentIndex > 0 {
-            FocusCoordinator.afterDelay(.hover) {
-                proxy.scrollTo("model-\(currentIndex)", anchor: UnitPoint.center)
-            }
+        guard currentIndex > 0 else { return }
+        // Scroll before the first frame is shown; a delayed scroll here reads
+        // as the list visibly jumping right after the selector opens. The
+        // async retry covers layout not being complete during onAppear.
+        proxy.scrollTo("model-\(currentIndex)", anchor: UnitPoint.center)
+        DispatchQueue.main.async {
+            proxy.scrollTo("model-\(currentIndex)", anchor: UnitPoint.center)
         }
     }
 

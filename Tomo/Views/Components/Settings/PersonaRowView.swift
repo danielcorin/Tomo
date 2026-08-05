@@ -14,7 +14,7 @@ struct PersonaRowView: View {
         if isSelected {
             return Color.accentColor.opacity(0.1)
         } else if isRowHovered {
-            return Color.gray.opacity(0.1)
+            return DesignSystem.Colors.background
         } else {
             return Color.clear
         }

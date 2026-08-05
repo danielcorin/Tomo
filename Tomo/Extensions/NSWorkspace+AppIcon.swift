@@ -64,10 +64,19 @@ extension NSWorkspace {
 
     /// Get app icon from bundle identifier
     func appIcon(forBundleIdentifier bundleID: String) -> NSImage? {
-        let urls = urlsForApplications(withBundleIdentifier: bundleID)
-        guard let url = urls.first else {
-            return nil
+        // Cached so repeated lookups return the same NSImage instance;
+        // icon(forFile:) returns a fresh object each call, which SwiftUI
+        // treats as a changed image and re-fades on every render
+        let cacheKey = "bundle:\(bundleID)"
+        if let cached = AppIconCache.shared.value(for: cacheKey) {
+            return cached
         }
-        return icon(forFile: url.path)
+
+        var resolvedIcon: NSImage?
+        if let url = urlsForApplications(withBundleIdentifier: bundleID).first {
+            resolvedIcon = icon(forFile: url.path)
+        }
+        AppIconCache.shared.setValue(resolvedIcon, for: cacheKey)
+        return resolvedIcon
     }
 }

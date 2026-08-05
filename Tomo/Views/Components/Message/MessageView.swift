@@ -126,6 +126,7 @@ struct MessageView: View {
                             let messageImage = message.images[attachment.index]
                             ImagePreviewCell(
                                 image: messageImage.image,
+                                imageData: messageImage.imageData,
                                 sourceApp: messageImage.sourceApp,
                                 bundleIdentifier: messageImage.bundleIdentifier,
                                 timestamp: messageImage.timestamp

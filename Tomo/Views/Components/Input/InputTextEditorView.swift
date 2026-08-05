@@ -49,8 +49,6 @@ struct InputTextEditorView: View {
                 .paddingVertical(DesignSystem.Spacing.base)
                 .paddingHorizontal(DesignSystem.Spacing.xs)
                 .padding(.trailing, trailingPadding)
-                .background(DesignSystem.Colors.background)
-                .cornerRadius(0)
                 // Measuring the full intrinsic height of a large paste can block
                 // the main thread while TextKit lays out thousands of lines.
                 .fixedSize(horizontal: false, vertical: !requiresBoundedLayout)

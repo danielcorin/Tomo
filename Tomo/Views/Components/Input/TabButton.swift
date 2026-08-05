@@ -25,14 +25,14 @@ struct TabButton: View {
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
                     .fill(
                         isSelected ? DesignSystem.Colors.accent.opacity(0.3) :
-                            isHovering ? Color.white.opacity(DesignSystem.Opacity.light) : DesignSystem.Colors.clear
+                            isHovering ? DesignSystem.Colors.textPrimary.opacity(DesignSystem.Opacity.hoverBackground) : DesignSystem.Colors.clear
                     )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.medium.rawValue)
                     .stroke(
                         isSelected ? DesignSystem.Colors.accent.opacity(DesignSystem.Opacity.high) :
-                            isHovering ? Color.white.opacity(DesignSystem.Opacity.medium) : DesignSystem.Colors.clear,
+                            isHovering ? DesignSystem.Colors.border : DesignSystem.Colors.clear,
                         lineWidth: isSelected ? DesignSystem.Layout.highlightedStrokeWidth : DesignSystem.Layout.defaultStrokeWidth
                     )
             )

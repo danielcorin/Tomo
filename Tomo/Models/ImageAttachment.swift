@@ -9,7 +9,7 @@ struct ImageAttachment: Identifiable, Equatable {
     let timestamp: Date
 
     var image: NSImage {
-        NSImage(data: imageData) ?? NSImage()
+        DecodedImageCache.image(for: id, data: imageData)
     }
 
     init(

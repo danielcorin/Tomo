@@ -18,7 +18,9 @@ struct ScreenshotHelperView: View {
     private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "ScreenshotHelperView")
 
     var body: some View {
-        ErrorMessageView(errorMessage: screenshotError)
+        ErrorMessageView(errorMessage: screenshotError, onDismiss: {
+            screenshotError = nil
+        })
             .onReceive(NotificationCenter.default.publisher(for: .captureWindow)) { _ in
                 performScreenshotCapture(type: .window)
             }
@@ -44,6 +46,11 @@ struct ScreenshotHelperView: View {
         screenshotError = nil
         isCapturingScreenshot = true
 
+        // Record the source app before capture begins (mirrors text capture);
+        // by the time the screenshot lands, Tomo itself may be frontmost
+        let sourceApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Screenshot"
+        let sourceBundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+
         // Create a unified cancellable task
         activeScreenshotTask = Task {
             do {
@@ -66,7 +73,7 @@ struct ScreenshotHelperView: View {
                 try Task.checkCancellation()
 
                 // Update the UI on the main thread (we're already on MainActor)
-                viewModel.addImage(screenshot)
+                viewModel.addImage(screenshot, sourceApp: sourceApp, bundleIdentifier: sourceBundleIdentifier)
 
                 isCapturingScreenshot = false
 

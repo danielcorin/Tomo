@@ -11,9 +11,9 @@ final class MessageAttachmentManager {
 
     func addImage(
         _ image: NSImage,
-        sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App"
+        sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App",
+        bundleIdentifier: String? = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
     ) {
-        let bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         viewModel.selectedImageAttachments.append(
             ImageAttachment(
                 image: image,
@@ -24,18 +24,30 @@ final class MessageAttachmentManager {
         )
     }
 
-    func removeImage(at index: Int) {
-        guard index < viewModel.selectedImageAttachments.count else { return }
-        viewModel.selectedImageAttachments.remove(at: index)
+    /// Adds an image that came from a file rather than a running application,
+    /// so previews show the file name instead of claiming the frontmost app
+    /// (which would be Tomo itself when using the file picker).
+    func addImage(_ image: NSImage, fileName: String) {
+        viewModel.selectedImageAttachments.append(
+            ImageAttachment(
+                image: image,
+                sourceApp: fileName,
+                bundleIdentifier: nil,
+                timestamp: Date()
+            )
+        )
+    }
+
+    func removeImage(id: UUID) {
+        viewModel.selectedImageAttachments.removeAll { $0.id == id }
     }
 
     func addCapturedText(_ capturedText: CapturedText) {
         viewModel.selectedTexts.append(capturedText)
     }
 
-    func removeCapturedText(at index: Int) {
-        guard index < viewModel.selectedTexts.count else { return }
-        viewModel.selectedTexts.remove(at: index)
+    func removeCapturedText(id: UUID) {
+        viewModel.selectedTexts.removeAll { $0.id == id }
     }
 
     func clearAttachments() {
@@ -48,6 +60,7 @@ final class MessageAttachmentManager {
 
         for (index, attachment) in viewModel.selectedImageAttachments.enumerated() {
             elements.append(PreviewElement(
+                id: "img_\(attachment.id.uuidString)",
                 type: .image,
                 index: index,
                 timestamp: attachment.timestamp
@@ -56,6 +69,7 @@ final class MessageAttachmentManager {
 
         for (index, text) in viewModel.selectedTexts.enumerated() {
             elements.append(PreviewElement(
+                id: "txt_\(text.id.uuidString)",
                 type: .text,
                 index: index,
                 timestamp: text.timestamp

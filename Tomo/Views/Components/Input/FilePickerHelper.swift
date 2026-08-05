@@ -28,11 +28,8 @@ struct FilePickerHelper: View {
             if response == .OK {
                 for url in panel.urls {
                     if let image = NSImage(contentsOf: url) {
-                        // Use Task to move work to a background thread if needed
                         Task { @MainActor in
-                            withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
-                                viewModel.addImage(image)
-                            }
+                            viewModel.addImage(image, fileName: url.lastPathComponent)
                         }
                     }
                 }
@@ -55,10 +52,13 @@ struct FilePickerHelper: View {
 
         // Process each image provider
         for provider in imageProviders {
+            let suggestedName = provider.suggestedName
             _ = provider.loadObject(ofClass: NSImage.self) { image, _ in
                 if let image = image as? NSImage {
                     Task { @MainActor in
-                        withAnimation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue)) {
+                        if let suggestedName = suggestedName {
+                            viewModel.addImage(image, fileName: suggestedName)
+                        } else {
                             viewModel.addImage(image)
                         }
                     }

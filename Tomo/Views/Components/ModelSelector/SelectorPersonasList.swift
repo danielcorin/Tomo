@@ -83,10 +83,13 @@ struct SelectorPersonasList: View {
 
     private func scrollToCurrentSelection(proxy: ScrollViewProxy) {
         let currentIndex = personaManager.findSelectedPersonaIndex(in: filteredPersonas, shouldShowNoneOption: shouldShowNoneOption)
-        if currentIndex >= 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + DesignSystem.Duration.hover.value) {
-                proxy.scrollTo("persona-\(currentIndex)", anchor: UnitPoint.center)
-            }
+        guard currentIndex >= 0 else { return }
+        // Scroll before the first frame is shown; a delayed scroll here reads
+        // as the list visibly jumping right after the selector opens. The
+        // async retry covers layout not being complete during onAppear.
+        proxy.scrollTo("persona-\(currentIndex)", anchor: UnitPoint.center)
+        DispatchQueue.main.async {
+            proxy.scrollTo("persona-\(currentIndex)", anchor: UnitPoint.center)
         }
     }
 }

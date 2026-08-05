@@ -38,8 +38,8 @@ struct ChatView: View {
                     .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: viewModel.isProcessing)
             }
             .padding(.top, hideTrafficLights ? 0 : DesignSystem.Spacing.xs.value)
-            .animation(.easeInOut(duration: 0.3), value: appState.searchService.isSearchVisible)
-            .animation(.easeInOut(duration: 0.3), value: personaManager.selectedPersona?.id)
+            .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: appState.searchService.isSearchVisible)
+            .animation(.easeInOut(duration: DesignSystem.Duration.standard.rawValue), value: personaManager.selectedPersona?.id)
         }
         .onDrop(of: [UTType.item.identifier], isTargeted: $isWindowDropTargeted) { providers, _ in
             handleWindowDrop(providers: providers)

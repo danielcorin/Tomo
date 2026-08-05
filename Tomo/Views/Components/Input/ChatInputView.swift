@@ -51,7 +51,7 @@ struct ChatInputView: View {
                         onPaste: handlePaste,
                         onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: DesignSystem.Spacing.base.rawValue,
-                        hasAttachments: !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty,
+                        hasAttachments: !viewModel.selectedImageAttachments.isEmpty || !viewModel.selectedTexts.isEmpty,
                         placeholder: placeholderText
                     )
                 }
@@ -77,7 +77,7 @@ struct ChatInputView: View {
                         onPaste: handlePaste,
                         onCopyLastMessage: copyLastAssistantMessage,
                         trailingPadding: buttonsContainerWidth,
-                        hasAttachments: !viewModel.selectedImages.isEmpty || !viewModel.selectedTexts.isEmpty,
+                        hasAttachments: !viewModel.selectedImageAttachments.isEmpty || !viewModel.selectedTexts.isEmpty,
                         placeholder: placeholderText
                     )
 
@@ -93,7 +93,7 @@ struct ChatInputView: View {
                             isProcessing: viewModel.isProcessing,
                             isInputEmpty: !ChatInputTextMetrics.hasSendableContent(
                                 viewModel.newMessageText,
-                                hasAttachments: !viewModel.selectedImages.isEmpty ||
+                                hasAttachments: !viewModel.selectedImageAttachments.isEmpty ||
                                     !viewModel.selectedTexts.isEmpty
                             ),
                             isDisabled: providerManager.providers.isEmpty,

@@ -11,10 +11,6 @@ class ChatViewModel: ObservableObject {
     @Published var selectedTexts: [CapturedText] = []
     @Published var errorMessage: String? = nil
 
-    var selectedImages: [NSImage] {
-        selectedImageAttachments.map { $0.image }
-    }
-
     @Published var isInDeletionConfirmationMode = false
     @Published var messagePairPendingDeletion: Set<UUID> = []
 
@@ -73,7 +69,7 @@ class ChatViewModel: ObservableObject {
     func commitPendingUserMessage() -> Message? {
         guard ChatInputTextMetrics.hasSendableContent(
             newMessageText,
-            hasAttachments: !selectedImages.isEmpty || !selectedTexts.isEmpty
+            hasAttachments: !selectedImageAttachments.isEmpty || !selectedTexts.isEmpty
         ) else {
             return nil
         }
@@ -134,21 +130,26 @@ class ChatViewModel: ObservableObject {
 
     func addImage(
         _ image: NSImage,
-        sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App"
+        sourceApp: String = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown App",
+        bundleIdentifier: String? = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
     ) {
-        attachments.addImage(image, sourceApp: sourceApp)
+        attachments.addImage(image, sourceApp: sourceApp, bundleIdentifier: bundleIdentifier)
     }
 
-    func removeImage(at index: Int) {
-        attachments.removeImage(at: index)
+    func addImage(_ image: NSImage, fileName: String) {
+        attachments.addImage(image, fileName: fileName)
+    }
+
+    func removeImage(id: UUID) {
+        attachments.removeImage(id: id)
     }
 
     func addCapturedText(_ capturedText: CapturedText) {
         attachments.addCapturedText(capturedText)
     }
 
-    func removeCapturedText(at index: Int) {
-        attachments.removeCapturedText(at: index)
+    func removeCapturedText(id: UUID) {
+        attachments.removeCapturedText(id: id)
     }
 
     func clearAttachments() {

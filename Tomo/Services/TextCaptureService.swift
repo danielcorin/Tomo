@@ -2,11 +2,26 @@ import Cocoa
 import Foundation
 import OSLog
 
-struct CapturedText {
+struct CapturedText: Identifiable {
+    let id: UUID
     let text: String
     let sourceApp: String
     let bundleIdentifier: String?
     let timestamp: Date
+
+    init(
+        id: UUID = UUID(),
+        text: String,
+        sourceApp: String,
+        bundleIdentifier: String?,
+        timestamp: Date
+    ) {
+        self.id = id
+        self.text = text
+        self.sourceApp = sourceApp
+        self.bundleIdentifier = bundleIdentifier
+        self.timestamp = timestamp
+    }
 
     var formattedTimestamp: String {
         let formatter = DateFormatter()

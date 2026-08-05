@@ -79,8 +79,8 @@ struct MarkdownStyleModifier: ViewModifier {
         > Blockquotes look like this
         """, role: .assistant)
             .padding()
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(8)
+            .background(DesignSystem.Colors.background)
+            .cornerRadius(DesignSystem.Radius.medium)
 
         // User style
         MarkdownView(content: """
@@ -94,7 +94,7 @@ struct MarkdownStyleModifier: ViewModifier {
         """, role: .user)
             .padding()
             .background(Color.blue.opacity(0.1))
-            .cornerRadius(8)
+            .cornerRadius(DesignSystem.Radius.medium)
     }
     .padding()
 }

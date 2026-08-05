@@ -113,7 +113,7 @@ struct UpdaterSettingsView: View {
             .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
             .overlay(
                 RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                    .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                    .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
             )
             .onChange(of: isOn) { _, newVal in
                 if localIsOn != newVal {

@@ -7,19 +7,29 @@ import SwiftUI
 
 struct ImagePreviewPopover: View {
     let image: NSImage
-    // Keep these as properties but don't display them
     let sourceApp: String?
     let bundleIdentifier: String?
     let timestamp: Date?
+    private let fileSizeText: String
 
-    init(image: NSImage, sourceApp: String? = nil, bundleIdentifier: String? = nil, timestamp: Date? = nil) {
+    init(
+        image: NSImage,
+        imageData: Data? = nil,
+        sourceApp: String? = nil,
+        bundleIdentifier: String? = nil,
+        timestamp: Date? = nil
+    ) {
         self.image = image
         self.sourceApp = sourceApp
         self.bundleIdentifier = bundleIdentifier
         self.timestamp = timestamp
+        // Computed once here: falling back to a JPEG re-encode is too expensive
+        // to run on every body evaluation.
+        let byteCount = imageData?.count ?? image.compressedJpegSize(compressionFactor: 0.7)
+        fileSizeText = ByteCountFormatter.string(fromByteCount: Int64(byteCount), countStyle: .file)
     }
 
-    var formattedTimestamp: String? {
+    private var formattedTimestamp: String? {
         guard let timestamp = timestamp else { return nil }
         let formatter = DateFormatter()
         formatter.dateStyle = .none
@@ -27,108 +37,37 @@ struct ImagePreviewPopover: View {
         return formatter.string(from: timestamp)
     }
 
-    var originalSize: String {
-        guard let tiffData = image.tiffRepresentation else { return "Unknown" }
-        return ByteCountFormatter.string(fromByteCount: Int64(tiffData.count), countStyle: .file)
-    }
-
-    var compressedSize: String {
-        let sizeInBytes = image.compressedJpegSize(compressionFactor: 0.7)
-        return ByteCountFormatter.string(fromByteCount: Int64(sizeInBytes), countStyle: .file)
-    }
-
-    var compressionRatio: String {
-        guard let tiffData = image.tiffRepresentation else { return "N/A" }
-        let originalBytes = tiffData.count
-        let compressedBytes = image.compressedJpegSize(compressionFactor: 0.7)
-
-        if originalBytes > 0 {
-            let ratio = (1.0 - Double(compressedBytes) / Double(originalBytes)) * 100
-            return String(format: "%.1f%%", ratio)
-        }
-        return "N/A"
-    }
-
-    var imageDimensions: String {
+    private var detailText: String {
         let size = image.size
-        return "\(Int(size.width)) × \(Int(size.height))"
+        return "\(Int(size.width)) × \(Int(size.height)) • \(fileSizeText)"
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.rawValue) {
-            // Header with app metadata
-            if let sourceApp = sourceApp {
-                HStack {
-                    // App icon and metadata
-                    HStack(spacing: DesignSystem.Spacing.small.rawValue) {
-                        // Try to get app icon using bundle identifier first, then source app name
-                        let appIcon: NSImage? = {
-                            if let bundleIdentifier = bundleIdentifier {
-                                return NSWorkspace.shared.appIcon(forBundleIdentifier: bundleIdentifier)
-                            } else {
-                                return NSWorkspace.shared.appIcon(for: sourceApp)
-                            }
-                        }()
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.standard.rawValue) {
+            AttachmentPopoverHeader(
+                sourceApp: sourceApp,
+                bundleIdentifier: bundleIdentifier,
+                fallbackSymbol: "photo",
+                title: sourceApp ?? "Image",
+                subtitle: formattedTimestamp.map { "Added at \($0)" }
+            )
 
-                        if let appIcon = appIcon {
-                            Image(nsImage: appIcon)
-                                .resizable()
-                                .frame(width: 24, height: 24)
-                        } else {
-                            Image(systemName: "photo")
-                                .font(.system(size: 20))
-                                .foregroundColor(.secondary)
-                        }
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Image from \(sourceApp)")
-                                .font(.headline)
-
-                            if let formattedTime = formattedTimestamp {
-                                Text("Captured at \(formattedTime)")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                    }
-
-                    Spacer()
-                }
-
-                Divider()
-            }
-
-            // Image details section
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.small.rawValue) {
-                HStack {
-                    Text("Dimensions: \(imageDimensions)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    Spacer()
-                }
-
-                HStack {
-                    Text("File size: \(compressedSize)")
-                        .font(.caption)
-                        .foregroundColor(.primary)
-                        .fontWeight(.medium)
-
-                    Spacer()
-                }
-
-                Divider()
-            }
+            Divider()
 
             Image(nsImage: image)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: 600, maxHeight: 600)
-                .padding(DesignSystem.Spacing.large)
+                .frame(maxWidth: 480, maxHeight: 400)
+                .cornerRadius(DesignSystem.Radius.small)
                 .draggableImage(image)
+                .help("Drag to copy the image to another app")
+
+            Text(detailText)
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.textSecondary)
         }
-        .frame(minWidth: 300, minHeight: 200)
-        .padding()
+        .padding(DesignSystem.Spacing.large)
+        .frame(minWidth: 260)
     }
 }
 

@@ -59,7 +59,7 @@ struct SystemPromptSettingsView: View {
                     .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
                     .overlay(
                         RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
-                            .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                            .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                     )
                     .withHoverEffectAndCursor($isAddButtonHovered)
 
@@ -83,7 +83,7 @@ struct SystemPromptSettingsView: View {
                         .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value))
                         .overlay(
                             RoundedRectangle(cornerRadius: DesignSystem.Radius.large.value)
-                                .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                                .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                         )
                         .withHoverEffectAndCursor($isClearButtonHovered)
                         .transition(.asymmetric(insertion: .scale.combined(with: .opacity), removal: .opacity))

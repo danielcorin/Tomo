@@ -51,7 +51,7 @@ struct AccessibilitySettingsView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                        .stroke(Color.gray.opacity(DesignSystem.Opacity.light),
+                        .stroke(DesignSystem.Colors.border,
                                 lineWidth: DesignSystem.Layout.defaultStrokeWidth)
                 )
             }

@@ -11,37 +11,41 @@ struct SendButtonView: View {
     var isDisabled: Bool = false
     var onSend: () -> Void
     var onStop: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @State private var isHovering = false
+
+    private var isSendDisabled: Bool {
+        isInputEmpty || isDisabled
+    }
 
     var body: some View {
         if isProcessing {
             Button(action: onStop) {
-                Image(systemName: "stop.circle.fill")
-                    .foregroundColor(DesignSystem.Colors.textPrimary)
-                    .font(.system(size: DesignSystem.Size.iconMedium))
-                    .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
-                    .background(DesignSystem.Colors.background)
-                    .cornerRadius(DesignSystem.Radius.medium.value)
+                buttonIcon("stop.circle.fill")
             }
             .buttonStyle(.plain)
             .withHoverEffectAndCursor($isHovering)
+            .animate(DesignSystem.Duration.hover, value: isHovering)
             .help("Stop generating")
         } else {
             Button(action: onSend) {
-                Image(systemName: "arrow.up.circle.fill")
-                    .foregroundColor(colorScheme == .dark ? DesignSystem.Colors.textPrimary : DesignSystem.Colors.textPrimary)
-                    .font(.system(size: DesignSystem.Size.iconMedium))
-                    .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
-                    .background(DesignSystem.Colors.background)
-                    .cornerRadius(DesignSystem.Radius.medium.value)
-                    .opacity((isInputEmpty || isDisabled) ? DesignSystem.Opacity.medium : DesignSystem.Opacity.full)
+                buttonIcon("arrow.up.circle.fill")
+                    .opacity(isSendDisabled ? DesignSystem.Opacity.medium : DesignSystem.Opacity.full)
             }
             .buttonStyle(.plain)
-            .withHoverEffectAndCursor($isHovering)
-            .disabled(isInputEmpty || isDisabled)
+            .withHoverEffectAndCursor($isHovering, isEnabled: !isSendDisabled)
+            .animate(DesignSystem.Duration.hover, value: isHovering)
+            .disabled(isSendDisabled)
             .help(isDisabled ? "Configure a provider to send messages" : "Send message")
         }
+    }
+
+    private func buttonIcon(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .foregroundColor(DesignSystem.Colors.textPrimary)
+            .font(.system(size: DesignSystem.Size.iconMedium))
+            .frame(width: DesignSystem.Size.buttonControl, height: DesignSystem.Size.buttonControl)
+            .background(isHovering ? DesignSystem.Colors.border : DesignSystem.Colors.background)
+            .cornerRadius(DesignSystem.Radius.medium.value)
     }
 }
 

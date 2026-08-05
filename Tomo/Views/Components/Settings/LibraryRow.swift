@@ -59,7 +59,7 @@ struct LibraryRow: View {
                     .padding(.vertical, DesignSystem.Spacing.tiny.rawValue)
                     .background(
                         RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue)
-                            .fill(isLicenseButtonHovered ? DesignSystem.Colors.textSecondary.opacity(0.1) : Color.gray.opacity(0.1))
+                            .fill(isLicenseButtonHovered ? DesignSystem.Colors.textSecondary.opacity(0.1) : DesignSystem.Colors.background)
                     )
                     .contentShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.base.rawValue))
                     .withHoverEffectAndCursor($isLicenseButtonHovered)
@@ -109,7 +109,7 @@ struct LibraryRow: View {
         .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
         .overlay(
             RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
-                .stroke(Color.gray.opacity(DesignSystem.Opacity.light), lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
         )
     }
 }
