@@ -4,5 +4,5 @@
 // includes this after Local.xcconfig so machine-local settings cannot shadow
 // release metadata. TomoTests and TomoUITests retain independent versions.
 
-MARKETING_VERSION = 0.2.11
-CURRENT_PROJECT_VERSION = 13
+MARKETING_VERSION = 0.2.12
+CURRENT_PROJECT_VERSION = 14
