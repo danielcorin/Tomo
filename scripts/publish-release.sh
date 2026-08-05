@@ -412,39 +412,21 @@ verify_app() {
     echo "Verified $PRODUCT_NAME $VERSION ($BUILD_NUMBER), Team $TEAM_ID, $architectures."
 }
 
-wait_for_notarized_export() {
-    local deadline=$((SECONDS + NOTARY_TIMEOUT_SECONDS))
-    local output
-    local status
-    local elapsed
+# Notarize the exported app with the keychain notary profile, the same
+# mechanism the DMG uses. The previous flow uploaded through Xcode's
+# account-bound `destination: upload` export, which fails with "No Accounts"
+# on machines where no Apple ID is signed into Xcode.
+notarize_and_staple_app() {
+    local zip_path="$WORK_DIR/$PRODUCT_NAME-notarize.zip"
 
-    echo "Waiting for Apple to notarize the exported app..."
-    while true; do
-        set +e
-        output="$(xcodebuild \
-            -exportNotarizedApp \
-            -archivePath "$ARCHIVE_PATH" \
-            -exportPath "$EXPORT_PATH" 2>&1)"
-        status=$?
-        set -e
-
-        if [[ "$status" -eq 0 ]]; then
-            printf '%s\n' "$output"
-            return
-        fi
-        if grep -Eqi 'processing.*not ready for distribution|not ready for distribution.*processing' <<< "$output"; then
-            if [[ "$SECONDS" -ge "$deadline" ]]; then
-                printf '%s\n' "$output" >&2
-                fail "app notarization did not finish within ${NOTARY_TIMEOUT_SECONDS}s"
-            fi
-            elapsed=$((NOTARY_TIMEOUT_SECONDS - (deadline - SECONDS)))
-            echo "App notarization still processing (${elapsed}s elapsed); retrying in ${NOTARY_POLL_SECONDS}s..."
-            sleep "$NOTARY_POLL_SECONDS"
-            continue
-        fi
-        printf '%s\n' "$output" >&2
-        fail "Xcode could not export the notarized app"
-    done
+    echo "Submitting the app for notarization..."
+    ditto -c -k --keepParent "$APP_PATH" "$zip_path"
+    xcrun notarytool submit "$zip_path" \
+        --keychain-profile "$NOTARY_PROFILE" \
+        --wait \
+        --timeout "${NOTARY_TIMEOUT_SECONDS}s"
+    rm -f "$zip_path"
+    xcrun stapler staple "$APP_PATH"
 }
 
 resolve_pinned_packages() {
@@ -476,7 +458,7 @@ run_unit_tests() {
 
 archive_and_export_app() {
     plutil -create xml1 "$EXPORT_OPTIONS"
-    "$PLIST_BUDDY" -c 'Add :destination string upload' "$EXPORT_OPTIONS"
+    "$PLIST_BUDDY" -c 'Add :destination string export' "$EXPORT_OPTIONS"
     "$PLIST_BUDDY" -c 'Add :method string developer-id' "$EXPORT_OPTIONS"
     "$PLIST_BUDDY" -c 'Add :signingCertificate string Developer ID Application' "$EXPORT_OPTIONS"
     "$PLIST_BUDDY" -c 'Add :signingStyle string automatic' "$EXPORT_OPTIONS"
@@ -496,17 +478,17 @@ archive_and_export_app() {
         -allowProvisioningUpdates \
         archive
 
-    echo "Developer ID-signing and uploading the app to Apple..."
+    echo "Developer ID-signing the app locally..."
     xcodebuild \
         -exportArchive \
         -archivePath "$ARCHIVE_PATH" \
-        -exportPath "$UPLOAD_PATH" \
+        -exportPath "$EXPORT_PATH" \
         -exportOptionsPlist "$EXPORT_OPTIONS" \
         -allowProvisioningUpdates
 
-    wait_for_notarized_export
     APP_PATH="$(find "$EXPORT_PATH" -maxdepth 1 -type d -name '*.app' -print -quit)"
     [[ -n "$APP_PATH" && -d "$APP_PATH" ]] || fail "Xcode exported no app at $EXPORT_PATH"
+    notarize_and_staple_app
 }
 
 render_notes_html() {
@@ -1532,6 +1514,16 @@ fi
 CALLER_PWD="$PWD"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+
+# mise loads .env into interactive shells; load it here too so non-interactive
+# runs (agents, CI, cron) resolve the same credentials deterministically.
+# Values already present in the environment win.
+if [[ -f "$REPO_ROOT/.env" ]]; then
+    while IFS='=' read -r env_key env_value; do
+        [[ "$env_key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        [[ -n "${!env_key:-}" ]] || export "$env_key=$env_value"
+    done < "$REPO_ROOT/.env"
+fi
 PLIST_BUDDY=/usr/libexec/PlistBuddy
 CREATE_DMG_SCRIPT="$SCRIPT_DIR/create-dmg.sh"
 UPDATE_APPCAST_SCRIPT="$SCRIPT_DIR/update-appcast.sh"
@@ -1548,7 +1540,6 @@ TEAM_ID="${TEAM_ID:-}"
 IDENTITY="${DEVELOPER_ID_APPLICATION:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-TomoNotary}"
 NOTARY_TIMEOUT_SECONDS="${NOTARY_TIMEOUT:-1800}"
-NOTARY_POLL_SECONDS=20
 APPLE_ID="${APPLE_ID:-}"
 APPLE_ID_PASSWORD="${APPLE_ID_PASSWORD:-}"
 export -n APPLE_ID_PASSWORD
@@ -1866,7 +1857,6 @@ done
 
 DERIVED_DATA_PATH="$WORK_DIR/DerivedData"
 ARCHIVE_PATH="$WORK_DIR/$PRODUCT_NAME-$VERSION.xcarchive"
-UPLOAD_PATH="$WORK_DIR/upload"
 EXPORT_PATH="$WORK_DIR/notarized"
 EXPORT_OPTIONS="$WORK_DIR/ExportOptions.plist"
 APPCAST_DIR="$WORK_DIR/appcast"
@@ -1876,6 +1866,10 @@ mkdir -p "$OUT_DIR"
 if [[ "$PUBLISH" -eq 1 ]]; then
     r2_access_preflight
 fi
+
+# Validate notary credentials before the expensive test and build phases so
+# a missing profile fails in seconds rather than minutes.
+ensure_notary_profile
 
 resolve_pinned_packages
 run_unit_tests
