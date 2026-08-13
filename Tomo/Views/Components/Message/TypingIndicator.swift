@@ -7,6 +7,8 @@ import SwiftUI
 
 struct TypingIndicator: View {
     @State private var animationPhase = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private let timer = Timer.publish(every: 0.3, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -15,9 +17,13 @@ struct TypingIndicator: View {
                 Circle()
                     .fill(Color.secondary)
                     .frame(width: 6, height: 6)
-                    .opacity(animationPhase == index ? 1.0 : 0.4)
-                    .scaleEffect(animationPhase == index ? 1.2 : 1.0)
-                    .animation(.easeInOut(duration: DesignSystem.Duration.fast.value), value: animationPhase)
+                    .opacity(reduceMotion || animationPhase == index ? 1.0 : 0.3)
+                    .animation(
+                        reduceMotion
+                            ? nil
+                            : .easeInOut(duration: 0.3),
+                        value: animationPhase
+                    )
             }
         }
         .paddingVertical(DesignSystem.Spacing.small)
@@ -25,6 +31,7 @@ struct TypingIndicator: View {
         .background(DesignSystem.Colors.textSecondary.opacity(DesignSystem.Opacity.ultraLight))
         .cornerRadius(DesignSystem.Radius.xl)
         .onReceive(timer) { _ in
+            guard !reduceMotion else { return }
             animationPhase = (animationPhase + 1) % 3
         }
     }
