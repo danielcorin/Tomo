@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import XCTest
 
@@ -7,6 +8,20 @@ final class CompanionCLITests: XCTestCase {
   private let validPNG = Data(base64Encoded:
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
   )!
+
+  private func makeTemporaryDirectory() throws -> URL {
+    // Signed test hosts need a sandbox-writable location. Keep the random
+    // component short enough for Darwin's Unix-domain socket path limit.
+    var template = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tomo-cli-XXXXXX").path.utf8CString
+    let path = try template.withUnsafeMutableBufferPointer { buffer in
+      let directory = try XCTUnwrap(mkdtemp(buffer.baseAddress!))
+      return String(cString: directory)
+    }
+    let directory = URL(fileURLWithPath: path, isDirectory: true)
+    addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+    return directory
+  }
 
   func testRequestAndResponseRoundTrip() throws {
     let request = TomoRequest(command: .status)
@@ -57,8 +72,7 @@ final class CompanionCLITests: XCTestCase {
   }
 
   func testLocalSocketRoundTrip() async throws {
-    let directory = URL(fileURLWithPath: "/private/tmp", isDirectory: true)
-      .appendingPathComponent("TomoCLITests-\(UUID().uuidString)", isDirectory: true)
+    let directory = try makeTemporaryDirectory()
     let path = directory.appendingPathComponent("tomo.sock").path
     let server = LocalSocketServer(path: path) { request in
       TomoResponse(id: request.id, success: true, message: request.command.rawValue)
@@ -67,7 +81,6 @@ final class CompanionCLITests: XCTestCase {
     try server.start()
     defer {
       server.stop()
-      try? FileManager.default.removeItem(at: directory)
     }
 
     let request = TomoRequest(command: .show)
@@ -79,8 +92,7 @@ final class CompanionCLITests: XCTestCase {
   }
 
   func testSecondServerCannotStealAnActiveSocket() async throws {
-    let directory = URL(fileURLWithPath: "/private/tmp", isDirectory: true)
-      .appendingPathComponent("TomoCLITests-\(UUID().uuidString)", isDirectory: true)
+    let directory = try makeTemporaryDirectory()
     let path = directory.appendingPathComponent("tomo.sock").path
     let firstServer = LocalSocketServer(path: path) { request in
       TomoResponse(id: request.id, success: true, message: "first")
@@ -93,7 +105,6 @@ final class CompanionCLITests: XCTestCase {
     defer {
       secondServer.stop()
       firstServer.stop()
-      try? FileManager.default.removeItem(at: directory)
     }
 
     XCTAssertThrowsError(try secondServer.start()) { error in
@@ -109,8 +120,7 @@ final class CompanionCLITests: XCTestCase {
   }
 
   func testLocalSocketStreamsMultipleFrames() throws {
-    let directory = URL(fileURLWithPath: "/private/tmp", isDirectory: true)
-      .appendingPathComponent("TomoCLIStreamTests-\(UUID().uuidString)", isDirectory: true)
+    let directory = try makeTemporaryDirectory()
     let path = directory.appendingPathComponent("tomo.sock").path
     let server = LocalSocketServer(path: path, streamingHandler: { request in
       AsyncThrowingStream { continuation in
@@ -140,7 +150,6 @@ final class CompanionCLITests: XCTestCase {
     try server.start()
     defer {
       server.stop()
-      try? FileManager.default.removeItem(at: directory)
     }
 
     var responses: [TomoResponse] = []
@@ -156,8 +165,7 @@ final class CompanionCLITests: XCTestCase {
   }
 
   func testChatExportTransferMovesStagedExportToRequestedDestination() throws {
-    let base = URL(fileURLWithPath: "/private/tmp", isDirectory: true)
-      .appendingPathComponent("TomoChatExportTests-\(UUID().uuidString)", isDirectory: true)
+    let base = try makeTemporaryDirectory()
     let stagingRoot = base.appendingPathComponent("staging", isDirectory: true)
     let stagedExport = stagingRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
     let destination = base.appendingPathComponent("result", isDirectory: true)
@@ -165,7 +173,6 @@ final class CompanionCLITests: XCTestCase {
     try Data("# Export".utf8).write(
       to: stagedExport.appendingPathComponent("conversation.md")
     )
-    defer { try? FileManager.default.removeItem(at: base) }
 
     let request = TomoRequest(command: .chatExport, path: destination.path)
     let response = TomoResponse(
@@ -189,8 +196,7 @@ final class CompanionCLITests: XCTestCase {
   }
 
   func testChatExportTransferRequiresForceAndMergesSafely() throws {
-    let base = URL(fileURLWithPath: "/private/tmp", isDirectory: true)
-      .appendingPathComponent("TomoChatExportMergeTests-\(UUID().uuidString)", isDirectory: true)
+    let base = try makeTemporaryDirectory()
     let stagingRoot = base.appendingPathComponent("staging", isDirectory: true)
     let stagedExport = stagingRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
     let stagedImages = stagedExport.appendingPathComponent("images", isDirectory: true)
@@ -202,7 +208,6 @@ final class CompanionCLITests: XCTestCase {
     try Data("image".utf8).write(to: stagedImages.appendingPathComponent("001-user.png"))
     try Data("old".utf8).write(to: destination.appendingPathComponent("conversation.md"))
     try Data("keep".utf8).write(to: destination.appendingPathComponent("keep.txt"))
-    defer { try? FileManager.default.removeItem(at: base) }
 
     XCTAssertThrowsError(try ChatExportTransfer.preflight(
       TomoRequest(command: .chatExport, path: destination.path)
