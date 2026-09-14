@@ -16,6 +16,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		C11C10062F5A000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1BBA05A2DAEE69E003305C2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C11C10052F5A000000000001;
+			remoteInfo = TomoCLI;
+		};
 		B1BBA0762DAEE69E003305C2 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = B1BBA05A2DAEE69E003305C2 /* Project object */;
@@ -33,6 +40,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		C11C10002F5A000000000001 /* tomo */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = tomo; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1BBA0622DAEE69E003305C2 /* Tomo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tomo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1BBA0752DAEE69E003305C2 /* TomoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1BBA07F2DAEE69E003305C2 /* TomoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -41,6 +49,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		C11C10012F5A000000000001 /* Exceptions for "TomoCLI" folder in "Tomo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				main.swift,
+			);
+			target = B1BBA0612DAEE69E003305C2 /* Tomo */;
+		};
 		B1054EFE2DECD8DD009F121D /* Exceptions for "Tomo" folder in "Tomo" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -51,6 +66,14 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		C11C10022F5A000000000001 /* TomoCLI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C11C10012F5A000000000001 /* Exceptions for "TomoCLI" folder in "Tomo" target */,
+			);
+			path = TomoCLI;
+			sourceTree = "<group>";
+		};
 		B1054D782DEB9B93009F121D /* Licenses */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Licenses;
@@ -77,6 +100,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		C11C10032F5A000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B1BBA05F2DAEE69E003305C2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -121,6 +151,7 @@
 				C0A11F1700000000DEADBEEF /* Version.xcconfig */,
 				B1054D782DEB9B93009F121D /* Licenses */,
 				B1BBA0642DAEE69E003305C2 /* Tomo */,
+				C11C10022F5A000000000001 /* TomoCLI */,
 				B1BBA0782DAEE69E003305C2 /* TomoTests */,
 				B1BBA0822DAEE69E003305C2 /* TomoUITests */,
 				B10D78F52DB6C91D00CB7CEA /* Frameworks */,
@@ -132,6 +163,7 @@
 			isa = PBXGroup;
 			children = (
 				B1BBA0622DAEE69E003305C2 /* Tomo.app */,
+				C11C10002F5A000000000001 /* tomo */,
 				B1BBA0752DAEE69E003305C2 /* TomoTests.xctest */,
 				B1BBA07F2DAEE69E003305C2 /* TomoUITests.xctest */,
 			);
@@ -148,14 +180,17 @@
 				B1BBA05E2DAEE69E003305C2 /* Sources */,
 				B1BBA05F2DAEE69E003305C2 /* Frameworks */,
 				B1BBA0602DAEE69E003305C2 /* Resources */,
+				C11C10082F5A000000000001 /* Embed Tomo CLI */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C11C10072F5A000000000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B1054D782DEB9B93009F121D /* Licenses */,
 				B1BBA0642DAEE69E003305C2 /* Tomo */,
+				C11C10022F5A000000000001 /* TomoCLI */,
 			);
 			name = Tomo;
 			packageProductDependencies = (
@@ -169,6 +204,27 @@
 			productName = Tomo;
 			productReference = B1BBA0622DAEE69E003305C2 /* Tomo.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C11C10052F5A000000000001 /* TomoCLI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C11C100B2F5A000000000001 /* Build configuration list for PBXNativeTarget "TomoCLI" */;
+			buildPhases = (
+				C11C10042F5A000000000001 /* Sources */,
+				C11C10032F5A000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C11C10022F5A000000000001 /* TomoCLI */,
+			);
+			name = TomoCLI;
+			packageProductDependencies = (
+			);
+			productName = tomo;
+			productReference = C11C10002F5A000000000001 /* tomo */;
+			productType = "com.apple.product-type.tool";
 		};
 		B1BBA0742DAEE69E003305C2 /* TomoTests */ = {
 			isa = PBXNativeTarget;
@@ -226,6 +282,9 @@
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 2610;
 				TargetAttributes = {
+					C11C10052F5A000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
 					B1BBA0612DAEE69E003305C2 = {
 						CreatedOnToolsVersion = 16.0;
 					};
@@ -262,6 +321,7 @@
 			projectRoot = "";
 			targets = (
 				B1BBA0612DAEE69E003305C2 /* Tomo */,
+				C11C10052F5A000000000001 /* TomoCLI */,
 				B1BBA0742DAEE69E003305C2 /* TomoTests */,
 				B1BBA07E2DAEE69E003305C2 /* TomoUITests */,
 			);
@@ -292,7 +352,33 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		C11C10082F5A000000000001 /* Embed Tomo CLI */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/tomo",
+			);
+			name = "Embed Tomo CLI";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/tomo",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "mkdir -p \"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Helpers\"\nditto \"${BUILT_PRODUCTS_DIR}/tomo\" \"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Helpers/tomo\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
+		C11C10042F5A000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B1BBA05E2DAEE69E003305C2 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -317,6 +403,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		C11C10072F5A000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C11C10052F5A000000000001 /* TomoCLI */;
+			targetProxy = C11C10062F5A000000000001 /* PBXContainerItemProxy */;
+		};
 		B1BBA0772DAEE69E003305C2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = B1BBA0612DAEE69E003305C2 /* Tomo */;
@@ -469,9 +560,11 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Tomo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tomo;
@@ -504,9 +597,11 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Tomo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tomo;
@@ -520,6 +615,43 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(TOMO_BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C11C10092F5A000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0A11F1600000000DEADBEEF /* Base.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TomoCLI/TomoCLI.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_MODULE_NAME = TomoCommand;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TOMO_BUNDLE_IDENTIFIER).CLI";
+				PRODUCT_NAME = tomo;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C11C100A2F5A000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0A11F1600000000DEADBEEF /* Base.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TomoCLI/TomoCLI.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_MODULE_NAME = TomoCommand;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TOMO_BUNDLE_IDENTIFIER).CLI";
+				PRODUCT_NAME = tomo;
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -615,6 +747,15 @@
 			buildConfigurations = (
 				B1BBA08A2DAEE69E003305C2 /* Debug */,
 				B1BBA08B2DAEE69E003305C2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C11C100B2F5A000000000001 /* Build configuration list for PBXNativeTarget "TomoCLI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C11C10092F5A000000000001 /* Debug */,
+				C11C100A2F5A000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

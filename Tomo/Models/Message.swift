@@ -16,6 +16,9 @@ struct Message: Identifiable, Equatable, Sendable {
     let id: UUID
     let role: MessageRole
     var content: String
+    /// Provider-supplied thinking text, separate from the answer and conversation input.
+    var thinking: String = ""
+    var isThinking: Bool = false
     let timestamp: Date
     var wasTruncated: Bool = false
     var images: [MessageImage] = []

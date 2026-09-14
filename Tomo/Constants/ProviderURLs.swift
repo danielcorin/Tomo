@@ -10,8 +10,8 @@ enum ProviderURLs {
 
     static let apiKeyUrls = [
         "https://api.openai.com/v1": "https://platform.openai.com/api-keys",
-        "https://api.anthropic.com/v1": "https://console.anthropic.com/settings/keys",
-        "https://openrouter.ai/api/v1/": "https://openrouter.ai/settings/keys",
+        "https://api.anthropic.com/v1": "https://platform.claude.com/settings/keys",
+        "https://openrouter.ai/api/v1/": "https://openrouter.ai/workspaces/default/keys",
         "https://generativelanguage.googleapis.com/v1beta/openai/": "https://ai.google.dev/gemini-api/docs/api-key",
     ]
 }

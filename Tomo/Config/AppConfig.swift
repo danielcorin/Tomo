@@ -30,6 +30,10 @@ enum AppConfig {
     static let defaultHighlightTheme = "atom-one"
     // Settings tab persistence
     static let lastSelectedSettingsTabKey = "tomo.lastSelectedSettingsTab" // UserDefaults key
+    // Local OpenAI-compatible API server
+    static let localAPIEnabledKey = "tomo.localAPI.enabled"
+    static let localAPIPortKey = "tomo.localAPI.port"
+    static let defaultLocalAPIPort = 8787
 
     // Helper property for frosted glass setting
     static var isFrostedGlassDisabled: Bool {

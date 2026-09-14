@@ -3,9 +3,7 @@ import SwiftUI
 struct ModelSelector: View {
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @EnvironmentObject private var personaManager: PersonaManager
-    @EnvironmentObject private var appState: AppState
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.openSettings) private var openSettings
     @State private var searchText = ""
     @State private var debouncedSearchText = ""
     @State private var searchDebounceTask: Task<Void, Never>?
@@ -289,8 +287,11 @@ struct ModelSelector: View {
     private func openSettingsTab() {
         let settingsTab = selectorMode == .models ? "Providers" : "Personas"
         DispatchQueue.main.async {
-            appState.openSettingsTab(settingsTab)
-            openSettings()
+            NotificationCenter.default.post(
+                name: .openSettings,
+                object: nil,
+                userInfo: ["tab": settingsTab]
+            )
         }
         onDismiss()
         focusTextInput()

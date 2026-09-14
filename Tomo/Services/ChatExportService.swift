@@ -77,6 +77,42 @@ class ChatExportService {
         return try await performExport(messages: messages, modelName: modelName, to: baseURL)
     }
 
+    func exportChat(messages: [Message], modelName: String, to baseURL: URL) async throws -> URL {
+        guard !messages.isEmpty else {
+            throw ChatExportError.noMessages
+        }
+        return try await performExport(messages: messages, modelName: modelName, to: baseURL)
+    }
+
+    func stageChatExport(messages: [Message], modelName: String) async throws -> URL {
+        guard !messages.isEmpty else {
+            throw ChatExportError.noMessages
+        }
+
+        let fileManager = FileManager.default
+        let stagingRoot = TomoCompanionPaths.chatExportStagingDirectory
+        do {
+            try fileManager.createDirectory(
+                at: stagingRoot,
+                withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700]
+            )
+        } catch {
+            throw ChatExportError.failedToCreateDirectory
+        }
+
+        removeExpiredStagedExports(in: stagingRoot)
+        let destination = stagingRoot.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
+        return try await performExport(
+            messages: messages,
+            modelName: modelName,
+            to: destination
+        )
+    }
+
     private func performExport(messages: [Message], modelName: String, to baseURL: URL) async throws -> URL {
         let fileManager = FileManager.default
 
@@ -206,5 +242,25 @@ class ChatExportService {
 
         return lines.joined(separator: "\n")
     }
-}
 
+    private func removeExpiredStagedExports(in directory: URL) {
+        let fileManager = FileManager.default
+        guard let urls = try? fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return
+        }
+
+        let expirationDate = Date().addingTimeInterval(-24 * 60 * 60)
+        for url in urls {
+            let modified = try? url.resourceValues(
+                forKeys: [.contentModificationDateKey]
+            ).contentModificationDate
+            if let modified, modified < expirationDate {
+                try? fileManager.removeItem(at: url)
+            }
+        }
+    }
+}

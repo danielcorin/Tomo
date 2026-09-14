@@ -1,18 +1,33 @@
-import SwiftUI
+import AppKit
 
-struct SettingsLinkHandler: View {
-    @Environment(\.openSettings) private var openSettings
+@MainActor
+enum AppWindowCommands {
+    @discardableResult
+    static func openSettings(tab: String? = nil) -> Bool {
+        if let tab {
+            AppState.shared.openSettingsTab(tab)
+        }
+        return performApplicationMenuItem {
+            $0.keyEquivalent == "," && $0.keyEquivalentModifierMask.contains(.command)
+        }
+    }
 
-    var body: some View {
-        Color.clear
-            .frame(width: 0, height: 0)
-            .onReceive(NotificationCenter.default.publisher(for: .openSettings)) { notification in
-                if let userInfo = notification.userInfo,
-                   let tab = userInfo["tab"] as? String
-                {
-                    AppState.shared.openSettingsTab(tab)
-                }
-                openSettings()
-            }
+    @discardableResult
+    static func openAbout() -> Bool {
+        performApplicationMenuItem { $0.title == "About Tomo" }
+    }
+
+    private static func performApplicationMenuItem(
+        matching predicate: (NSMenuItem) -> Bool
+    ) -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        guard let applicationMenu = NSApp.mainMenu?.items.first?.submenu,
+              let index = applicationMenu.items.firstIndex(where: predicate),
+              applicationMenu.items[index].isEnabled
+        else {
+            return false
+        }
+        applicationMenu.performActionForItem(at: index)
+        return true
     }
 }

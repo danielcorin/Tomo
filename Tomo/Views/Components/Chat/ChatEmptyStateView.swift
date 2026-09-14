@@ -5,7 +5,6 @@ struct ChatEmptyStateView: View {
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
     @EnvironmentObject private var personaManager: PersonaManager
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.large.rawValue) {
@@ -42,8 +41,11 @@ struct ChatEmptyStateView: View {
             .padding(.horizontal, DesignSystem.Spacing.standard.rawValue)
 
         Button("Open Provider Settings") {
-            appState.openSettingsTab("Providers")
-            openSettings()
+            NotificationCenter.default.post(
+                name: .openSettings,
+                object: nil,
+                userInfo: ["tab": "Providers"]
+            )
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)

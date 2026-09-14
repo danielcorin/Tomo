@@ -7,6 +7,7 @@ struct Provider: Identifiable, Codable, Equatable {
     var isCustom: Bool
     var models: [String]
     var selectedModel: String?
+    var modelEfforts: [String: String]? = nil
 
     init(id: UUID = UUID(), name: String, baseURL: String, isCustom: Bool = false, models: [String] = [], selectedModel: String? = nil) {
         self.id = id

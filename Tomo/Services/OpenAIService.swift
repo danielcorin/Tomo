@@ -15,7 +15,7 @@ enum OpenAIServiceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "OpenAI service is not configured"
+            return "The selected provider is not configured"
         case let .apiError(message):
             return message
         case let .transport(underlying):
@@ -26,6 +26,14 @@ enum OpenAIServiceError: LocalizedError {
 
 @MainActor
 class OpenAIService {
+    struct Configuration {
+        let apiKey: String?
+        let baseURL: String?
+        let model: String?
+        var effort: ReasoningEffort? = nil
+        var providerName: String? = nil
+    }
+
     private static var sharedService: OpenAIService?
 
     static func shared() -> OpenAIService {
@@ -35,38 +43,70 @@ class OpenAIService {
         return sharedService!
     }
 
-    static func createTemporary(apiKey: String, baseURL: String, model: String) -> OpenAIService {
-        return OpenAIService(apiKey: apiKey, baseURL: baseURL, model: model)
+    static func createTemporary(apiKey: String, baseURL: String, model: String, effort: ReasoningEffort? = nil) -> OpenAIService {
+        return OpenAIService(configurationLoader: {
+            Configuration(apiKey: apiKey, baseURL: baseURL, model: model, effort: effort)
+        })
     }
 
+    private let configurationLoader: () -> Configuration
+    private let anthropicCatalog: AnthropicModelCatalog
     private var openAIService: (any SwiftOpenAI.OpenAIService)?
     private var currentModel: String = AppConfig.defaultModel
+    private var currentBaseURL: String = AppConfig.defaultBaseURL
+    private var currentAPIKey: String = ""
+    private var currentEffort: ReasoningEffort?
+    private(set) var configurationErrorMessage: String?
 
-    private init() {
+    private static func sessionConfiguration() -> URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 600
+        configuration.timeoutIntervalForResource = 3_600
+        return configuration
+    }
+
+    private convenience init() {
+        self.init(configurationLoader: {
+            let manager = ProviderConfigurationManager.shared
+            let configuration = manager.getCurrentConfiguration()
+            let provider = manager.selectedProvider
+            return Configuration(
+                apiKey: configuration.apiKey,
+                baseURL: configuration.baseURL,
+                model: configuration.model,
+                effort: configuration.model.flatMap { provider?.effort(for: $0) },
+                providerName: provider?.name
+            )
+        })
+    }
+
+    init(configurationLoader: @escaping () -> Configuration, anthropicCatalog: AnthropicModelCatalog = .shared) {
+        self.configurationLoader = configurationLoader
+        self.anthropicCatalog = anthropicCatalog
         loadOpenAIService()
     }
 
-    private init(apiKey: String, baseURL: String, model: String) {
-        currentModel = model
-        loadOpenAIService(apiKey: apiKey, baseURL: baseURL, model: model)
-    }
-
     private func loadOpenAIService() {
-        let configuration = ProviderConfigurationManager.shared.getCurrentConfiguration()
+        let configuration = configurationLoader()
+        // Model identity must reflect the selection even when Keychain is unavailable.
+        currentModel = configuration.model ?? AppConfig.defaultModel
+        currentBaseURL = configuration.baseURL ?? AppConfig.defaultBaseURL
+        currentAPIKey = configuration.apiKey ?? ""
+        currentEffort = configuration.effort
+        openAIService = nil
+        configurationErrorMessage = nil
 
-        guard let apiKey = configuration.apiKey,
-              let baseURL = configuration.baseURL,
-              !apiKey.isEmpty
-        else {
-            openAIService = nil
+        guard let baseURL = configuration.baseURL else {
+            configurationErrorMessage = "No provider is selected. Choose a model or configure a provider in Settings."
             return
         }
 
-        if let model = configuration.model {
-            currentModel = model
-        } else {
-            currentModel = AppConfig.defaultModel
+        guard !currentAPIKey.isEmpty else {
+            let providerName = configuration.providerName ?? "the selected provider"
+            configurationErrorMessage = "The API key for \(providerName) is missing or could not be read. Check the provider in Settings."
+            return
         }
+        let apiKey = currentAPIKey
 
         if baseURL != AppConfig.defaultBaseURL {
             let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
@@ -74,6 +114,7 @@ class OpenAIService {
             openAIService = OpenAIServiceFactory.service(
                 apiKey: apiKey,
                 overrideBaseURL: parsedBaseURL,
+                configuration: Self.sessionConfiguration(),
                 proxyPath: proxyPath,
                 overrideVersion: version,
                 debugEnabled: isDebugLoggingEnabled
@@ -81,32 +122,7 @@ class OpenAIService {
         } else {
             openAIService = OpenAIServiceFactory.service(
                 apiKey: apiKey,
-                debugEnabled: isDebugLoggingEnabled
-            )
-        }
-    }
-
-    private func loadOpenAIService(apiKey: String, baseURL: String, model: String) {
-        guard !apiKey.isEmpty else {
-            openAIService = nil
-            return
-        }
-
-        currentModel = model
-
-        if baseURL != AppConfig.defaultBaseURL {
-            let (parsedBaseURL, proxyPath, version) = OpenAIURLParser.parseServiceURL(baseURL)
-
-            openAIService = OpenAIServiceFactory.service(
-                apiKey: apiKey,
-                overrideBaseURL: parsedBaseURL,
-                proxyPath: proxyPath,
-                overrideVersion: version,
-                debugEnabled: isDebugLoggingEnabled
-            )
-        } else {
-            openAIService = OpenAIServiceFactory.service(
-                apiKey: apiKey,
+                configuration: Self.sessionConfiguration(),
                 debugEnabled: isDebugLoggingEnabled
             )
         }
@@ -133,7 +149,7 @@ class OpenAIService {
         messages: [ChatCompletionParameters.Message],
         model: Model = .custom("")
     ) async throws -> ChatCompletionObject {
-        guard let service = openAIService else {
+        guard openAIService != nil else {
             throw OpenAIServiceError.notConfigured
         }
 
@@ -144,26 +160,38 @@ class OpenAIService {
             modelToUse = model
         }
 
-        let parameters = ChatCompletionParameters(
+        var parameters = ChatCompletionParameters(
             messages: messages,
             model: modelToUse
         )
 
-        do {
-            let result = try await service.startChat(parameters: parameters)
-            return result
-        } catch let error as APIError {
-            throw OpenAIServiceError.apiError(message: error.displayDescription)
-        } catch {
-            throw OpenAIServiceError.transport(underlying: error)
+        let configuration = requestConfiguration
+        let baseURL = configuration.baseURL
+        let apiKey = configuration.apiKey
+        await ModelEffortSupport.refreshIfNeeded(baseURL: baseURL, apiKey: apiKey, model: parameters.model, anthropicCatalog: anthropicCatalog)
+        try Task.checkCancellation()
+        try configureEffort(&parameters, configuration: configuration)
+        if OpenRouterReasoningAdapter.isOpenRouter(baseURL: baseURL) {
+            var body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(parameters)) as? [String: Any] ?? [:]
+            body["stream"] = false
+            let request = try OpenRouterReasoningAdapter.makeRequest(body: body, baseURL: baseURL, apiKey: apiKey, includeThinking: false)
+            return try await ThinkingSummaryStreamService.shared.chatCompletions(request)
         }
+        if let request = try anthropicRequest(parameters: parameters, stream: false, configuration: configuration) {
+            return try await AnthropicEffortService.shared.chat(request)
+        }
+
+        let request = try ChatCompletionsAdapter.makeRequest(
+            parameters: parameters, baseURL: baseURL, apiKey: apiKey, stream: false
+        )
+        return try await ThinkingSummaryStreamService.shared.chatCompletions(request)
     }
 
     func streamChat(
         messages: [ChatCompletionParameters.Message],
         model: Model = .custom("")
     ) async throws -> AsyncThrowingStream<ChatCompletionChunkObject, Error> {
-        guard let service = openAIService else {
+        guard openAIService != nil else {
             throw OpenAIServiceError.notConfigured
         }
 
@@ -174,18 +202,64 @@ class OpenAIService {
             modelToUse = model
         }
 
-        let parameters = ChatCompletionParameters(
+        var parameters = ChatCompletionParameters(
             messages: messages,
             model: modelToUse
         )
 
-        do {
-            let stream = try await service.startStreamedChat(parameters: parameters)
-            return stream
-        } catch let error as APIError {
-            throw OpenAIServiceError.apiError(message: error.displayDescription)
-        } catch {
-            throw OpenAIServiceError.transport(underlying: error)
+        let configuration = requestConfiguration
+        let baseURL = configuration.baseURL
+        let apiKey = configuration.apiKey
+        await ModelEffortSupport.refreshIfNeeded(baseURL: baseURL, apiKey: apiKey, model: parameters.model, anthropicCatalog: anthropicCatalog)
+        try Task.checkCancellation()
+        try configureEffort(&parameters, configuration: configuration)
+        if let summaryRequest = try ThinkingSummaryRequest.make(parameters: parameters, baseURL: baseURL, apiKey: apiKey) {
+            return ThinkingSummaryStreamService.shared.stream(summaryRequest)
         }
+        if let request = try anthropicRequest(parameters: parameters, stream: true, configuration: configuration) {
+            return AnthropicEffortService.shared.stream(request)
+        }
+
+        let request = try ChatCompletionsAdapter.makeRequest(
+            parameters: parameters, baseURL: baseURL, apiKey: apiKey, stream: true
+        )
+        return ThinkingSummaryStreamService.shared.stream(.init(format: .chatCompletions, request: request))
+    }
+
+    private struct RequestConfiguration {
+        let apiKey: String
+        let baseURL: String
+        let model: String
+        let effort: ReasoningEffort?
+    }
+
+    private var requestConfiguration: RequestConfiguration {
+        RequestConfiguration(apiKey: currentAPIKey, baseURL: currentBaseURL, model: currentModel, effort: currentEffort)
+    }
+
+    private func configureEffort(_ parameters: inout ChatCompletionParameters, configuration: RequestConfiguration) throws {
+        // An explicit model override must not inherit another model's effort selection.
+        guard parameters.model == configuration.model, let effort = configuration.effort else { return }
+        if !OpenRouterReasoningAdapter.isOpenRouter(baseURL: configuration.baseURL) {
+            try ModelEffortSupport.validate(effort, baseURL: configuration.baseURL, model: parameters.model, anthropicCatalog: anthropicCatalog)
+        }
+        parameters.reasoningEffort = effort.rawValue
+    }
+
+    private func anthropicRequest(parameters: ChatCompletionParameters, stream: Bool, configuration: RequestConfiguration) throws -> URLRequest? {
+        guard ModelEffortSupport.isAnthropic(baseURL: configuration.baseURL) else { return nil }
+        let effort = parameters.reasoningEffort.flatMap(ReasoningEffort.init(rawValue:))
+        // Claude 5 thinks by default. Preserve the older models' opt-in thinking behavior.
+        let defaultThinking = ModelEffortSupport.anthropicThinksByDefault(baseURL: configuration.baseURL, model: parameters.model)
+        guard effort != nil || (stream && defaultThinking) else { return nil }
+        var body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(parameters)) as? [String: Any] ?? [:]
+        body["stream"] = stream
+        return try AnthropicEffortAdapter.makeRequest(
+            body: body,
+            chatCompletionsURL: LocalAPIEndpointBuilder.chatCompletionsURL(baseURL: configuration.baseURL),
+            apiKey: configuration.apiKey,
+            effort: effort,
+            includeThinking: stream, catalog: anthropicCatalog
+        )
     }
 }

@@ -107,6 +107,30 @@ class AppState: NSObject, ObservableObject, NSWindowDelegate {
         windowManager.makeVisible()
     }
 
+    func hide() {
+        NSApp.hide(nil)
+        hideModelSelector()
+    }
+
+    func toggleVisibility() {
+        windowManager.toggleVisibility()
+    }
+
+    func moveWindow(to position: String) throws {
+        let destination: WindowPositioningService.WindowPosition
+        switch position.lowercased() {
+        case "left": destination = .left
+        case "right": destination = .right
+        case "top": destination = .top
+        case "bottom": destination = .bottom
+        default:
+            throw CompanionError.invalidArgument(
+                "Window position must be left, right, top, or bottom."
+            )
+        }
+        windowManager.moveWindowToPosition(destination)
+    }
+
     func openSettingsTab(_ tab: String) {
         desiredSettingsTab = tab
     }

@@ -39,4 +39,15 @@ struct ProviderDefaultsTests {
             #expect(ProviderURLs.apiKeyUrls[provider.baseURL] != nil)
         }
     }
+
+    @Test func anthropicAndOpenRouterUseCurrentAPIKeyPages() {
+        #expect(
+            ProviderURLs.apiKeyUrls["https://api.anthropic.com/v1"] ==
+                "https://platform.claude.com/settings/keys"
+        )
+        #expect(
+            ProviderURLs.apiKeyUrls["https://openrouter.ai/api/v1/"] ==
+                "https://openrouter.ai/workspaces/default/keys"
+        )
+    }
 }

@@ -378,10 +378,14 @@ verify_app() {
     local signature
     local public_key
     local feed_url
+    local cli="$app/Contents/Helpers/tomo"
 
     [[ -d "$app" && -f "$info" ]] || fail "invalid app bundle: $app"
+    [[ -x "$cli" ]] || fail "app is missing the executable companion CLI at Contents/Helpers/tomo"
     echo "Verifying $app..."
     codesign --verify --deep --strict --verbose=4 "$app"
+    codesign --verify --strict --verbose=4 "$cli"
+    "$cli" help >/dev/null
     xcrun stapler validate "$app"
     spctl --assess --type execute --verbose=4 "$app"
     syspolicy_check distribution "$app"

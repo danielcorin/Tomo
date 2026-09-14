@@ -101,6 +101,10 @@ struct MessageView: View {
                 isMarkdownToggleHovered: $isMarkdownToggleHovered
             )
 
+            if message.role == .assistant && !message.thinking.isEmpty {
+                ThinkingDisclosure(text: message.thinking, isThinking: message.isThinking)
+            }
+
             MessageContentView(
                 message: message,
                 markdownFallbackReason: markdownFallbackReason,

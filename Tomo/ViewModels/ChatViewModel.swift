@@ -22,12 +22,13 @@ class ChatViewModel: ObservableObject {
         return openAIService.model
     }
 
-    let openAIService = OpenAIService.shared()
+    let openAIService: OpenAIService
 
     private(set) lazy var streaming = ChatStreamingController(viewModel: self)
     private(set) lazy var attachments = MessageAttachmentManager(viewModel: self)
 
-    init() {
+    init(openAIService: OpenAIService? = nil) {
+        self.openAIService = openAIService ?? OpenAIService.shared()
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleStopStreaming),
@@ -57,12 +58,53 @@ class ChatViewModel: ObservableObject {
         objectWillChange.send()
     }
 
-    func sendMessage() {
+    func sendMessage(overrides: ChatRequestOverrides? = nil) {
         guard commitPendingUserMessage() != nil else { return }
 
         Task {
-            await streaming.startStreamingResponse()
+            await streaming.startStreamingResponse(overrides: overrides)
         }
+    }
+
+    func sendExternalMessage(
+        text: String,
+        images: [(image: NSImage, fileName: String)],
+        overrides: ChatRequestOverrides
+    ) {
+        guard commitExternalUserMessage(text: text, images: images) != nil else { return }
+
+        Task {
+            await streaming.startStreamingResponse(overrides: overrides)
+        }
+    }
+
+    @discardableResult
+    func commitExternalUserMessage(
+        text: String,
+        images: [(image: NSImage, fileName: String)]
+    ) -> Message? {
+        guard ChatInputTextMetrics.hasSendableContent(text, hasAttachments: !images.isEmpty) else {
+            return nil
+        }
+
+        cancelDeletionConfirmation()
+        let timestamp = Date()
+        let userMessage = Message(
+            role: .user,
+            content: text,
+            timestamp: timestamp,
+            wasTruncated: false,
+            messageImages: images.map {
+                MessageImage(
+                    image: $0.image,
+                    sourceApp: $0.fileName,
+                    bundleIdentifier: nil,
+                    timestamp: timestamp
+                )
+            }
+        )
+        messages.append(userMessage)
+        return userMessage
     }
 
     @discardableResult
@@ -244,15 +286,27 @@ class ChatViewModel: ObservableObject {
     }
 
     func cancelDeletionConfirmation() {
-        Task { @MainActor in
-            isInDeletionConfirmationMode = false
-            messagePairPendingDeletion.removeAll()
-        }
+        isInDeletionConfirmationMode = false
+        messagePairPendingDeletion.removeAll()
     }
 
     func deleteLastMessagePair() {
         guard let lastMessage = messages.last else { return }
         deleteMessagePair(messageId: lastMessage.id)
+    }
+
+    func deleteLastMessagePairImmediately() {
+        guard !messages.isEmpty else { return }
+        performDeletion(for: messages.count - 1)
+    }
+
+    @discardableResult
+    func deleteMessagePairImmediately(messageId: UUID) -> Bool {
+        guard let index = messages.firstIndex(where: { $0.id == messageId }) else {
+            return false
+        }
+        performDeletion(for: index)
+        return true
     }
 
     func exportChat() async {

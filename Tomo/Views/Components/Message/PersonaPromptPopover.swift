@@ -2,8 +2,6 @@ import SwiftUI
 
 struct PersonaPromptPopover: View {
     let persona: Persona?
-    @Environment(\.openSettings) private var openSettings
-    @EnvironmentObject private var appState: AppState
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.medium.value) {
@@ -20,8 +18,11 @@ struct PersonaPromptPopover: View {
                     Spacer()
 
                     Button(action: {
-                        appState.openSettingsTab("Personas")
-                        openSettings()
+                        NotificationCenter.default.post(
+                            name: .openSettings,
+                            object: nil,
+                            userInfo: ["tab": "Personas"]
+                        )
                     }) {
                         Image(systemName: "gearshape.fill")
                             .font(.system(size: 14, weight: .medium))

@@ -11,6 +11,7 @@ struct ChatInputView: View {
     @ObservedObject var viewModel: ChatViewModel
     @FocusState private var isFocused: Bool
     @State private var hideInputButtons = false
+    @AppStorage("showEffortSelector") private var showEffortSelector = true
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var providerManager: ProviderConfigurationManager
     private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "ChatInputView")
@@ -37,6 +38,10 @@ struct ChatInputView: View {
 
             // Image and text preview area
             AttachmentsPreviewView(viewModel: viewModel)
+
+            if showEffortSelector && !viewModel.isProcessing {
+                EffortPicker()
+            }
 
             // Input area with conditional buttons
             if hideInputButtons {
@@ -121,6 +126,10 @@ struct ChatInputView: View {
         .overlay(
             FilePickerHelper(viewModel: viewModel)
         )
+        // The picker may initially be empty, so refresh from the visible composer.
+        .task(id: providerManager.selectedProvider?.id) {
+            await providerManager.refreshModelCapabilities()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .inputSettingsChanged)) { _ in
             // Update the setting when settings change
             hideInputButtons = UserDefaults.standard.bool(forKey: "hideInputButtons")

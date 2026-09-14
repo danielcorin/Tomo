@@ -47,6 +47,10 @@ struct OpenAIMessageConverter: Sendable {
         }
 
         let convertedMessages = messages.compactMap { message -> ChatCompletionParameters.Message? in
+            // A response stopped during thinking has no assistant answer to replay.
+            if message.role == .assistant && message.content.isEmpty && !message.thinking.isEmpty {
+                return nil
+            }
             let role: ChatCompletionParameters.Message.Role
 
             switch message.role {

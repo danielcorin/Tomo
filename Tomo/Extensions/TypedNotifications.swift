@@ -16,6 +16,7 @@ extension Notification.Name {
     static let selectPhoto = Notification.Name("SelectPhoto")
     static let clearChat = Notification.Name("ClearChat")
     static let openSettings = Notification.Name("OpenSettings")
+    static let openAbout = Notification.Name("OpenAbout")
     static let focusSearchInput = Notification.Name("FocusSearchInput")
     static let scrollToSearchMatch = Notification.Name("ScrollToSearchMatch")
     static let highlightThemeChanged = Notification.Name("HighlightThemeChanged")

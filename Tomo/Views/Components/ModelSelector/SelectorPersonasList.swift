@@ -6,8 +6,6 @@ struct SelectorPersonasList: View {
     @Binding var selectedIndex: Int
     let onPersonaSelected: (Persona?) -> Void
     @EnvironmentObject private var personaManager: PersonaManager
-    @EnvironmentObject private var appState: AppState
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -26,8 +24,11 @@ struct SelectorPersonasList: View {
                             // Defer settings opening to avoid state update conflicts
                             DispatchQueue.main.async {
                                 // Open settings to personas tab
-                                appState.openSettingsTab("Personas")
-                                openSettings()
+                                NotificationCenter.default.post(
+                                    name: .openSettings,
+                                    object: nil,
+                                    userInfo: ["tab": "Personas"]
+                                )
                                 // Dismiss the selector
                                 NotificationCenter.default.post(name: .dismissModelSelector, object: nil)
                             }

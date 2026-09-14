@@ -36,6 +36,14 @@ struct SettingsView: View {
                 }
                 .tag("Providers")
 
+                LocalAPISettingsView(
+                    contentPadding: SheetDimensions.contentPadding
+                )
+                .tabItem {
+                    Label("API", systemImage: "network")
+                }
+                .tag("API")
+
                 UiSettingsView(
                     hideInputButtons: $hideInputButtons,
                     hideTrafficLightButtons: $hideTrafficLightButtons,
@@ -88,23 +96,25 @@ struct SettingsView: View {
                 }
                 .tag("Updates")
 
-                AboutSettingsView(
-                    contentPadding: SheetDimensions.contentPadding
-                )
-                .tabItem {
-                    Label("About", systemImage: "info.circle")
-                }
-                .tag("About")
             }
 
             Spacer()
         }
         .padding()
-        .frame(minWidth: 380, idealWidth: 400, maxWidth: 450, minHeight: 450, idealHeight: 500, maxHeight: 500)
+        .frame(
+            minWidth: 380,
+            idealWidth: 400,
+            maxWidth: 450,
+            minHeight: 450,
+            maxHeight: .infinity
+        )
         .background(Color(.windowBackgroundColor))
         .onAppear {
             // Always prioritize the desired tab (handles "Open Provider Settings" case)
-            selectedTab = appState.desiredSettingsTab
+            selectedTab = normalizedSettingsTab(appState.desiredSettingsTab)
+            if appState.desiredSettingsTab != selectedTab {
+                appState.desiredSettingsTab = selectedTab
+            }
         }
         .onDisappear {
             // Save the selected tab to UserDefaults for persistence
@@ -119,10 +129,20 @@ struct SettingsView: View {
             }
         }
         .onChange(of: appState.desiredSettingsTab) { _, newTab in
-            selectedTab = newTab
+            selectedTab = normalizedSettingsTab(newTab)
         }
         .alert(alertMessage, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
         }
+    }
+
+    private func normalizedSettingsTab(_ tab: String) -> String {
+        let validTabs = [
+            "Providers", "API", "UI", "Personas", "Hotkeys",
+            "Accessibility", "Updates",
+        ]
+        return validTabs.first {
+            $0.caseInsensitiveCompare(tab) == .orderedSame
+        } ?? "Providers"
     }
 }

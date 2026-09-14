@@ -6,6 +6,7 @@ import SwiftUI
 
 @main
 struct TomoApp: App {
+    @Environment(\.openWindow) private var openWindow
     @StateObject private var appState = AppState.shared
     @StateObject private var providerManager = ProviderConfigurationManager.shared
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -15,6 +16,7 @@ struct TomoApp: App {
         updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: UpdateChannelSettings.shared, userDriverDelegate: nil)
         appDelegate.appState = AppState.shared
         appDelegate.updaterController = updaterController
+        TomoCLICommandService.shared.configure(updater: updaterController.updater)
     }
 
     var body: some Scene {
@@ -23,13 +25,24 @@ struct TomoApp: App {
                 .environmentObject(appState)
                 .environmentObject(providerManager)
                 .environmentObject(PersonaManager.shared)
-                .background(SettingsLinkHandler())
         }
         .handlesExternalEvents(matching: Set(arrayLiteral: "*"))
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.automatic)
         .defaultSize(width: DesignSystem.Size.minWindowWidth, height: DesignSystem.Size.minWindowHeight)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Tomo") {
+                    openWindow(id: "about")
+                }
+
+                Divider()
+
+                Button("Install Tomo CLI\u{2026}") {
+                    CLIInstaller.installAndPresentResult()
+                }
+            }
+
             CommandGroup(after: .appInfo) {
                 CheckForUpdatesView(updater: updaterController.updater)
             }
@@ -79,7 +92,6 @@ struct TomoApp: App {
                 Button("Clear Persona") {
                     clearPersona()
                 }
-                .keyboardShortcut("e", modifiers: .command)
 
                 Divider()
 
@@ -90,6 +102,8 @@ struct TomoApp: App {
             }
 
             CommandGroup(after: .windowSize) {
+                EffortSelectorCommand(viewModel: appState.chatAppState.chatViewModel)
+
                 Button("Focus Text Input") {
                     NotificationCenter.default.post(name: .focusTextInput, object: nil)
                 }
@@ -106,6 +120,17 @@ struct TomoApp: App {
                 .environmentObject(appState)
                 .environmentObject(providerManager)
         }
+        .defaultSize(width: 450, height: 500)
+
+        Window("About Tomo", id: "about") {
+            AboutSettingsView(
+                contentPadding: SheetDimensions.contentPadding
+            )
+            .padding(SheetDimensions.contentPadding)
+            .frame(minWidth: 520, minHeight: 500)
+        }
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 620, height: 600)
     }
 
     private func captureSelectedText() {
@@ -141,5 +166,16 @@ struct TomoApp: App {
         Task { @MainActor in
             await appState.chatAppState.chatViewModel.exportChat()
         }
+    }
+}
+
+private struct EffortSelectorCommand: View {
+    @ObservedObject var viewModel: ChatViewModel
+    @AppStorage("showEffortSelector") private var showEffortSelector = true
+
+    var body: some View {
+        Toggle("Show Effort Selector", isOn: $showEffortSelector)
+            .keyboardShortcut("e", modifiers: .command)
+            .disabled(viewModel.isProcessing)
     }
 }

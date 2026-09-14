@@ -7,6 +7,16 @@ struct AboutSettingsView: View {
 
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.large.rawValue) {
+            VStack(spacing: DesignSystem.Spacing.tiny.rawValue) {
+                Text("Tomo")
+                    .font(DesignSystem.Typography.title)
+
+                Text(versionDescription)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundStyle(DesignSystem.Colors.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+
             FormField(label: "Open Source Libraries", systemImage: "heart.fill") {
                 ScrollView {
                     VStack(spacing: DesignSystem.Spacing.medium.rawValue) {
@@ -33,6 +43,17 @@ struct AboutSettingsView: View {
         .onAppear {
             loadLicenses()
         }
+    }
+
+    private var versionDescription: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "Unknown"
+        let build = info?["CFBundleVersion"] as? String
+
+        if let build, !build.isEmpty {
+            return "Version \(version) (\(build))"
+        }
+        return "Version \(version)"
     }
 
     private func loadLicenses() {

@@ -15,11 +15,14 @@ struct MessageContentView: View {
 
     var body: some View {
         Group {
-            if message.role == .assistant && message.content.isEmpty && chatViewModel.isProcessing {
+            if message.role == .assistant && message.content.isEmpty && chatViewModel.isProcessing
+                && chatViewModel.messages.last?.id == message.id && !message.isThinking {
                 // Show typing indicator when assistant message is empty and we're processing
                 TypingIndicator()
                     .paddingHorizontal(DesignSystem.Spacing.medium)
                     .padding(.vertical, -DesignSystem.Spacing.xs.rawValue)
+            } else if message.content.isEmpty {
+                EmptyView()
             } else if markdownFallbackReason != nil {
                 // Avoid MarkdownUI structures that can overflow SwiftUI's text/layout stack.
                 plaintextView

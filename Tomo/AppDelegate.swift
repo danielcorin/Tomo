@@ -19,7 +19,7 @@ extension NSView {
 class AppDelegate: NSObject, NSApplicationDelegate {
     weak var appState: AppState?
     private var statusBarItem: NSStatusItem?
-    weak var updaterController: SPUStandardUpdaterController?
+    var updaterController: SPUStandardUpdaterController?
 
     func applicationDidFinishLaunching(_: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
@@ -28,6 +28,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupNotificationObservers()
         applyDockIconSetting()
         LaunchAtLoginManager.shared.syncWithSystem()
+        Task { @MainActor in
+            LocalAPIServerManager.shared.startIfEnabled()
+            TomoCLIRuntime.shared.start()
+        }
     }
 
     private func setupNotificationObservers() {
@@ -44,6 +48,28 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             name: .dockSettingsChanged,
             object: nil
         )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleOpenSettings(_:)),
+            name: .openSettings,
+            object: nil
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleOpenAbout),
+            name: .openAbout,
+            object: nil
+        )
+    }
+
+    @MainActor @objc private func handleOpenSettings(_ notification: Notification) {
+        AppWindowCommands.openSettings(tab: notification.userInfo?["tab"] as? String)
+    }
+
+    @MainActor @objc private func handleOpenAbout() {
+        AppWindowCommands.openAbout()
     }
 
     @objc private func handleMenuBarSettingsChanged() {
@@ -69,7 +95,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             if wasSettingsOpen {
-                NotificationCenter.default.post(name: .openSettings, object: nil)
+                AppWindowCommands.openSettings()
             }
 
             if wasMainWindowVisible {
@@ -104,6 +130,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = NSMenu()
 
+        menu.addItem(NSMenuItem(title: "About Tomo", action: #selector(openAbout), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Install Tomo CLI\u{2026}", action: #selector(installCLI), keyEquivalent: ""))
+        menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Open Tomo", action: #selector(showWindow), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Check for Updates...", action: #selector(checkForUpdates), keyEquivalent: ""))
@@ -118,6 +147,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             appState?.makeVisible()
         }
+    }
+
+    @objc private func openAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NotificationCenter.default.post(name: .openAbout, object: nil)
+    }
+
+    @MainActor @objc private func installCLI() {
+        CLIInstaller.installAndPresentResult()
     }
 
     @objc private func checkForUpdates() {
@@ -137,6 +175,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             appState?.makeVisible()
         }
         return true
+    }
+
+    func applicationWillTerminate(_: Notification) {
+        TomoCLIRuntime.shared.stop()
     }
 
     deinit {

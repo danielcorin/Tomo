@@ -11,8 +11,6 @@ struct ChatView: View {
     @State private var isWindowDropTargeted = false
     @State private var hideTrafficLights: Bool = UserDefaults.standard.object(forKey: AppConfig.hideTrafficLightButtonsKey) as? Bool ?? false
     @State private var disableFrostedGlass = AppConfig.isFrostedGlassDisabled
-    @Environment(\.openSettings) private var openSettings
-
     var body: some View {
         ZStack {
             chatBackground

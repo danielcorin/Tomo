@@ -2,6 +2,13 @@ import Foundation
 import SwiftOpenAI
 import SwiftUI
 
+struct ChatRequestOverrides {
+    let service: OpenAIService
+    let modelName: String
+    let systemPrompt: String
+    let personaID: UUID?
+}
+
 @MainActor
 final class ChatStreamingController {
     private weak var viewModel: ChatViewModel?
@@ -25,12 +32,23 @@ final class ChatStreamingController {
         return converter.convertToOpenAIMessages(viewModel.messages)
     }
 
-    func startStreamingResponse() async {
+    func startStreamingResponse(overrides: ChatRequestOverrides? = nil) async {
         guard let viewModel = viewModel else { return }
 
-        guard viewModel.openAIService.isConfigured else {
+        let service = overrides?.service ?? viewModel.openAIService
+        // Retry credential loading after startup/Keychain failures and use the current selection.
+        if overrides == nil {
+            service.reload()
+        }
+        let modelName = overrides?.modelName ?? viewModel.currentModel
+        let personaID = overrides == nil
+            ? PersonaManager.shared.selectedPersona?.id
+            : overrides?.personaID
+
+        guard service.isConfigured else {
             viewModel.isProcessing = true
-            var assistantMessage = Message(role: .assistant, content: "OpenAI API is not configured. Please add your API key in Settings.", images: [], modelName: viewModel.currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
+            let message = service.configurationErrorMessage ?? OpenAIServiceError.notConfigured.localizedDescription
+            var assistantMessage = Message(role: .assistant, content: message, images: [], modelName: modelName, personaId: personaID)
             assistantMessage.error = "API not configured"
             viewModel.messages.append(assistantMessage)
             viewModel.isProcessing = false
@@ -38,10 +56,10 @@ final class ChatStreamingController {
         }
 
         let messagesSnapshot = viewModel.messages
-        let systemPrompt = PersonaManager.shared.currentSystemPrompt
+        let systemPrompt = overrides?.systemPrompt ?? PersonaManager.shared.currentSystemPrompt
         let converter = converter
         viewModel.isProcessing = true
-        let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: viewModel.currentModel, personaId: PersonaManager.shared.selectedPersona?.id)
+        let assistantMessage = Message(role: .assistant, content: "", images: [], modelName: modelName, personaId: personaID)
         viewModel.messages.append(assistantMessage)
         let assistantMessageId = assistantMessage.id
         let cachedIndex = viewModel.messages.count - 1
@@ -51,6 +69,8 @@ final class ChatStreamingController {
 
         streamingTask = Task {
             var buffer = ""
+            var thinkingBuffer = ""
+            var isThinking = false
             var lastFlush = Date()
 
             @MainActor func resolveIndex() -> Int? {
@@ -64,14 +84,18 @@ final class ChatStreamingController {
 
             func flush() async {
                 let pending = buffer
+                let pendingThinking = thinkingBuffer
                 buffer = ""
-                guard !pending.isEmpty else { return }
+                thinkingBuffer = ""
+                guard !pending.isEmpty || !pendingThinking.isEmpty else { return }
                 await MainActor.run {
                     guard generation == self.streamGeneration,
                           let viewModel = self.viewModel,
                           let index = resolveIndex()
                     else { return }
                     viewModel.messages[index].content += pending
+                    viewModel.messages[index].thinking += pendingThinking
+                    viewModel.messages[index].isThinking = isThinking
                 }
             }
 
@@ -84,20 +108,27 @@ final class ChatStreamingController {
                 }.value
                 try Task.checkCancellation()
 
-                let stream = try await viewModel.openAIService.streamChat(messages: openAIMessages)
+                let stream = try await service.streamChat(messages: openAIMessages)
 
                 for try await chunkObject in stream {
                     try Task.checkCancellation()
                     if generation != self.streamGeneration {
                         break
                     }
-                    if let content = chunkObject.choices?.first?.delta?.content {
+                    let delta = chunkObject.choices?.first?.delta
+                    let wasThinking = isThinking
+                    if let thinking = delta?.reasoningContent, !thinking.isEmpty {
+                        thinkingBuffer += thinking
+                        isThinking = true
+                    }
+                    if let content = delta?.content, !content.isEmpty {
                         buffer += content
-                        let now = Date()
-                        if now.timeIntervalSince(lastFlush) >= Self.flushInterval {
-                            await flush()
-                            lastFlush = now
-                        }
+                        isThinking = false
+                    }
+                    let now = Date()
+                    if wasThinking != isThinking || now.timeIntervalSince(lastFlush) >= Self.flushInterval {
+                        await flush()
+                        lastFlush = now
                     }
                 }
 
@@ -105,6 +136,9 @@ final class ChatStreamingController {
 
                 await MainActor.run {
                     if generation == self.streamGeneration {
+                        if let index = resolveIndex() {
+                            self.viewModel?.messages[index].isThinking = false
+                        }
                         self.viewModel?.isProcessing = false
                     }
                 }
@@ -113,6 +147,10 @@ final class ChatStreamingController {
 
                 await MainActor.run {
                     guard let viewModel = self.viewModel else { return }
+                    guard generation == self.streamGeneration else { return }
+                    if let index = resolveIndex() {
+                        viewModel.messages[index].isThinking = false
+                    }
                     if error is CancellationError {
                         viewModel.isProcessing = false
                     } else {
@@ -153,7 +191,8 @@ final class ChatStreamingController {
             return
         }
 
-        if lastMessage.content.isEmpty {
+        viewModel.messages[viewModel.messages.count - 1].isThinking = false
+        if lastMessage.content.isEmpty && lastMessage.thinking.isEmpty {
             viewModel.messages.removeLast()
 
             if !viewModel.messages.isEmpty, viewModel.messages.last?.role == .user {
