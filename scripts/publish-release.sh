@@ -1,6 +1,7 @@
 #!/bin/bash
 
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/release-channel.sh"
 
 usage() {
     cat <<'EOF'
@@ -16,6 +17,7 @@ Required release arguments:
   --version VERSION          Assert MARKETING_VERSION; never rewrites source.
   --build BUILD              Assert CURRENT_PROJECT_VERSION; never rewrites source.
   --notes FILE               Tracked Markdown release notes for this version.
+  --channel stable|beta      Assert TOMO_RELEASE_CHANNEL from source metadata.
 
 Release options:
   --publish                  Publish to GitHub and Cloudflare R2.
@@ -171,6 +173,7 @@ resolve_source_metadata() {
 
     VERSION="$(require_matching_setting MARKETING_VERSION)"
     BUILD_NUMBER="$(require_matching_setting CURRENT_PROJECT_VERSION)"
+    RELEASE_CHANNEL="$(require_matching_setting TOMO_RELEASE_CHANNEL)"
     BUNDLE_ID="$(require_matching_setting PRODUCT_BUNDLE_IDENTIFIER)"
     PRODUCT_NAME="$(require_matching_setting PRODUCT_NAME)"
     INFO_PLIST_SETTING="$(require_matching_setting INFOPLIST_FILE)"
@@ -334,6 +337,7 @@ prepare_publish_preflight() {
     GH_RELEASE_EXISTS=0
     if gh release view "$TAG" --repo "$GH_REPOSITORY" >/dev/null 2>&1; then
         GH_RELEASE_EXISTS=1
+        verify_github_release_channel
         [[ -n "$remote_tag" && "$remote_tag" == "$HEAD_COMMIT" ]] || \
             fail "GitHub Release $TAG exists without a matching remote tag"
     fi
@@ -394,6 +398,7 @@ verify_app() {
 
     [[ "$actual_version" == "$VERSION" ]] || fail "app version is $actual_version, expected $VERSION"
     [[ "$actual_build" == "$BUILD_NUMBER" ]] || fail "app build is $actual_build, expected $BUILD_NUMBER"
+    [[ "$(plist_value TomoReleaseChannel "$info")" == "$RELEASE_CHANNEL" ]] || fail "app release channel does not match $RELEASE_CHANNEL"
     [[ "$actual_bundle" == "$BUNDLE_ID" ]] || fail "app bundle ID is $actual_bundle, expected $BUNDLE_ID"
     [[ "$actual_team" == "$TEAM_ID" ]] || fail "app Team ID is $actual_team, expected $TEAM_ID"
     [[ "$public_key" == "$SPARKLE_PUBLIC_KEY" ]] || fail "app Sparkle key does not match Keychain account $SPARKLE_ACCOUNT"
@@ -443,6 +448,9 @@ resolve_pinned_packages() {
 }
 
 run_unit_tests() {
+    echo "Checking release publication safeguards..."
+    bash "$REPO_ROOT/tests/publish-release-safety.sh"
+    bash "$REPO_ROOT/tests/beta-release-safety.sh"
     echo "Running unit tests..."
     xcodebuild \
         -project "$PROJECT_PATH" \
@@ -641,6 +649,10 @@ validate_appcast() {
 
     [[ "$actual_build" == "$BUILD_NUMBER" ]] || fail "appcast build is $actual_build, expected $BUILD_NUMBER"
     [[ "$actual_version" == "$VERSION" ]] || fail "appcast version is $actual_version, expected $VERSION"
+    tomo_validate_appcast_channel "$appcast" "$BUILD_NUMBER" "$RELEASE_CHANNEL" || fail "appcast channel mismatch"
+    if [[ "$RELEASE_CHANNEL" == "beta" && -f "${PREVIOUS_APPCAST_OUTPUT:-}" ]]; then
+        tomo_validate_stable_update_preserved "$PREVIOUS_APPCAST_OUTPUT" "$appcast" || fail "beta appcast changed the stable update"
+    fi
     [[ "$notes_url" == "$PUBLIC_BASE_URL/$HTML_NAME" ]] || fail "unexpected release notes URL: $notes_url"
     [[ "$enclosure_url" == "$PUBLIC_BASE_URL/$DMG_NAME" ]] || fail "unexpected enclosure URL: $enclosure_url"
     [[ "$enclosure_name" == "$DMG_NAME" ]] || fail "unexpected enclosure filename: $enclosure_name"
@@ -691,6 +703,7 @@ generate_appcast() {
         --sparkle-bin "$SPARKLE_GENERATE_APPCAST" \
         --build "$BUILD_NUMBER" \
         --version "$VERSION" \
+        --channel "$RELEASE_CHANNEL" \
         --account "$SPARKLE_ACCOUNT" \
         --download-url-prefix "$PUBLIC_BASE_URL/" \
         --release-notes-url-prefix "$PUBLIC_BASE_URL/" \
@@ -748,8 +761,9 @@ artifact_manifest_matches() {
     local manifest_base
 
     [[ -f "$MANIFEST_PATH" ]] || return 1
-    [[ "$(manifest_value FORMAT)" == "2" ]] || return 1
+    [[ "$(manifest_value FORMAT)" == "3" ]] || return 1
     [[ "$(manifest_value VERSION)" == "$VERSION" ]] || return 1
+    [[ "$(manifest_value CHANNEL)" == "$RELEASE_CHANNEL" ]] || return 1
     [[ "$(manifest_value BUILD)" == "$BUILD_NUMBER" ]] || return 1
     [[ "$(manifest_value COMMIT)" == "$HEAD_COMMIT" ]] || return 1
     [[ "$(manifest_value DIRTY)" == "0" ]] || return 1
@@ -794,8 +808,9 @@ write_release_manifest() {
     [[ "$APPCAST_BASE_SHA256" =~ ^[0-9a-f]{64}$ ]] || \
         fail "cannot write release manifest without the source appcast hash"
     {
-        printf 'FORMAT\t2\n'
+        printf 'FORMAT\t3\n'
         printf 'VERSION\t%s\n' "$VERSION"
+        printf 'CHANNEL\t%s\n' "$RELEASE_CHANNEL"
         printf 'BUILD\t%s\n' "$BUILD_NUMBER"
         printf 'COMMIT\t%s\n' "$HEAD_COMMIT"
         printf 'DIRTY\t%s\n' "$SOURCE_DIRTY"
@@ -1137,6 +1152,7 @@ verify_public_object_as() {
 }
 
 publish_latest_dmg_alias() {
+    [[ "${RELEASE_CHANNEL:-stable}" == "stable" ]] || { echo "Skipping stable download alias for beta release."; return 0; }
     local expected
     local existing
     local verify_dir="$WORK_DIR/public-latest-dmg-check"
@@ -1163,6 +1179,7 @@ publish_latest_dmg_alias() {
 }
 
 verify_latest_dmg_alias() {
+    [[ "${RELEASE_CHANNEL:-stable}" == "stable" ]] || return 0
     local verify_dir="$WORK_DIR/public-latest-dmg-final-check"
 
     verify_r2_object_as "$DMG_PATH" "$LATEST_DMG_NAME" ||
@@ -1224,6 +1241,13 @@ ensure_release_tag() {
     [[ "$(remote_tag_commit "$TAG")" == "$HEAD_COMMIT" ]] || fail "published tag $TAG does not resolve to HEAD"
 }
 
+verify_github_release_channel() {
+    local expected=false actual
+    [[ "${RELEASE_CHANNEL:-stable}" != "beta" ]] || expected=true
+    actual="$(gh release view "$TAG" --repo "$GH_REPOSITORY" --json isPrerelease --jq .isPrerelease)"
+    [[ "$actual" == "$expected" ]] || fail "GitHub Release prerelease status does not match channel ${RELEASE_CHANNEL:-stable}"
+}
+
 publish_github_release() {
     local verify_dir="$WORK_DIR/github-check"
     local release_json
@@ -1236,6 +1260,10 @@ publish_github_release() {
     local expected
     local delta
     local assets
+    local release_flags=(--latest)
+    if [[ "${RELEASE_CHANNEL:-stable}" == "beta" ]]; then
+        release_flags=(--prerelease --latest=false)
+    fi
 
     assets=("$DMG_PATH" "$HTML_PATH")
     while IFS= read -r delta; do
@@ -1244,6 +1272,7 @@ publish_github_release() {
     assets+=("$APPCAST_OUTPUT" "$CHECKSUM_PATH" "$MANIFEST_PATH")
 
     if [[ "$GH_RELEASE_EXISTS" -eq 1 ]]; then
+        verify_github_release_channel
         existing_title="$(gh release view "$TAG" --repo "$GH_REPOSITORY" --json name --jq .name)"
         existing_body="$(gh release view "$TAG" --repo "$GH_REPOSITORY" --json body --jq .body)"
         [[ "$existing_title" == "$PRODUCT_NAME $VERSION" ]] || \
@@ -1256,6 +1285,7 @@ publish_github_release() {
             --target "$HEAD_COMMIT" \
             --title "$PRODUCT_NAME $VERSION" \
             --notes-file "$NOTES_PATH" \
+            "${release_flags[@]}" \
             "${assets[@]}"
     fi
 
@@ -1292,8 +1322,7 @@ publish_github_release() {
         --json isDraft,isPrerelease,tagName,url)"
     [[ "$(printf '%s\n' "$release_json" | plutil -extract isDraft raw -o - -)" == "false" ]] || \
         fail "GitHub Release is still a draft"
-    [[ "$(printf '%s\n' "$release_json" | plutil -extract isPrerelease raw -o - -)" == "false" ]] || \
-        fail "GitHub Release is unexpectedly a prerelease"
+    verify_github_release_channel
     [[ "$(printf '%s\n' "$release_json" | plutil -extract tagName raw -o - -)" == "$TAG" ]] || \
         fail "GitHub Release tag mismatch"
 
@@ -1466,6 +1495,8 @@ TEST_SCHEME="TomoTests"
 TARGET="Tomo"
 EXPECTED_VERSION=""
 EXPECTED_BUILD=""
+EXPECTED_CHANNEL=""
+RELEASE_CHANNEL=""
 NOTES_INPUT=""
 TEAM_ID="${TEAM_ID:-}"
 IDENTITY="${DEVELOPER_ID_APPLICATION:-}"
@@ -1527,6 +1558,11 @@ while [[ $# -gt 0 ]]; do
         --build)
             require_value "$@"
             EXPECTED_BUILD="$2"
+            shift 2
+            ;;
+        --channel)
+            require_value "$@"
+            EXPECTED_CHANNEL="$2"
             shift 2
             ;;
         --notes)
@@ -1683,7 +1719,8 @@ fi
 [[ -n "$EXPECTED_VERSION" ]] || fail "--version is required"
 [[ -n "$EXPECTED_BUILD" ]] || fail "--build is required"
 [[ -n "$NOTES_INPUT" ]] || fail "--notes is required"
-[[ "$EXPECTED_VERSION" =~ ^[0-9]+([.][0-9]+)*$ ]] || fail "invalid version: $EXPECTED_VERSION"
+tomo_validate_release_channel "$EXPECTED_VERSION" "$RELEASE_CHANNEL" || exit 1
+[[ -z "$EXPECTED_CHANNEL" || "$EXPECTED_CHANNEL" == "$RELEASE_CHANNEL" ]] || fail "configured channel is $RELEASE_CHANNEL, expected $EXPECTED_CHANNEL"
 [[ "$EXPECTED_BUILD" =~ ^[1-9][0-9]*$ ]] || fail "invalid build: $EXPECTED_BUILD"
 [[ "$VERSION" == "$EXPECTED_VERSION" ]] || \
     fail "configured version is $VERSION, expected $EXPECTED_VERSION; update and commit source first"
@@ -1760,6 +1797,7 @@ if [[ -n "$APP_PATH" ]]; then
 fi
 echo "  Tests:        $TEST_SCHEME (Debug)"
 echo "  Product:      $PRODUCT_NAME $VERSION ($BUILD_NUMBER)"
+echo "  Channel:      $RELEASE_CHANNEL"
 echo "  Bundle ID:    $BUNDLE_ID"
 echo "  Team ID:      $TEAM_ID"
 echo "  Identity:     $IDENTITY"
@@ -1771,7 +1809,11 @@ echo "  Output:       $OUT_DIR"
 if [[ "$PUBLISH" -eq 1 ]]; then
     echo "  GitHub:       $GH_REPOSITORY release/tag $TAG"
     echo "  Sparkle:      $PUBLIC_BASE_URL/appcast.xml"
-    echo "  Latest DMG:   $PUBLIC_BASE_URL/$LATEST_DMG_NAME"
+    if [[ "$RELEASE_CHANNEL" == "stable" ]]; then
+        echo "  Latest DMG:   $PUBLIC_BASE_URL/$LATEST_DMG_NAME"
+    else
+        echo "  GitHub type:  prerelease (stable download alias is preserved)"
+    fi
     echo "  R2:           $R2_DEST (appcast uploaded last)"
 else
     echo "  Publish:      disabled"
@@ -1871,7 +1913,9 @@ if [[ "$PUBLISH" -eq 1 ]]; then
     echo "Published:"
     echo "  $RELEASE_URL"
     echo "  $PUBLIC_BASE_URL/$DMG_NAME"
-    echo "  $PUBLIC_BASE_URL/$LATEST_DMG_NAME"
+    if [[ "$RELEASE_CHANNEL" == "stable" ]]; then
+        echo "  $PUBLIC_BASE_URL/$LATEST_DMG_NAME"
+    fi
     echo "  $PUBLIC_BASE_URL/appcast.xml"
 else
     echo "Package-only release complete. Re-run from a clean, pushed commit with --publish to distribute it."

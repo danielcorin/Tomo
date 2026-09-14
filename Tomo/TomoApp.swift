@@ -12,7 +12,7 @@ struct TomoApp: App {
     private let updaterController: SPUStandardUpdaterController
 
     init() {
-        updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: UpdateChannelSettings.shared, userDriverDelegate: nil)
         appDelegate.appState = AppState.shared
         appDelegate.updaterController = updaterController
     }

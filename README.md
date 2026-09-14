@@ -121,3 +121,10 @@ requires reviewing its release tool and updating the pinned checksum in
 ## License
 
 Released under the [MIT License](LICENSE).
+
+### Beta updates
+
+Starting with 0.2.13, enable **Settings → Updates → Include beta updates** to
+receive beta releases alongside stable updates. Stable installations leave this
+checkbox unchecked by default. See [beta releases](docs/beta-releases.md) for
+enrollment, release channels, and publishing.

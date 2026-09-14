@@ -10,6 +10,7 @@ Options:
   --sparkle-bin PATH          Exact generate_appcast binary to invoke.
   --build BUILD               Generate and verify only this CFBundleVersion.
   --version VERSION           Verify the newest short version after generation.
+  --channel stable|beta       Assert the channel inferred from --version.
   --account ACCOUNT           Sparkle signing-key account (default: ed25519).
   --download-url-prefix URL   Update download prefix.
   --release-notes-url-prefix URL
@@ -111,6 +112,7 @@ install_file_atomically() {
 }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+source "$SCRIPT_DIR/release-channel.sh"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 PACKAGE_RESOLVED="$REPO_ROOT/Tomo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 PLIST_BUDDY=/usr/libexec/PlistBuddy
@@ -120,6 +122,8 @@ RELEASES_DIR=""
 GENERATE_APPCAST="${SPARKLE_BIN:-}"
 BUILD_NUMBER=""
 VERSION=""
+EXPECTED_CHANNEL=""
+RELEASE_CHANNEL="stable"
 KEY_ACCOUNT="${SPARKLE_KEY_ACCOUNT:-ed25519}"
 PUBLIC_BASE="${PUBLIC_BASE_URL:-https://tomo.wvlen.llc}"
 PUBLIC_BASE="${PUBLIC_BASE%/}"
@@ -154,6 +158,11 @@ while [[ $# -gt 0 ]]; do
     --version)
       require_value "$@"
       VERSION="$2"
+      shift 2
+      ;;
+    --channel)
+      require_value "$@"
+      EXPECTED_CHANNEL="$2"
       shift 2
       ;;
     --account)
@@ -208,8 +217,14 @@ done
   fail "invalid maximum deltas: $MAX_DELTAS"
 [[ -z "$BUILD_NUMBER" || "$BUILD_NUMBER" =~ ^[0-9]+$ ]] ||
   fail "invalid build number: $BUILD_NUMBER"
-[[ -z "$VERSION" || "$VERSION" =~ ^[0-9]+([.][0-9]+)*$ ]] ||
-  fail "invalid version: $VERSION"
+if [[ -n "$VERSION" ]]; then
+  RELEASE_CHANNEL="$(tomo_release_channel_for_version "$VERSION")" || exit 1
+fi
+[[ -z "$EXPECTED_CHANNEL" || "$EXPECTED_CHANNEL" == "$RELEASE_CHANNEL" ]] ||
+  fail "channel $EXPECTED_CHANNEL does not match version $VERSION ($RELEASE_CHANNEL)"
+if [[ "$RELEASE_CHANNEL" == "beta" ]]; then
+  [[ -n "$BUILD_NUMBER" && -n "$VERSION" ]] || fail "beta generation requires --build and --version"
+fi
 [[ "$KEY_ACCOUNT" =~ ^[A-Za-z0-9._-]+$ ]] ||
   fail "invalid Sparkle key account: $KEY_ACCOUNT"
 case "$DELTA_METHOD" in
@@ -305,6 +320,9 @@ ARGS=(
 if [[ -n "$BUILD_NUMBER" ]]; then
   ARGS+=(--versions "$BUILD_NUMBER")
 fi
+if [[ "$RELEASE_CHANNEL" == "beta" ]]; then
+  ARGS+=(--channel beta)
+fi
 
 echo "Generating Sparkle appcast with $GENERATE_APPCAST..."
 "$GENERATE_APPCAST" "${ARGS[@]}"
@@ -330,6 +348,11 @@ NEWEST_SIGNATURE="$(xmllint --xpath \
   fail "newest appcast version is $NEWEST_VERSION, expected $VERSION"
 [[ -n "$NEWEST_SIGNATURE" ]] ||
   fail "newest appcast enclosure has no Ed25519 signature"
+tomo_validate_release_channel "$NEWEST_VERSION" "$RELEASE_CHANNEL" || exit 1
+tomo_validate_appcast_channel "$APPCAST_PATH" "$NEWEST_BUILD" "$RELEASE_CHANNEL" || exit 1
+if [[ "$RELEASE_CHANNEL" == "beta" && -f "$RELEASES_DIR/appcast.xml" ]]; then
+  tomo_validate_stable_update_preserved "$RELEASES_DIR/appcast.xml" "$APPCAST_PATH" || exit 1
+fi
 
 [[ "$(sha256 "$PACKAGE_RESOLVED")" == "$PACKAGE_RESOLVED_SHA256" ]] ||
   fail "Package.resolved changed during appcast generation"

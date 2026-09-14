@@ -5,7 +5,7 @@
 # guessed wrong.
 #
 # Usage: scripts/prepare-release.sh VERSION [BUILD]
-#   VERSION  marketing version, e.g. 0.2.13
+#   VERSION  marketing version, e.g. 0.3.0 or 0.3.0-beta.1
 #   BUILD    integer build number (default: previous build + 1)
 #
 # First run creates release-notes/VERSION.md from a template and stops so the
@@ -16,12 +16,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 VERSION_FILE="$REPO_ROOT/Config/Version.xcconfig"
+source "$SCRIPT_DIR/release-channel.sh"
 
 fail() { echo "error: $*" >&2; exit 1; }
 
 [[ $# -ge 1 && $# -le 2 ]] || fail "usage: scripts/prepare-release.sh VERSION [BUILD]"
 VERSION="$1"
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "VERSION must look like 1.2.3"
+CHANNEL="$(tomo_release_channel_for_version "$VERSION")" || exit 1
 
 current_version="$(awk -F' = ' '/^MARKETING_VERSION/ { print $2 }' "$VERSION_FILE")"
 current_build="$(awk -F' = ' '/^CURRENT_PROJECT_VERSION/ { print $2 }' "$VERSION_FILE")"
@@ -68,12 +69,13 @@ done < "$NOTES"
 printf '%s\n' \
     "// Canonical app version metadata." \
     "//" \
-    "// Update both values together before preparing a release. Base.xcconfig" \
+    "// Update the version, build, and channel together before a release. Base.xcconfig" \
     "// includes this after Local.xcconfig so machine-local settings cannot shadow" \
     "// release metadata. TomoTests and TomoUITests retain independent versions." \
     "" \
     "MARKETING_VERSION = $VERSION" \
-    "CURRENT_PROJECT_VERSION = $BUILD" > "$VERSION_FILE"
+    "CURRENT_PROJECT_VERSION = $BUILD" \
+    "TOMO_RELEASE_CHANNEL = $CHANNEL" > "$VERSION_FILE"
 
 git -C "$REPO_ROOT" add "$VERSION_FILE" "$NOTES"
 git -C "$REPO_ROOT" commit -m "Release $VERSION"

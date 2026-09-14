@@ -8,6 +8,7 @@ struct UpdaterSettingsView: View {
     @State private var automaticallyChecksForUpdates: Bool
     @State private var automaticallyDownloadsUpdates: Bool
     @State private var canCheckForUpdates: Bool
+    @ObservedObject private var updateChannels = UpdateChannelSettings.shared
 
     init(updater: SPUUpdater, contentPadding: CGFloat) {
         self.updater = updater
@@ -36,6 +37,26 @@ struct UpdaterSettingsView: View {
                         updater.automaticallyDownloadsUpdates = newValue
                     }
                 )
+
+                Toggle("Include beta updates", isOn: $updateChannels.includeBetaUpdates)
+                    .toggleStyle(.checkbox)
+                    .font(DesignSystem.Typography.body)
+                    .foregroundStyle(DesignSystem.Colors.textSecondary)
+                    .disabled(!canCheckForUpdates)
+                    .onChange(of: updateChannels.includeBetaUpdates) { _, _ in
+                        updater.resetUpdateCycle()
+                    }
+                    .padding(DesignSystem.Spacing.medium.rawValue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .conditionalMaterial(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DesignSystem.Radius.large.rawValue)
+                            .stroke(DesignSystem.Colors.border, lineWidth: DesignSystem.Layout.defaultStrokeWidth)
+                    )
+
+                Text("Turning this off keeps your current version until a newer stable release is available.")
+                    .font(DesignSystem.Typography.caption.value)
+                    .foregroundStyle(DesignSystem.Colors.textSecondary)
 
                 CheckForUpdatesButton(
                     updater: updater,
