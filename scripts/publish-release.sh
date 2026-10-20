@@ -48,7 +48,9 @@ Environment:
   TEAM_ID, DEVELOPER_ID_APPLICATION, NOTARY_PROFILE, NOTARY_TIMEOUT,
   APPLE_ID, APPLE_ID_PASSWORD, RELEASE_OUTPUT_DIR, GH_REPO,
   R2_DEST (default: tomo-r2:tomo),
-  PUBLIC_BASE_URL (default: https://tomo.wvlen.llc),
+  PUBLIC_BASE_URL (default: https://tomo.wvlen.com),
+  LEGACY_PUBLIC_BASE_URL (default: https://tomo.wvlen.llc; also accepted for
+    historical appcast entries, empty to disable),
   SPARKLE_ACCOUNT (default: ed25519),
   SPARKLE_MAX_VERSIONS (default: 10),
   SPARKLE_MAX_DELTAS (default: 5),
@@ -597,7 +599,9 @@ hydrate_appcast_workspace() {
     index=1
     while [[ "$index" -le "$download_count" ]]; do
         url="$(xml_string "$PREVIOUS_APPCAST" "(//*[local-name()='channel']/*[local-name()='item'])[$index]/*[local-name()='enclosure']/@url")"
-        [[ "$url" == "$PUBLIC_BASE_URL/"* ]] || fail "historical enclosure is outside $PUBLIC_BASE_URL: $url"
+        [[ "$url" == "$PUBLIC_BASE_URL/"* ||
+           ( -n "$LEGACY_PUBLIC_BASE_URL" && "$url" == "$LEGACY_PUBLIC_BASE_URL/"* ) ]] ||
+            fail "historical enclosure is outside $PUBLIC_BASE_URL: $url"
         filename="$(basename "${url%%\?*}")"
         enclosure_length="$(xml_string "$PREVIOUS_APPCAST" "(//*[local-name()='channel']/*[local-name()='item'])[$index]/*[local-name()='enclosure']/@length")"
         enclosure_signature="$(xml_string "$PREVIOUS_APPCAST" "(//*[local-name()='channel']/*[local-name()='item'])[$index]/*[local-name()='enclosure']/@*[local-name()='edSignature']")"
@@ -1512,7 +1516,10 @@ export -n APPLE_ID_PASSWORD
 OUT_DIR="${RELEASE_OUTPUT_DIR:-releases}"
 GH_REPOSITORY="${GH_REPO:-danielcorin/Tomo}"
 R2_DEST="${R2_DEST:-tomo-r2:tomo}"
-PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://tomo.wvlen.llc}"
+PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://tomo.wvlen.com}"
+# Releases before the move to wvlen.com list enclosures on the old host, which
+# still serves the same bucket.
+LEGACY_PUBLIC_BASE_URL="${LEGACY_PUBLIC_BASE_URL-https://tomo.wvlen.llc}"
 SPARKLE_ACCOUNT="${SPARKLE_ACCOUNT:-ed25519}"
 SPARKLE_MAX_VERSIONS="${SPARKLE_MAX_VERSIONS:-10}"
 SPARKLE_MAX_DELTAS="${SPARKLE_MAX_DELTAS:-5}"
@@ -1666,11 +1673,14 @@ done
 
 R2_DEST="${R2_DEST%/}"
 PUBLIC_BASE_URL="${PUBLIC_BASE_URL%/}"
+LEGACY_PUBLIC_BASE_URL="${LEGACY_PUBLIC_BASE_URL%/}"
 
 [[ "$R2_DEST" =~ ^[A-Za-z0-9._-]+:[A-Za-z0-9._/-]+$ ]] || fail "invalid R2_DEST: $R2_DEST"
 [[ "$GH_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "invalid GH_REPO: $GH_REPOSITORY"
 [[ "$PUBLIC_BASE_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)*$ ]] || \
     fail "PUBLIC_BASE_URL must be an HTTPS origin/path without query or fragment: $PUBLIC_BASE_URL"
+[[ -z "$LEGACY_PUBLIC_BASE_URL" || "$LEGACY_PUBLIC_BASE_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)*$ ]] || \
+    fail "LEGACY_PUBLIC_BASE_URL must be an HTTPS origin/path without query or fragment: $LEGACY_PUBLIC_BASE_URL"
 [[ "$SPARKLE_ACCOUNT" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid SPARKLE_ACCOUNT: $SPARKLE_ACCOUNT"
 [[ "$NOTARY_TIMEOUT_SECONDS" =~ ^[1-9][0-9]*$ ]] || fail "invalid --notary-timeout: $NOTARY_TIMEOUT_SECONDS"
 [[ "$SPARKLE_MAX_VERSIONS" =~ ^[1-9][0-9]*$ ]] || fail "invalid SPARKLE_MAX_VERSIONS"

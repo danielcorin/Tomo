@@ -6,7 +6,7 @@
 
 Tomo is a macOS app for chatting with cloud or local language models and bringing whatever is on your screen into the conversation.
 
-Learn more and download at [wvlen.llc/apps/tomo](https://wvlen.llc/apps/tomo).
+Learn more and download at [wvlen.com/apps/tomo](https://wvlen.com/apps/tomo).
 
 > [!WARNING]
 > Tomo is an early-stage, independently maintained project built primarily for the author's workflow. It has not received a third-party security audit, provider compatibility can change without notice, and automated coverage does not yet exercise every network, permission, and UI path. Treat releases as beta software and review the code and configuration before using Tomo with sensitive or critical material.
@@ -156,7 +156,7 @@ Forks should also replace `TOMO_BUNDLE_IDENTIFIER` in that file with a unique id
 - Messages, images, screenshots, captured text, and persona prompts are sent to the selected model endpoint. A cloud provider may retain or process that data under its own terms.
 - A local endpoint such as Ollama can keep model traffic on your Mac, provided the endpoint itself is local and configured that way.
 - Screen Recording and Accessibility access are optional macOS permissions used only by their capture features.
-- Tomo has no app analytics. Sparkle checks `tomo.wvlen.llc` for software updates, and normal chat traffic goes to the endpoint you configure.
+- Tomo has no app analytics. Sparkle checks `tomo.wvlen.com` for software updates, and normal chat traffic goes to the endpoint you configure.
 - Tomo uses App Sandbox, Hardened Runtime, code signing, and a team-scoped App Group shared with its bundled CLI.
 - The optional OpenAI-compatible server listens only on loopback, but any process on the Mac can call it and use Tomo's configured provider credentials while it is enabled. Leave it disabled when it is not needed.
 - Custom endpoints are trusted configuration. Confirm their URL and data-handling policy before sending private content.
@@ -213,7 +213,7 @@ same command with `--publish`. A matching artifact manifest makes the
 publishing run reuse the exact reviewed bytes. The release script tests, signs,
 notarizes, packages, and verifies the app before publishing the payloads and
 finally the Sparkle appcast. Each successful stable publish also updates the stable
-download URL `https://tomo.wvlen.llc/Tomo.dmg` from the same verified DMG bytes;
+download URL `https://tomo.wvlen.com/Tomo.dmg` from the same verified DMG bytes;
 public download buttons should use that URL instead of a versioned filename.
 Beta releases use a Sparkle channel in the same feed, are marked as GitHub
 prereleases, and preserve the stable download URL. **Settings > Updates >

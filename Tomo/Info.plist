@@ -7,7 +7,7 @@
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://tomo.wvlen.llc/appcast.xml</string>
+	<string>https://tomo.wvlen.com/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>3zKmQ74g4hzkFTGITf0hgYOvwzMKv3WSRLPYainD090=</string>
 </dict>
