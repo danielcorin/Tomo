@@ -34,7 +34,7 @@ Release options:
   --target NAME              App target (default: Tomo).
   --team-id ID               Assert the resolved Xcode development team.
   --identity IDENTITY        Override the Developer ID Application identity.
-  --notary-profile PROFILE   notarytool profile (default: TomoNotary).
+  --notary-profile PROFILE   notarytool profile (default: MacAppsNotary).
   --notary-timeout SECONDS   App notarization wait limit (default: 1800).
   --repo OWNER/REPO          GitHub repository (default: danielcorin/Tomo).
   -h, --help                 Show this help.
@@ -1508,7 +1508,7 @@ RELEASE_CHANNEL=""
 NOTES_INPUT=""
 TEAM_ID="${TEAM_ID:-}"
 IDENTITY="${DEVELOPER_ID_APPLICATION:-}"
-NOTARY_PROFILE="${NOTARY_PROFILE:-TomoNotary}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-MacAppsNotary}"
 NOTARY_TIMEOUT_SECONDS="${NOTARY_TIMEOUT:-1800}"
 APPLE_ID="${APPLE_ID:-}"
 APPLE_ID_PASSWORD="${APPLE_ID_PASSWORD:-}"
