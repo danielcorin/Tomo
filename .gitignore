@@ -15,5 +15,6 @@ Config/Local.xcconfig
 .venv/
 .claude/
 .cursor/
+AGENTS.md
 CLAUDE.md
 specs/
