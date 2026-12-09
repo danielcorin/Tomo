@@ -21,19 +21,31 @@ private enum CompanionCLI {
         print(help)
       case .request(let request):
         try ChatExportTransfer.preflight(request)
+        let exportWriter = try invocation.historyExport.map { try HistoryExportWriter(options: $0) }
         var finalResponse: TomoResponse?
         var output = CLIStreamOutput(streamAnswer: invocation.streamsPlainText, showThinking: invocation.showsThinking)
         defer { output.finish() }
-        try sendLaunchingAppIfNeeded(request) { response in
-          output.receive(response)
-          if response.isFinal {
-            finalResponse = response
+        do {
+          try sendLaunchingAppIfNeeded(request) { response in
+            if let exportWriter, let conversation = response.conversation {
+              try exportWriter.write(conversation)
+              return
+            }
+            output.receive(response)
+            if response.isFinal {
+              finalResponse = response
+            }
           }
+        } catch {
+          exportWriter?.abandon()
+          throw error
         }
         guard var response = finalResponse else {
+          exportWriter?.abandon()
           throw CompanionError.protocolFailure("Tomo did not send a final response.")
         }
         guard response.success else {
+          exportWriter?.abandon()
           writeError(response.message ?? "Tomo command failed.")
           Darwin.exit(
             response.errorCode == "invalid_argument"
@@ -42,8 +54,38 @@ private enum CompanionCLI {
           )
         }
         response = try ChatExportTransfer.install(response: response, for: request)
+        if let exportWriter {
+          let files = try exportWriter.finish()
+          if case .directory(let directory) = invocation.historyExport?.destination {
+            response.message = "\(response.message ?? "Exported.") Files are in \(directory.path)."
+          } else if let file = files.first {
+            response.message = "\(response.message ?? "Exported.") Wrote \(file.path)."
+          } else {
+            return
+          }
+        }
         if invocation.json {
+          if let matches = response.historyMatches {
+            response.historyMatches = matches.map { match in
+              var match = match
+              match.excerpt = match.plainExcerpt
+              return match
+            }
+          }
           printJSON(response)
+        } else if request.command == .historyShow, let conversation = response.conversation {
+          print(HistoryExportRenderer.markdown(
+            conversation,
+            includeThinking: request.history?.includeThinking == true
+          ), terminator: "")
+        } else if request.command == .historySearch, let matches = response.historyMatches {
+          print(HistoryTerminalOutput.matches(
+            matches,
+            grouped: request.history?.groupByConversation == true,
+            highlight: isatty(STDOUT_FILENO) != 0
+          ))
+        } else if request.command == .historyList, let conversations = response.conversations {
+          print(HistoryTerminalOutput.list(conversations))
         } else if request.command == .submitToUI {
           // The app owns this conversation; the terminal only acknowledges submission.
           if let message = response.message { print(message) }

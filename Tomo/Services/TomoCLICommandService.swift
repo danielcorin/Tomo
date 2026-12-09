@@ -9,6 +9,7 @@ final class TomoCLICommandService {
 
     private let providerManager = ProviderConfigurationManager.shared
     private let personaManager = PersonaManager.shared
+    private let historyStore = ConversationHistoryStore.shared
     private var updater: SPUUpdater?
 
     private init() {}
@@ -24,13 +25,31 @@ final class TomoCLICommandService {
                     throw CompanionError.invalidArgument("Prompt data is required.")
                 }
                 let context = try promptContext(prompt)
-                return TomoInferenceService.shared.responses(
+                let responses = TomoInferenceService.shared.responses(
                     requestID: request.id,
                     prompt: prompt,
                     resolvedModel: context.model,
                     systemPrompt: context.systemPrompt,
                     personaName: context.persona?.name
                 )
+                guard prompt.saveHistory != false, ConversationHistorySettings.isEnabled else {
+                    return responses
+                }
+                let store = historyStore
+                return HeadlessHistoryRecorder.record(
+                    responses,
+                    run: HeadlessHistoryRecorder.Run(
+                        prompt: prompt,
+                        systemPrompt: context.systemPrompt,
+                        model: context.model.model,
+                        personaID: context.persona?.id,
+                        personaName: context.persona?.name
+                    ),
+                    save: { store.saveInBackground($0) }
+                )
+            }
+            if request.command == .historyExport {
+                return try historyExport(request)
             }
             let response = try await handle(request)
             return single(response)
@@ -340,6 +359,52 @@ final class TomoCLICommandService {
                 success: true,
                 message: "Chat export ready.",
                 chatExport: TomoChatExportInfo(stagingPath: stagedURL.path)
+            )
+        case .historyList:
+            let query = request.history ?? TomoHistoryQuery()
+            prepareHistoryRead()
+            let currentID = currentConversationID
+            let conversations = try historyStore.list(query).map { summary in
+                var summary = summary
+                summary.isCurrent = summary.id == currentID
+                return summary
+            }
+            return TomoResponse(id: request.id, success: true, conversations: conversations)
+        case .historyShow:
+            prepareHistoryRead()
+            let token = request.history?.identifiers.first ?? "last"
+            var conversation = try historyStore.conversation(
+                id: try historyStore.resolveIdentifier(token)
+            )
+            conversation.summary.isCurrent = conversation.summary.id == currentConversationID
+            return TomoResponse(id: request.id, success: true, conversation: conversation)
+        case .historySearch:
+            guard let query = request.history, query.text != nil else {
+                throw CompanionError.invalidArgument("A search query is required.")
+            }
+            prepareHistoryRead()
+            return TomoResponse(
+                id: request.id,
+                success: true,
+                historyMatches: try historyStore.search(query)
+            )
+        case .historyExport:
+            throw CompanionError.protocolFailure("History exports must use the streaming handler.")
+        case .historyDelete:
+            try requireForce(request, action: "delete conversations from history")
+            let tokens = request.history?.identifiers ?? []
+            guard !tokens.isEmpty else {
+                throw CompanionError.invalidArgument("At least one conversation ID is required.")
+            }
+            prepareHistoryRead()
+            var seen = Set<String>()
+            let identifiers = try tokens.map { try historyStore.resolveIdentifier($0) }
+                .filter { seen.insert($0).inserted }
+            let deleted = try historyStore.deleteConversations(identifiers)
+            return TomoResponse(
+                id: request.id,
+                success: true,
+                message: deleted == 1 ? "Deleted 1 conversation." : "Deleted \(deleted) conversations."
             )
         case .configList:
             return TomoResponse(id: request.id, success: true, settings: try settings())
@@ -657,6 +722,7 @@ final class TomoCLICommandService {
             "local-api-port",
             "automatically-checks-for-updates",
             "automatically-downloads-updates",
+            "history-enabled",
         ]
     }
 
@@ -710,6 +776,8 @@ final class TomoCLICommandService {
                 throw CompanionError.unavailable("The update service is unavailable.")
             }
             return booleanSetting(key, updater.automaticallyDownloadsUpdates)
+        case "history-enabled":
+            return booleanSetting(key, ConversationHistorySettings.isEnabled)
         default:
             throw CompanionError.invalidArgument(
                 "Unknown configuration key '\(rawKey)'. Run 'tomo config list'."
@@ -771,6 +839,8 @@ final class TomoCLICommandService {
                 throw CompanionError.unavailable("The update service is unavailable.")
             }
             updater.automaticallyDownloadsUpdates = try parseBoolean(value)
+        case "history-enabled":
+            defaults.set(try parseBoolean(value), forKey: ConversationHistorySettings.enabledKey)
         default:
             _ = try setting(key)
         }
@@ -783,7 +853,7 @@ final class TomoCLICommandService {
         case "window-transparency": defaultValue = "true"
         case "highlight-theme": defaultValue = AppConfig.defaultHighlightTheme
         case "local-api-port": defaultValue = String(AppConfig.defaultLocalAPIPort)
-        case "automatically-checks-for-updates": defaultValue = "true"
+        case "automatically-checks-for-updates", "history-enabled": defaultValue = "true"
         default: defaultValue = "false"
         }
         try setSetting(key, value: defaultValue)
@@ -997,6 +1067,66 @@ final class TomoCLICommandService {
     private func requireForce(_ request: TomoRequest, action: String) throws {
         guard request.force else {
             throw CompanionError.invalidArgument("Pass --force to \(action).")
+        }
+    }
+
+    // MARK: History
+
+    private var currentConversationID: String {
+        AppState.shared.chatAppState.chatViewModel.conversationID.uuidString.lowercased()
+    }
+
+    /// Saves the visible conversation first, so reads include the latest settled reply.
+    private func prepareHistoryRead() {
+        let viewModel = AppState.shared.chatAppState.chatViewModel
+        if !viewModel.isProcessing {
+            viewModel.saveHistoryNow()
+        }
+    }
+
+    /// Sends one response per selected conversation, then a final summary.
+    private func historyExport(_ request: TomoRequest) throws -> AsyncThrowingStream<TomoResponse, Error> {
+        guard let query = request.history,
+              !query.identifiers.isEmpty || query.text != nil || query.all || query.hasFilters
+        else {
+            throw CompanionError.invalidArgument(
+                "Choose what to export: conversation IDs, --query, filters such as --since, or --all."
+            )
+        }
+        prepareHistoryRead()
+        let identifiers = try historyStore.exportIdentifiers(query)
+        guard !identifiers.isEmpty else {
+            throw CompanionError.notFound("No saved conversations match.")
+        }
+        let store = historyStore
+        let currentID = currentConversationID
+        let requestID = request.id
+        return AsyncThrowingStream { continuation in
+            let task = Task.detached {
+                do {
+                    for identifier in identifiers {
+                        try Task.checkCancellation()
+                        var conversation = try store.conversation(id: identifier)
+                        conversation.summary.isCurrent = identifier == currentID
+                        continuation.yield(TomoResponse(
+                            id: requestID,
+                            success: true,
+                            conversation: conversation,
+                            isFinal: false
+                        ))
+                    }
+                    let count = identifiers.count
+                    continuation.yield(TomoResponse(
+                        id: requestID,
+                        success: true,
+                        message: count == 1 ? "Exported 1 conversation." : "Exported \(count) conversations."
+                    ))
+                } catch {
+                    continuation.yield(.failure(id: requestID, error: error))
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 

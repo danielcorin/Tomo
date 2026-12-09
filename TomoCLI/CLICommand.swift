@@ -19,6 +19,7 @@ struct CLIInvocation {
   let kind: CLIInvocationKind
   let json: Bool
   let streamsPlainText: Bool
+  var historyExport: HistoryExportOptions? = nil
 
   var showsThinking: Bool {
     guard !json, case let .request(request) = kind else { return false }
@@ -47,6 +48,7 @@ enum CLIHelp {
       --no-stream                             Wait for the complete response
       --thinking                              Include thinking summaries; text goes to stderr
       --new                                   Start a new chat before UI submission
+      --no-history                            Don't save this headless run to history
       --json                                  Emit machine-readable JSON
 
     Commands:
@@ -55,6 +57,7 @@ enum CLIHelp {
       models [list|add|remove|select]
       personas [list|show|create|update|remove|select|clear]
       chat [status|last|search|clear|stop|regenerate|delete|delete-last|export]
+      history [list|show|search|export|delete]
       config [list|get|set|reset]
       server [status|start|stop|models]
       capture <text|window|area|screen>
@@ -66,7 +69,8 @@ enum CLIHelp {
 
     Text from stdin is prepended to PROMPT. Use '-a -' or '--at - MIME' to read an
     image from stdin instead. Headless invocations are independent; use 'tomo ui'
-    for the persistent in-app conversation. Destructive commands require --force.
+    for the persistent in-app conversation. Both are saved to history; see
+    'tomo help history'. Destructive commands require --force.
     """
 
   static func command(_ name: String) -> String {
@@ -115,6 +119,37 @@ enum CLIHelp {
           tomo chat delete MESSAGE_ID --force
           tomo chat delete-last --force
           tomo chat export PATH [--force]
+        """
+    case "history":
+      return """
+        Usage:
+          tomo history search QUERY [filters] [--role ROLE] [--thinking]
+                              [--conversations] [--limit N] [--raw]
+          tomo history export [ID...] [--query QUERY] [filters] [--all]
+                              [-f md|txt|json|jsonl|openai] [-o FILE | --split DIR] [--force]
+          tomo history [list] [filters] [--limit N]
+          tomo history show [ID|last] [--thinking]
+          tomo history delete ID... --force
+
+        Filters: --since DATE  --until DATE  --source ui|headless  --model MODEL
+        DATE is YYYY-MM-DD, an ISO 8601 time, or a span such as 30m, 2h, 3d, 2w.
+        IDs may be shortened to a unique prefix of at least 6 characters.
+
+        Search matches every word, in any order. Use "quoted phrases" for exact
+        phrases and a trailing * for prefixes (export*); --raw accepts full SQLite
+        FTS5 syntax. --conversations lists each conversation once.
+
+        Export writes to stdout unless -o or --split is given. Choose IDs,
+        --query (exports each matching conversation in full), filters alone,
+        or --all. Formats:
+          md      Markdown transcript (default)
+          txt     Plain text
+          json    Full saved record (an array unless one ID is given)
+          jsonl   One message per line
+          openai  One {"messages": [...]} line per conversation
+
+        Turn saving off with 'tomo config set history-enabled false', or skip one
+        headless run with 'tomo PROMPT --no-history'. Images are saved as counts.
         """
     case "config":
       return """
@@ -218,6 +253,8 @@ enum CLIArgumentParser {
       return try personas(Array(filtered.dropFirst()), stdinData: stdinData, json: json)
     case "chat":
       return try chat(Array(filtered.dropFirst()), json: json)
+    case "history":
+      return try CLIHistoryParser.parse(Array(filtered.dropFirst()), json: json)
     case "config":
       return try config(Array(filtered.dropFirst()), json: json)
     case "server":
@@ -276,6 +313,7 @@ enum CLIArgumentParser {
     var stream = true
     var includeThinking = false
     var newChat = false
+    var saveHistory = true
     var attachmentSpecs: [(source: String, mediaType: String?)] = []
     var options: [String: String] = [:]
     var parsingOptions = true
@@ -308,6 +346,8 @@ enum CLIArgumentParser {
         includeThinking = true
       } else if parsingOptions, argument == "--new" {
         newChat = true
+      } else if parsingOptions, argument == "--no-history" {
+        saveHistory = false
       } else if parsingOptions, argument == "--ui" {
         return try prompt(
           arguments: arguments.filter { $0 != "--ui" },
@@ -327,6 +367,11 @@ enum CLIArgumentParser {
     }
     if mode == .headless, newChat {
       throw CLIUsageError("--new is only available with 'tomo ui'.")
+    }
+    if mode == .ui, !saveHistory {
+      throw CLIUsageError(
+        "--no-history applies to headless runs; the in-app conversation follows 'history-enabled'."
+      )
     }
     if mode == .ui, !options.isEmpty {
       throw CLIUsageError("Provider --option values are only available in headless mode.")
@@ -371,7 +416,8 @@ enum CLIArgumentParser {
       stream: stream,
       includeThinking: includeThinking,
       newChat: newChat,
-      options: options
+      options: options,
+      saveHistory: saveHistory
     )
     let command: TomoCommand = mode == .ui ? .submitToUI : .prompt
     return CLIInvocation(
@@ -734,7 +780,7 @@ enum CLIArgumentParser {
   }
 }
 
-private struct ArgumentCursor {
+struct ArgumentCursor {
   private let arguments: [String]
   private var index = 0
 

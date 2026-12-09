@@ -51,6 +51,11 @@ public enum TomoCommand: String, Codable, Sendable {
   case hotkeySet
   case hotkeyClear
   case hotkeyReset
+  case historyList
+  case historyShow
+  case historySearch
+  case historyExport
+  case historyDelete
 }
 
 public enum TomoPromptMode: String, Codable, Sendable {
@@ -83,6 +88,8 @@ public struct TomoPromptInput: Codable, Equatable, Sendable {
   public var includeThinking: Bool?
   public var newChat: Bool
   public var options: [String: String]
+  // Nil means save; only an explicit false (`--no-history`) skips conversation history.
+  public var saveHistory: Bool?
 
   public init(
     mode: TomoPromptMode = .headless,
@@ -95,7 +102,8 @@ public struct TomoPromptInput: Codable, Equatable, Sendable {
     stream: Bool = true,
     includeThinking: Bool = false,
     newChat: Bool = false,
-    options: [String: String] = [:]
+    options: [String: String] = [:],
+    saveHistory: Bool = true
   ) {
     self.mode = mode
     self.text = text
@@ -108,6 +116,60 @@ public struct TomoPromptInput: Codable, Equatable, Sendable {
     self.includeThinking = includeThinking ? true : nil
     self.newChat = newChat
     self.options = options
+    self.saveHistory = saveHistory ? nil : false
+  }
+}
+
+public enum TomoHistorySource: String, Codable, Sendable, CaseIterable {
+  case ui
+  case headless
+}
+
+/// Selects saved conversations or messages. Relative dates are resolved by the CLI.
+public struct TomoHistoryQuery: Codable, Equatable, Sendable {
+  public var text: String?
+  public var identifiers: [String]
+  public var all: Bool
+  public var since: Date?
+  public var until: Date?
+  public var source: TomoHistorySource?
+  public var model: String?
+  public var role: String?
+  public var includeThinking: Bool
+  public var raw: Bool
+  public var groupByConversation: Bool
+  public var limit: Int?
+
+  public init(
+    text: String? = nil,
+    identifiers: [String] = [],
+    all: Bool = false,
+    since: Date? = nil,
+    until: Date? = nil,
+    source: TomoHistorySource? = nil,
+    model: String? = nil,
+    role: String? = nil,
+    includeThinking: Bool = false,
+    raw: Bool = false,
+    groupByConversation: Bool = false,
+    limit: Int? = nil
+  ) {
+    self.text = text
+    self.identifiers = identifiers
+    self.all = all
+    self.since = since
+    self.until = until
+    self.source = source
+    self.model = model
+    self.role = role
+    self.includeThinking = includeThinking
+    self.raw = raw
+    self.groupByConversation = groupByConversation
+    self.limit = limit
+  }
+
+  public var hasFilters: Bool {
+    since != nil || until != nil || source != nil || model != nil
   }
 }
 
@@ -199,6 +261,7 @@ public struct TomoRequest: Codable, Sendable {
   public var path: String?
   public var port: Int?
   public var force: Bool
+  public var history: TomoHistoryQuery?
 
   public init(
     id: UUID = UUID(),
@@ -214,7 +277,8 @@ public struct TomoRequest: Codable, Sendable {
     value: String? = nil,
     path: String? = nil,
     port: Int? = nil,
-    force: Bool = false
+    force: Bool = false,
+    history: TomoHistoryQuery? = nil
   ) {
     self.id = id
     self.command = command
@@ -230,6 +294,7 @@ public struct TomoRequest: Codable, Sendable {
     self.path = path
     self.port = port
     self.force = force
+    self.history = history
   }
 }
 
@@ -348,6 +413,144 @@ public struct TomoInferenceResult: Codable, Equatable, Sendable {
   public var thinking: String? = nil
 }
 
+public struct TomoCapturedText: Codable, Equatable, Sendable {
+  public var sourceApp: String
+  public var text: String
+
+  public init(sourceApp: String, text: String) {
+    self.sourceApp = sourceApp
+    self.text = text
+  }
+}
+
+public struct TomoHistoryMessage: Codable, Equatable, Sendable {
+  public var id: String
+  public var role: String
+  public var content: String
+  public var thinking: String?
+  public var timestamp: Date
+  public var model: String?
+  public var personaID: String?
+  public var personaName: String?
+  public var wasTruncated: Bool
+  public var error: String?
+  public var imageCount: Int
+  public var capturedTexts: [TomoCapturedText]
+
+  public init(
+    id: String,
+    role: String,
+    content: String,
+    thinking: String? = nil,
+    timestamp: Date,
+    model: String? = nil,
+    personaID: String? = nil,
+    personaName: String? = nil,
+    wasTruncated: Bool = false,
+    error: String? = nil,
+    imageCount: Int = 0,
+    capturedTexts: [TomoCapturedText] = []
+  ) {
+    self.id = id
+    self.role = role
+    self.content = content
+    self.thinking = thinking
+    self.timestamp = timestamp
+    self.model = model
+    self.personaID = personaID
+    self.personaName = personaName
+    self.wasTruncated = wasTruncated
+    self.error = error
+    self.imageCount = imageCount
+    self.capturedTexts = capturedTexts
+  }
+}
+
+public struct TomoConversationSummary: Codable, Equatable, Sendable {
+  public var id: String
+  public var source: TomoHistorySource
+  public var title: String
+  public var createdAt: Date
+  public var updatedAt: Date
+  public var messageCount: Int
+  public var models: [String]
+  public var isCurrent: Bool
+
+  public init(
+    id: String,
+    source: TomoHistorySource,
+    title: String,
+    createdAt: Date,
+    updatedAt: Date,
+    messageCount: Int,
+    models: [String] = [],
+    isCurrent: Bool = false
+  ) {
+    self.id = id
+    self.source = source
+    self.title = title
+    self.createdAt = createdAt
+    self.updatedAt = updatedAt
+    self.messageCount = messageCount
+    self.models = models
+    self.isCurrent = isCurrent
+  }
+}
+
+public struct TomoConversationInfo: Codable, Equatable, Sendable {
+  public var summary: TomoConversationSummary
+  public var messages: [TomoHistoryMessage]
+
+  public init(summary: TomoConversationSummary, messages: [TomoHistoryMessage]) {
+    self.summary = summary
+    self.messages = messages
+  }
+}
+
+public struct TomoHistoryMatch: Codable, Equatable, Sendable {
+  public var conversationID: String
+  public var conversationTitle: String
+  public var source: TomoHistorySource
+  public var messageID: String
+  public var role: String
+  public var timestamp: Date
+  public var model: String?
+  /// Matched terms are wrapped in `TomoHistoryMatch.highlightStart` and `highlightEnd`.
+  public var excerpt: String
+  public var matchCount: Int
+
+  public static let highlightStart = "\u{2}"
+  public static let highlightEnd = "\u{3}"
+
+  public init(
+    conversationID: String,
+    conversationTitle: String,
+    source: TomoHistorySource,
+    messageID: String,
+    role: String,
+    timestamp: Date,
+    model: String? = nil,
+    excerpt: String,
+    matchCount: Int = 1
+  ) {
+    self.conversationID = conversationID
+    self.conversationTitle = conversationTitle
+    self.source = source
+    self.messageID = messageID
+    self.role = role
+    self.timestamp = timestamp
+    self.model = model
+    self.excerpt = excerpt
+    self.matchCount = matchCount
+  }
+
+  public var plainExcerpt: String {
+    excerpt
+      .replacingOccurrences(of: Self.highlightStart, with: "")
+      .replacingOccurrences(of: Self.highlightEnd, with: "")
+  }
+}
+
 public struct TomoChatExportInfo: Codable, Equatable, Sendable {
   public var stagingPath: String
 
@@ -373,6 +576,9 @@ public struct TomoResponse: Codable, Sendable {
   public var chatExport: TomoChatExportInfo?
   public var outputChunk: String?
   public var thinkingChunk: String?
+  public var conversations: [TomoConversationSummary]?
+  public var conversation: TomoConversationInfo?
+  public var historyMatches: [TomoHistoryMatch]?
   public var isFinal: Bool
 
   public init(
@@ -392,6 +598,9 @@ public struct TomoResponse: Codable, Sendable {
     chatExport: TomoChatExportInfo? = nil,
     outputChunk: String? = nil,
     thinkingChunk: String? = nil,
+    conversations: [TomoConversationSummary]? = nil,
+    conversation: TomoConversationInfo? = nil,
+    historyMatches: [TomoHistoryMatch]? = nil,
     isFinal: Bool = true
   ) {
     self.id = id
@@ -410,6 +619,9 @@ public struct TomoResponse: Codable, Sendable {
     self.chatExport = chatExport
     self.outputChunk = outputChunk
     self.thinkingChunk = thinkingChunk
+    self.conversations = conversations
+    self.conversation = conversation
+    self.historyMatches = historyMatches
     self.isFinal = isFinal
   }
 
@@ -469,6 +681,10 @@ public enum TomoCompanionPaths {
     sharedContainerDirectory
       .appendingPathComponent("IPC", isDirectory: true)
       .appendingPathComponent("tomo.sock")
+  }
+
+  public static var historyDatabaseURL: URL {
+    sharedContainerDirectory.appendingPathComponent("history.sqlite")
   }
 
   public static var chatExportStagingDirectory: URL {

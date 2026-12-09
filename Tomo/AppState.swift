@@ -13,7 +13,7 @@ import SwiftUI
 
 @MainActor
 class ChatAppState: ObservableObject {
-    @Published var chatViewModel = ChatViewModel()
+    @Published var chatViewModel = ChatViewModel(historyRecorder: ConversationHistoryRecorder())
     private let textCaptureManager = TextCaptureManager()
     private let logger = Logger(subsystem: AppConfig.loggingSubsystem, category: "ChatAppState")
 

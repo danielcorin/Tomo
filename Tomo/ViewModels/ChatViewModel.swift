@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftOpenAI
 import SwiftUI
@@ -24,11 +25,27 @@ class ChatViewModel: ObservableObject {
 
     let openAIService: OpenAIService
 
+    /// Identifies the visible conversation in history; clearing the chat starts a new one.
+    private(set) var conversationID = UUID()
+    private let historyRecorder: ConversationHistoryRecorder?
+    private var historyCancellable: AnyCancellable?
+    static let historySaveDelay: DispatchQueue.SchedulerTimeType.Stride = .milliseconds(300)
+
     private(set) lazy var streaming = ChatStreamingController(viewModel: self)
     private(set) lazy var attachments = MessageAttachmentManager(viewModel: self)
 
-    init(openAIService: OpenAIService? = nil) {
+    init(openAIService: OpenAIService? = nil, historyRecorder: ConversationHistoryRecorder? = nil) {
         self.openAIService = openAIService ?? OpenAIService.shared()
+        self.historyRecorder = historyRecorder
+        if historyRecorder != nil {
+            // Save once the conversation settles, not for every streamed token.
+            historyCancellable = Publishers.CombineLatest($messages, $isProcessing)
+                .debounce(for: Self.historySaveDelay, scheduler: DispatchQueue.main)
+                .sink { [weak self] messages, isProcessing in
+                    guard let self, !isProcessing else { return }
+                    self.historyRecorder?.record(conversationID: self.conversationID, messages: messages)
+                }
+        }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleStopStreaming),
@@ -138,8 +155,26 @@ class ChatViewModel: ObservableObject {
             newMessageText = ""
             clearAttachments()
         } else {
+            // Save the ending conversation now; a pending debounced save would see it already cleared.
+            historyRecorder?.record(
+                conversationID: conversationID,
+                messages: messages,
+                streamWasInterrupted: isProcessing
+            )
+            conversationID = UUID()
             messages = []
         }
+    }
+
+    /// Saves the visible conversation immediately, for app termination and history reads.
+    func saveHistoryNow() {
+        guard !messages.isEmpty else { return }
+        historyRecorder?.record(
+            conversationID: conversationID,
+            messages: messages,
+            streamWasInterrupted: isProcessing,
+            synchronously: true
+        )
     }
 
     func startStreamingResponse() async {

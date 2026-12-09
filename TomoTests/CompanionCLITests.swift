@@ -465,6 +465,12 @@ final class CompanionCLITests: XCTestCase {
       (["settings", "Providers"], .settingsOpen),
       (["updates", "check"], .updatesCheck),
       (["hotkeys", "list"], .hotkeysList),
+      (["history"], .historyList),
+      (["history", "--source", "headless"], .historyList),
+      (["history", "show"], .historyShow),
+      (["history", "search", "needle"], .historySearch),
+      (["history", "export", "--all"], .historyExport),
+      (["history", "delete", "1a2b3c4d", "--force"], .historyDelete),
       (["about"], .aboutOpen),
       (["--version"], .version),
     ]
@@ -476,6 +482,136 @@ final class CompanionCLITests: XCTestCase {
       }
       XCTAssertEqual(request.command, expected, "Failed for \(arguments)")
     }
+  }
+
+  // MARK: History
+
+  private func historyInvocation(_ arguments: [String], json: Bool = false) throws -> (TomoRequest, CLIInvocation) {
+    let invocation = try CLIHistoryParser.parse(
+      arguments,
+      json: json,
+      now: Date(timeIntervalSince1970: 1_000_000),
+      currentDirectory: "/tmp/work"
+    )
+    guard case .request(let request) = invocation.kind else {
+      throw CLIUsageError("Expected a request")
+    }
+    return (request, invocation)
+  }
+
+  func testHistorySearchCarriesQueryFiltersAndFlags() throws {
+    let (request, _) = try historyInvocation([
+      "search", "export", "\"rate limit\"", "--role", "assistant", "--source", "ui",
+      "--model", "gpt", "--since", "3d", "--limit", "5", "--thinking", "--conversations",
+    ])
+    let query = try XCTUnwrap(request.history)
+
+    XCTAssertEqual(request.command, .historySearch)
+    XCTAssertEqual(query.text, "export \"rate limit\"")
+    XCTAssertEqual(query.role, "assistant")
+    XCTAssertEqual(query.source, .ui)
+    XCTAssertEqual(query.model, "gpt")
+    XCTAssertEqual(query.since, Date(timeIntervalSince1970: 1_000_000 - 3 * 86_400))
+    XCTAssertEqual(query.limit, 5)
+    XCTAssertTrue(query.includeThinking)
+    XCTAssertTrue(query.groupByConversation)
+  }
+
+  func testHistoryRequestRoundTripsOverTheWire() throws {
+    let (request, _) = try historyInvocation(["export", "--query", "needle", "--since", "2w"])
+    let data = try JSONEncoder.tomoCompanion.encode(request)
+    let decoded = try JSONDecoder.tomoCompanion.decode(TomoRequest.self, from: data)
+
+    XCTAssertEqual(decoded.history, request.history)
+    XCTAssertEqual(decoded.command, .historyExport)
+  }
+
+  func testHistoryExportParsesDestinationsAndFormats() throws {
+    let (fileRequest, fileInvocation) = try historyInvocation([
+      "export", "1a2b3c4d", "-f", "markdown", "-o", "notes/chat.md", "--force",
+    ])
+    let fileOptions = try XCTUnwrap(fileInvocation.historyExport)
+    XCTAssertEqual(fileRequest.history?.identifiers, ["1a2b3c4d"])
+    XCTAssertEqual(fileOptions.format, .md)
+    XCTAssertEqual(fileOptions.destination, .file(URL(fileURLWithPath: "/tmp/work/notes/chat.md")))
+    XCTAssertTrue(fileOptions.force)
+    XCTAssertTrue(fileOptions.expectsSingleConversation)
+
+    let (_, splitInvocation) = try historyInvocation([
+      "export", "--since", "2026-12-01", "-f", "openai", "--split", "/tmp/out",
+    ])
+    let splitOptions = try XCTUnwrap(splitInvocation.historyExport)
+    XCTAssertEqual(splitOptions.format, .openai)
+    XCTAssertEqual(splitOptions.destination, .directory(URL(fileURLWithPath: "/tmp/out")))
+    XCTAssertFalse(splitOptions.expectsSingleConversation)
+
+    let (_, stdoutInvocation) = try historyInvocation(["export", "--all", "-f", "jsonl"])
+    XCTAssertEqual(stdoutInvocation.historyExport?.destination, .standardOutput)
+  }
+
+  func testHistoryExportRejectsAmbiguousOrEmptySelections() {
+    let invalid: [[String]] = [
+      ["export"],
+      ["export", "1a2b3c4d", "--all"],
+      ["export", "1a2b3c4d", "--query", "x"],
+      ["export", "--all", "--since", "1d"],
+      ["export", "1a2b3c4d", "--source", "ui"],
+      ["export", "--all", "--role", "user"],
+      ["export", "--all", "-o", "a.md", "--split", "dir"],
+      ["export", "--all", "-f", "pdf"],
+      ["list", "--format", "md"],
+      ["search"],
+      ["search", "x", "--role", "robot"],
+      ["show", "a", "b"],
+      ["delete"],
+      ["list", "--since", "yesterday"],
+      ["list", "--limit", "0"],
+    ]
+    for arguments in invalid {
+      XCTAssertThrowsError(try historyInvocation(arguments), "\(arguments)") { error in
+        XCTAssertTrue(error is CLIUsageError, "\(arguments): \(error)")
+      }
+    }
+    XCTAssertThrowsError(try historyInvocation(["export", "--all"], json: true))
+    XCTAssertNoThrow(try historyInvocation(["export", "--all", "-o", "a.json"], json: true))
+  }
+
+  func testHistoryDatesAcceptDaysTimesAndSpans() throws {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    XCTAssertEqual(try CLIHistoryParser.date("90m", now: now, isUpperBound: false), now.addingTimeInterval(-5_400))
+    XCTAssertEqual(try CLIHistoryParser.date("2w", now: now, isUpperBound: false), now.addingTimeInterval(-1_209_600))
+    XCTAssertEqual(
+      try CLIHistoryParser.date("2026-12-09T10:00:00Z", now: now, isUpperBound: false),
+      Date(timeIntervalSince1970: 1_796_810_400)
+    )
+
+    let start = try CLIHistoryParser.date("2026-12-09", now: now, isUpperBound: false)
+    let end = try CLIHistoryParser.date("2026-12-09", now: now, isUpperBound: true)
+    XCTAssertEqual(Calendar.current.component(.hour, from: start), 0)
+    XCTAssertTrue(Calendar.current.isDate(start, inSameDayAs: end))
+    XCTAssertGreaterThan(end.timeIntervalSince(start), 86_399)
+  }
+
+  func testNoHistoryFlagReachesHeadlessPromptsOnly() throws {
+    let invocation = try CLIArgumentParser.parse(arguments: ["hello", "--no-history"], stdinData: nil)
+    guard case .request(let request) = invocation.kind else { return XCTFail("Expected a request") }
+    XCTAssertEqual(request.prompt?.saveHistory, false)
+
+    let defaultInvocation = try CLIArgumentParser.parse(arguments: ["hello"], stdinData: nil)
+    guard case .request(let defaultRequest) = defaultInvocation.kind else { return XCTFail("Expected a request") }
+    XCTAssertNil(defaultRequest.prompt?.saveHistory)
+
+    XCTAssertThrowsError(try CLIArgumentParser.parse(arguments: ["ui", "hi", "--no-history"], stdinData: nil))
+  }
+
+  func testHistoryDeleteRequiresForceAtTheApp() throws {
+    let (request, _) = try historyInvocation(["delete", "1a2b3c4d", "9f8e7d6c"])
+    XCTAssertEqual(request.history?.identifiers, ["1a2b3c4d", "9f8e7d6c"])
+    XCTAssertFalse(request.force)
+  }
+
+  func testNotFoundErrorsUseTheirOwnCode() {
+    XCTAssertEqual(CompanionError.notFound("x").code, "not_found")
   }
 
   func testDestructiveCommandsPreserveForceFlag() throws {

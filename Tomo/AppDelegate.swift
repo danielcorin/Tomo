@@ -178,6 +178,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_: Notification) {
+        // A reply still streaming is kept as truncated text.
+        AppState.shared.chatAppState.chatViewModel.saveHistoryNow()
         TomoCLIRuntime.shared.stop()
     }
 
