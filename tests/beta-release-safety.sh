@@ -44,6 +44,18 @@ XML
     expect_failure tomo_validate_stable_update_preserved "$tmp/feed.xml" "$tmp/duplicate.xml"
     sed 's/0.2.12/0.3.0-beta.1/' "$tmp/feed.xml" > "$tmp/changed-stable.xml"
     expect_failure tomo_validate_stable_update_preserved "$tmp/feed.xml" "$tmp/changed-stable.xml"
+
+    # Sparkle moves existing items onto the current download prefix; only that move is allowed.
+    sed 's|0.2.12</sparkle:shortVersionString>|&<enclosure url="https://old.example/Tomo-0.2.12.dmg" sparkle:edSignature="sig"/>|' \
+        "$tmp/feed.xml" > "$tmp/old-host.xml"
+    sed 's|https://old.example/|https://new.example/|' "$tmp/old-host.xml" > "$tmp/new-host.xml"
+    tomo_validate_stable_update_preserved "$tmp/old-host.xml" "$tmp/new-host.xml" "https://new.example/"
+    expect_failure tomo_validate_stable_update_preserved "$tmp/old-host.xml" "$tmp/new-host.xml"
+    expect_failure tomo_validate_stable_update_preserved "$tmp/old-host.xml" "$tmp/new-host.xml" "https://other.example/"
+    sed 's|Tomo-0.2.12.dmg|Tomo-0.3.0.dmg|' "$tmp/new-host.xml" > "$tmp/new-file.xml"
+    expect_failure tomo_validate_stable_update_preserved "$tmp/old-host.xml" "$tmp/new-file.xml" "https://new.example/"
+    sed 's|edSignature="sig"|edSignature="other"|' "$tmp/new-host.xml" > "$tmp/new-signature.xml"
+    expect_failure tomo_validate_stable_update_preserved "$tmp/old-host.xml" "$tmp/new-signature.xml" "https://new.example/"
 )
 
 test_beta_never_writes_stable_alias() (

@@ -659,7 +659,7 @@ validate_appcast() {
     [[ "$actual_version" == "$VERSION" ]] || fail "appcast version is $actual_version, expected $VERSION"
     tomo_validate_appcast_channel "$appcast" "$BUILD_NUMBER" "$RELEASE_CHANNEL" || fail "appcast channel mismatch"
     if [[ "$RELEASE_CHANNEL" == "beta" && -f "${PREVIOUS_APPCAST_OUTPUT:-}" ]]; then
-        tomo_validate_stable_update_preserved "$PREVIOUS_APPCAST_OUTPUT" "$appcast" || fail "beta appcast changed the stable update"
+        tomo_validate_stable_update_preserved "$PREVIOUS_APPCAST_OUTPUT" "$appcast" "$PUBLIC_BASE_URL/" || fail "beta appcast changed the stable update"
     fi
     [[ "$notes_url" == "$PUBLIC_BASE_URL/$HTML_NAME" ]] || fail "unexpected release notes URL: $notes_url"
     [[ "$enclosure_url" == "$PUBLIC_BASE_URL/$DMG_NAME" ]] || fail "unexpected enclosure URL: $enclosure_url"

@@ -351,7 +351,7 @@ NEWEST_SIGNATURE="$(xmllint --xpath \
 tomo_validate_release_channel "$NEWEST_VERSION" "$RELEASE_CHANNEL" || exit 1
 tomo_validate_appcast_channel "$APPCAST_PATH" "$NEWEST_BUILD" "$RELEASE_CHANNEL" || exit 1
 if [[ "$RELEASE_CHANNEL" == "beta" && -f "$RELEASES_DIR/appcast.xml" ]]; then
-  tomo_validate_stable_update_preserved "$RELEASES_DIR/appcast.xml" "$APPCAST_PATH" || exit 1
+  tomo_validate_stable_update_preserved "$RELEASES_DIR/appcast.xml" "$APPCAST_PATH" "$DOWNLOAD_URL_PREFIX" || exit 1
 fi
 
 [[ "$(sha256 "$PACKAGE_RESOLVED")" == "$PACKAGE_RESOLVED_SHA256" ]] ||

@@ -37,7 +37,10 @@ tomo_validate_appcast_channel() {
 }
 
 tomo_validate_stable_update_preserved() {
-    local previous="$1" candidate="$2"
+    # DOWNLOAD_PREFIX (optional, ending in /) is where generate_appcast points every item. Sparkle
+    # rewrites existing enclosures onto it, so a stable URL that only moved there (same file name,
+    # same signature) is preserved: that is how items on a previous host move to the current one.
+    local previous="$1" candidate="$2" download_prefix="${3:-}"
     local prior_item="(/rss/channel/item[not(*[local-name()='channel'])])[1]"
     local build field before after next_item
     build="$(xmllint --xpath "string($prior_item/*[local-name()='version'])" "$previous")" || return 1
@@ -47,6 +50,10 @@ tomo_validate_stable_update_preserved() {
     for field in "*[local-name()='shortVersionString']" 'enclosure/@url' "enclosure/@*[local-name()='edSignature']"; do
         before="$(xmllint --xpath "string($prior_item/$field)" "$previous")" || return 1
         after="$(xmllint --xpath "string($next_item/$field)" "$candidate")" || return 1
-        [[ "$before" == "$after" ]] || { echo "error: beta generation changed the current stable update" >&2; return 1; }
+        [[ "$before" == "$after" ]] && continue
+        [[ "$field" == 'enclosure/@url' && -n "$download_prefix" && -n "$before" &&
+           "$after" == "$download_prefix${before##*/}" ]] && continue
+        echo "error: beta generation changed the current stable update" >&2
+        return 1
     done
 }
