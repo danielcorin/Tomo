@@ -294,7 +294,8 @@ class ChatViewModel: ObservableObject {
             return
         }
 
-        NotificationCenter.default.post(name: .stopStreaming, object: nil)
+        // Stop only this conversation's stream; posting .stopStreaming would truncate every view model's.
+        handleStopStreaming()
 
         if messageIndex % 2 == 0 {
             if messageIndex + 1 < messages.count {

@@ -48,4 +48,24 @@ struct ChatSubmissionTests {
         #expect(viewModel.selectedTexts.count == 1)
         #expect(viewModel.selectedTexts[0].text == pendingText.text)
     }
+
+    /// `.stopStreaming` reaches every ChatViewModel, so a deletion must not post it: that would
+    /// cut off another conversation's reply (and other tests' streams running in parallel).
+    @Test func deletingAPairDoesNotStopOtherConversationsStreams() {
+        let viewModel = ChatViewModel()
+        viewModel.messages = [
+            Message(role: .user, content: "question", messageImages: []),
+            Message(role: .assistant, content: "answer", messageImages: []),
+        ]
+        var posts = 0
+        let observer = NotificationCenter.default.addObserver(forName: .stopStreaming, object: nil, queue: nil) { _ in
+            posts += 1
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        viewModel.deleteLastMessagePairImmediately()
+
+        #expect(viewModel.messages.isEmpty)
+        #expect(posts == 0)
+    }
 }
